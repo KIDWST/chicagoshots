@@ -3,6 +3,8 @@ const menu = document.querySelector("[data-menu]");
 const nav = document.querySelector("[data-nav]");
 const form = document.querySelector("[data-inquiry]");
 const status = document.querySelector("[data-form-status]");
+const isLiveSite = location.origin === "https://chicagoshots.com";
+const incomingProject = new URLSearchParams(location.search).get("project");
 let formStartedAt = Date.now();
 let pendingInquiryKey = inquiryId();
 let inquiryStarted = false;
@@ -17,6 +19,11 @@ function closeMenu() {
   document.body.classList.remove("menu-open");
 }
 
+if (menu) menu.hidden = false;
+form?.querySelector?.(".form-submit")?.removeAttribute("disabled");
+if (incomingProject === "sports" && form) {
+  form.elements.namedItem("project_type").value = "Sports or athlete";
+}
 menu?.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";
   menu.setAttribute("aria-expanded", String(open));
@@ -26,9 +33,33 @@ menu?.addEventListener("click", () => {
 
 nav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
 window.addEventListener("scroll", syncHeader, { passive: true });
-window.addEventListener("resize", () => { if (window.innerWidth > 900) closeMenu(); });
-document.querySelector("[data-year]").textContent = String(new Date().getFullYear());
+window.matchMedia?.("(min-width: 681px)").addEventListener("change", (event) => {
+  if (event.matches) closeMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu?.getAttribute("aria-expanded") === "true") {
+    closeMenu();
+    menu.focus();
+  }
+});
+const year = document.querySelector("[data-year]");
+if (year) year.textContent = String(new Date().getFullYear());
 syncHeader();
+
+const reelDialog = document.querySelector("[data-reel-dialog]");
+const reelButton = document.querySelector("[data-reel-open]");
+const reelFrame = document.querySelector("[data-reel-frame]");
+if (reelDialog && reelButton && reelFrame) {
+  reelButton.hidden = false;
+  reelButton.addEventListener("click", () => {
+    reelFrame.src = reelFrame.dataset.src;
+    reelDialog.showModal();
+  });
+  reelDialog.addEventListener("close", () => {
+    reelFrame.removeAttribute("src");
+    reelButton.focus();
+  });
+}
 
 function inquiryId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -61,13 +92,18 @@ function attributionFields() {
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (form.classList.contains("is-sending") || !form.reportValidity()) return;
+  if (!isLiveSite) {
+    setStatus("Preview complete. Your project details stayed in this browser.");
+    return;
+  }
   const data = new FormData(form);
   const payload = Object.fromEntries(data.entries());
   payload.idempotency_key = pendingInquiryKey;
   payload.started_at = formStartedAt;
   Object.assign(payload, attributionFields());
   form.classList.add("is-sending");
-  setStatus("Sending your project into the ChicagoShots production queue…");
+  form.setAttribute?.("aria-busy", "true");
+  setStatus("Sending your project inquiry…");
   try {
     const response = await fetch(form.dataset.endpoint, {
       method: "POST",
@@ -81,11 +117,12 @@ form?.addEventListener("submit", async (event) => {
     pendingInquiryKey = inquiryId();
     inquiryStarted = false;
     formStartedAt = Date.now();
-    setStatus("You’re in. Your project details are now in the private ChicagoShots queue. We’ll review them and follow up.");
+    setStatus("We received your project details. We’ll follow up about availability and next steps.");
   } catch (error) {
-    setStatus(`${error.message || "We could not send the form."} Email booking@chicagoshots.com and we’ll take it from there.`, true);
+    setStatus("We couldn’t send your inquiry. Your details are still here. Try again or use the email link.", true);
   } finally {
     form.classList.remove("is-sending");
+    form.removeAttribute?.("aria-busy");
   }
 });
 
@@ -98,6 +135,7 @@ function analyticsSource() {
   try{const host=new URL(document.referrer).hostname;return allowed.find(source=>source!=="other"&&source!=="direct"&&source!=="referral"&&host.split('.').includes(source))||"referral";}catch{return "other";}
 }
 function trackWebsiteEvent(event) {
+  if (!isLiveSite) return;
   if(navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;
   let visit;
   try{visit=sessionStorage.getItem("chicagoshots-visit");if(!visit){visit=inquiryId();sessionStorage.setItem("chicagoshots-visit",visit);}}catch{return;}
@@ -111,6 +149,8 @@ trackWebsiteEvent("page_view");
 document.addEventListener("click",event=>{
   const link=event.target.closest?.("a");if(!link)return;
   const href=link.getAttribute("href")||"";
+  const projectType = link.dataset.projectType;
+  if (projectType && form) form.elements.namedItem("project_type").value = projectType;
   if(href==="#contact"||href.startsWith("mailto:booking@chicagoshots.com")||href.startsWith("https://calendar.app.google/"))trackWebsiteEvent("cta_click");
 });
 form?.addEventListener("input",()=>{if(!inquiryStarted){inquiryStarted=true;trackWebsiteEvent("inquiry_start");}});

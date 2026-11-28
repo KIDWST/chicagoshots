@@ -1,0 +1,224 @@
+.review-page {
+  background: #111318;
+  color: #f7f1e8;
+  font-family: Manrope, system-ui, sans-serif;
+}
+
+.review-page [hidden] {
+  display: none !important;
+}
+
+.review-page .site-header .nav {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  visibility: visible;
+  width: auto;
+  inset: auto;
+  padding: 0;
+  opacity: 1;
+  background: transparent;
+  pointer-events: auto;
+  transform: none;
+}
+
+.review-page .button-hot {
+  min-width: 0;
+  border-color: #ff8366;
+  background: #ff8366;
+  color: #111318;
+}
+
+.review-page .button-hot:hover {
+  border-color: #ff9c86;
+  background: #ff9c86;
+  color: #111318;
+}
+
+.review-page .review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(2rem, 7vw, 7rem);
+  padding-block: clamp(4.5rem, 11vw, 9rem) clamp(3rem, 7vw, 6rem);
+}
+
+.review-intro h1,
+.review-form h2 {
+  font-family: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
+  font-weight: 700;
+}
+
+.review-intro h1 {
+  margin: 0.65rem 0 1rem;
+  font-size: clamp(4.1rem, 7.6vw, 7rem);
+  line-height: 0.87;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+
+.review-intro > :last-child {
+  max-width: 27rem;
+  margin: 0;
+  color: #d2c9c2;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.7;
+}
+
+.review-form {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  background: #f7f1e8;
+  color: #111318;
+}
+
+.review-form h2 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.review-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.review-field > label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.review-field > label span {
+  color: #585359;
+  font-weight: 500;
+}
+
+.review-field :is(input, select, textarea) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #797478;
+  border-radius: 0.2rem;
+  background: #fffaf5;
+  color: #111318;
+  font: inherit;
+  line-height: 1.45;
+}
+
+.review-field textarea {
+  resize: vertical;
+}
+
+.review-form :focus-visible {
+  outline: 2px solid #111318;
+  outline-offset: 3px;
+}
+
+.review-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: #353339;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.review-consent input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.1rem 0 0;
+  accent-color: #111318;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.review-page .review-copy-button {
+  border: 1px solid #111318;
+  background: transparent;
+  color: #111318;
+}
+
+.review-page .review-copy-button:hover {
+  background: #111318;
+  color: #f7f1e8;
+}
+
+.review-note,
+.review-status {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.review-note {
+  color: #48444a;
+}
+
+.review-note a {
+  color: #111318;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.review-status {
+  font-weight: 700;
+}
+
+.review-status:empty {
+  margin-top: -1rem;
+}
+
+.review-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid #3c3b42;
+  padding-block: 1.4rem 2rem;
+  color: #d2c9c2;
+  font-size: 0.86rem;
+}
+
+.review-footer a {
+  color: #f7f1e8;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .review-page .review-layout {
+    grid-template-columns: 1fr;
+    padding-top: 4rem;
+  }
+
+  .review-page .site-header .nav .review-nav-secondary {
+    display: none;
+  }
+
+  .review-page .site-header .nav .button {
+    padding: 0.4rem 0.8rem;
+    font: 700 0.85rem/1.2 Manrope, system-ui, sans-serif;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 370px) {
+  .review-page .site-header .nav .button {
+    padding-inline: 0.7rem;
+    font-size: 0.75rem;
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Client Reviews | ChicagoShots</title>
+    <meta name="description" content="Leave feedback about your ChicagoShots video production project.">
+    <meta name="theme-color" content="#111318">
+    <link rel="canonical" href="https://chicagoshots.com/reviews/">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="./reviews.css">
+    <script src="./review.js" defer></script>
+  </head>
+  <body class="review-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner shell">
+        <a class="brand" href="../" aria-label="ChicagoShots home">
+          <img class="brand-logo" src="../assets/chicagoshots-facebook-logo.jpg" alt="" width="1080" height="1080">
+          <span class="brand-name">CHICAGO<span>SHOTS</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a class="review-nav-secondary" href="../#services">Services</a>
+          <a class="review-nav-secondary" href="../#process">Process</a>
+          <a class="button button-hot" href="../#contact">Check your date</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell review-layout" id="main">
+      <div class="review-intro">
+        <p class="eyebrow">Client reviews</p>
+        <h1>Tell us how<br>it went.</h1>
+        <p>What stood out? What could we do better? We’d like to hear about your experience with ChicagoShots.</p>
+      </div>
+
+      <form class="review-form" action="mailto:booking@chicagoshots.com" method="get" aria-labelledby="review-heading">
+        <h2 id="review-heading">Share your feedback</h2>
+        <div class="review-field">
+          <label for="review-name">Your name</label>
+          <input id="review-name" autocomplete="name" maxlength="120" required>
+        </div>
+        <div class="review-field">
+          <label for="review-project">Project type <span>(optional)</span></label>
+          <select id="review-project">
+            <option value="">Select a project type</option>
+            <option>Wedding or milestone</option>
+            <option>Conference or event</option>
+            <option>Podcast or expert series</option>
+            <option>Sports or athlete</option>
+            <option>Brand or business content</option>
+            <option>Other production</option>
+          </select>
+        </div>
+        <div class="review-field">
+          <label for="review-message">Your feedback</label>
+          <textarea id="review-message" rows="6" maxlength="1200" required></textarea>
+        </div>
+        <label class="review-consent">
+          <input id="review-consent" type="checkbox">
+          <span>ChicagoShots may quote this feedback on its website using my name.</span>
+        </label>
+        <div class="review-actions">
+          <button class="button button-hot" id="review-draft" type="submit" aria-describedby="review-note">Open email draft</button>
+          <button class="button review-copy-button" id="review-copy" type="button" hidden>Copy feedback</button>
+        </div>
+        <p class="review-note" id="review-note">Your email app opens a draft. You choose when to send it. You can also <a id="review-email" href="mailto:booking@chicagoshots.com?subject=ChicagoShots%20client%20feedback">email us directly</a>.</p>
+        <p class="review-status" id="review-status" role="status" aria-live="polite"></p>
+        <div class="review-field review-manual-copy" id="review-manual-copy" hidden>
+          <label for="review-copy-text">Feedback ready to copy</label>
+          <textarea id="review-copy-text" rows="6" readonly></textarea>
+        </div>
+      </form>
+    </main>
+
+    <footer class="shell review-footer">
+      <a href="../">ChicagoShots</a>
+      <span>Chicago, Illinois</span>
+    </footer>
+  </body>
+</html>
