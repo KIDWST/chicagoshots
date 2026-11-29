@@ -14,9 +14,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=20261129-football">
-    <link rel="stylesheet" href="portfolio.css?v=20261129-reel-browser">
-    <link rel="stylesheet" href="photo-carousel.css?v=20261129-gallery-fit">
+    <link rel="stylesheet" href="../styles.css?v=20261129-cinema">
+    <link rel="stylesheet" href="portfolio.css?v=20261129-reel-deck">
+    <link rel="stylesheet" href="photo-carousel.css?v=20261129-photo-room">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -57,34 +57,46 @@
           <p>Watch the full edits from Soldier Field, the Hawks documentary, and the Bolingbrook football promo.</p>
         </div>
         <div class="sports-film-grid">
-          <article class="sports-film">
-            <video controls playsinline preload="none" poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
-              <source src="../assets/football/soldier-field-2026-full.mp4" type="video/mp4">
-              <a href="../assets/football/soldier-field-2026-full.mp4">Open Soldier Field 2026</a>
-            </video>
+          <article class="sports-film sports-film-lead">
+            <div class="sports-film-media">
+              <video id="soldier-field-player" controls playsinline preload="none" poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
+                <source src="../assets/football/soldier-field-2026-full.mp4" type="video/mp4">
+                <a href="../assets/football/soldier-field-2026-full.mp4">Open Soldier Field 2026</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Soldier Field 2026" aria-controls="soldier-field-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
             <div class="sports-film-info">
+              <p class="sports-film-kind">Girls flag football</p>
               <h3 id="film-soldier-field">Soldier Field 2026</h3>
-              <p>Girls flag football · 0:56</p>
+              <time datetime="PT56S">0:56</time>
             </div>
           </article>
           <article class="sports-film">
-            <video controls playsinline preload="none" poster="../assets/football/hawks-documentary.webp" width="1280" height="720" aria-labelledby="film-hawks">
-              <source src="../assets/football/hawks-documentary-full.mp4" type="video/mp4">
-              <a href="../assets/football/hawks-documentary-full.mp4">Open Hawks Documentary</a>
-            </video>
+            <div class="sports-film-media">
+              <video id="hawks-player" controls playsinline preload="none" poster="../assets/football/hawks-documentary.webp" width="1280" height="720" aria-labelledby="film-hawks">
+                <source src="../assets/football/hawks-documentary-full.mp4" type="video/mp4">
+                <a href="../assets/football/hawks-documentary-full.mp4">Open Hawks Documentary</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Hawks Documentary" aria-controls="hawks-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
             <div class="sports-film-info">
+              <p class="sports-film-kind">Youth football documentary</p>
               <h3 id="film-hawks">Hawks Documentary</h3>
-              <p>Youth football documentary · 7:01</p>
+              <time datetime="PT7M1S">7:01</time>
             </div>
           </article>
           <article class="sports-film">
-            <video controls playsinline preload="none" poster="../assets/football/bolingbrook-football-promo.webp" width="1280" height="720" aria-labelledby="film-bolingbrook">
-              <source src="../assets/football/bolingbrook-football-promo-full.mp4" type="video/mp4">
-              <a href="../assets/football/bolingbrook-football-promo-full.mp4">Open Bolingbrook Football Promo</a>
-            </video>
+            <div class="sports-film-media">
+              <video id="bolingbrook-player" controls playsinline preload="none" poster="../assets/football/bolingbrook-football-promo.webp" width="1280" height="720" aria-labelledby="film-bolingbrook">
+                <source src="../assets/football/bolingbrook-football-promo-full.mp4" type="video/mp4">
+                <a href="../assets/football/bolingbrook-football-promo-full.mp4">Open Bolingbrook Football Promo</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Bolingbrook Football Promo" aria-controls="bolingbrook-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
             <div class="sports-film-info">
+              <p class="sports-film-kind">Flag football</p>
               <h3 id="film-bolingbrook">Bolingbrook Football Promo</h3>
-              <p>Flag football · 0:53</p>
+              <time datetime="PT53S">0:53</time>
             </div>
           </article>
         </div>
@@ -93,6 +105,7 @@
       <section class="shell sports-section" id="sports-reels" aria-labelledby="sports-reels-heading">
         <div class="sports-section-heading">
           <h2 id="sports-reels-heading">Featured reels</h2>
+          <p>Game-day highlights, athlete profiles, and short campaigns.</p>
         </div>
         <section class="sports-native-reel" id="sports-reel-player" data-sports-reel-player aria-labelledby="sports-reel-title" hidden>
           <header class="sports-reel-header">
@@ -103,7 +116,12 @@
           <p class="sports-reel-status" data-sports-reel-status role="status"></p>
         </section>
         <div class="reel-carousel" data-reel-carousel>
-          <ul class="featured-reels" data-reel-track>
+          <div class="reel-deck">
+            <div class="reel-ambient" aria-hidden="true">
+              <div data-reel-ambient></div>
+              <div data-reel-ambient></div>
+            </div>
+            <ul class="featured-reels" data-reel-track>
             <li data-reel-card>
               <a href="../assets/reels/DW0FLA-jKeY.mp4" data-reel-id="DW0FLA-jKeY">
                 <img src="../assets/reels/DW0FLA-jKeY.webp" alt="" width="480" height="270" loading="lazy" draggable="false">
@@ -159,9 +177,9 @@
               </a>
             </li>
             <li data-reel-card>
-              <a href="../assets/ultimate-treasures/retail-commercial.mp4" data-reel-id="ultimate-retail">
-                <img src="../assets/ultimate-treasures/retail-commercial.webp" alt="" width="720" height="1280" loading="lazy" draggable="false">
-                <div class="reel-card-copy"><strong>Ultimate Treasures Commercial</strong><span>Retail campaign</span></div>
+              <a href="../assets/ultimate-treasures/featured-commercial.mp4" data-reel-id="ultimate-retail">
+                <img src="../assets/ultimate-treasures/featured-commercial.webp" alt="" width="1600" height="900" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Ultimate Treasures</strong><span>Retail campaign</span></div>
               </a>
             </li>
             <li data-reel-card>
@@ -176,12 +194,17 @@
                 <div class="reel-card-copy"><strong>Ultimate Treasures $20 &amp; Under</strong><span>Product campaign</span></div>
               </a>
             </li>
-          </ul>
-          <div class="reel-navigation" role="group" aria-label="Browse reels" data-reel-navigation hidden>
-            <button type="button" data-reel-prev aria-label="Previous reel">←</button>
-            <span data-reel-count aria-hidden="true"></span>
-            <button type="button" data-reel-next aria-label="Next reel">→</button>
+            </ul>
           </div>
+          <div class="reel-navigation" role="group" aria-label="Browse reels" data-reel-navigation hidden>
+            <div class="reel-navigation-step">
+              <button type="button" data-reel-prev aria-label="Previous reel">←</button>
+              <span data-reel-count aria-hidden="true"></span>
+              <button type="button" data-reel-next aria-label="Next reel">→</button>
+            </div>
+            <button class="reel-navigation-play" type="button" data-reel-play aria-controls="sports-reel-player" aria-expanded="false">Play reel</button>
+          </div>
+          <div class="reel-index" role="group" aria-label="Choose a reel" data-reel-index hidden></div>
           <p class="sr-only" data-reel-announcement aria-live="polite"></p>
         </div>
       </section>
@@ -269,7 +292,7 @@
         <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
       </div>
     </footer>
-    <script src="media.js?v=20261129-reel-browser" defer></script>
-    <script src="photo-carousel.js?v=20261129-gallery" defer></script>
+    <script src="media.js?v=20261129-reel-deck" defer></script>
+    <script src="photo-carousel.js?v=20261129-photo-room" defer></script>
   </body>
 </html>

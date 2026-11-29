@@ -4,9 +4,30 @@ function pauseOtherPlayers(activePlayer) {
 }
 for (const player of players) {
   player.addEventListener("play", () => pauseOtherPlayers(player));
+  const film = player.closest(".sports-film");
+  if (film) {
+    const start = film.querySelector("[data-film-start]");
+    function enableControls() {
+      player.controls = true;
+      start.hidden = true;
+    }
+    player.controls = false;
+    start.hidden = false;
+    start.addEventListener("click", () => {
+      enableControls();
+      player.focus({ preventScroll: true });
+      void player.play().catch(() => {});
+    });
+    player.addEventListener("play", () => {
+      enableControls();
+      film.classList.add("is-playing");
+    });
+    player.addEventListener("pause", () => film.classList.remove("is-playing"));
+    player.addEventListener("ended", () => film.classList.remove("is-playing"));
+  }
 }
 
-function enhanceReelCarousel(carousel, onSelect) {
+function enhanceReelCarousel(carousel, onSelect, onPlay) {
   if (!carousel) return null;
   const track = carousel.querySelector("[data-reel-track]");
   const cards = [...track.querySelectorAll("[data-reel-card]")];
@@ -14,9 +35,29 @@ function enhanceReelCarousel(carousel, onSelect) {
   const count = links.length;
   if (count < 2) return null;
   const navigation = carousel.querySelector("[data-reel-navigation]");
+  const playButton = navigation.querySelector("[data-reel-play]");
   const counter = carousel.querySelector("[data-reel-count]");
   const announcement = carousel.querySelector("[data-reel-announcement]");
+  const ambient = [...carousel.querySelectorAll("[data-reel-ambient]")];
+  const indexRail = carousel.querySelector("[data-reel-index]");
+  const titles = links.map((link) => link.querySelector("strong").textContent);
+  const posters = links.map((link) => link.querySelector("img").src);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const markers = titles.map((title, index) => {
+    const button = document.createElement("button");
+    const image = document.createElement("img");
+    button.type = "button";
+    button.setAttribute("aria-label", `Select ${title}`);
+    image.alt = "";
+    image.loading = "lazy";
+    image.src = posters[index];
+    button.append(image);
+    button.addEventListener("click", () => select(index));
+    return button;
+  });
+  indexRail.append(...markers);
   let active = -1;
+  let ambientLayer = 0;
   let pointer;
   let suppressClickUntil = 0;
 
@@ -24,6 +65,7 @@ function enhanceReelCarousel(carousel, onSelect) {
     const selected = (index + count) % count;
     if (selected === active) return;
     const trackHadFocus = track.contains(document.activeElement);
+    const indexHadFocus = indexRail.contains(document.activeElement);
     const half = Math.floor(count / 2);
     active = selected;
     cards.forEach((card, i) => {
@@ -31,17 +73,35 @@ function enhanceReelCarousel(carousel, onSelect) {
       card.dataset.reelOffset = String(offset);
       card.setAttribute("aria-hidden", String(Math.abs(offset) > 1));
       links[i].tabIndex = i === active ? 0 : -1;
+      markers[i].tabIndex = i === active ? 0 : -1;
+      markers[i].setAttribute("aria-pressed", String(i === active));
       if (i === active) links[i].setAttribute("aria-current", "true");
       else links[i].removeAttribute("aria-current");
     });
     counter.textContent = `${active + 1} / ${count}`;
-    announcement.textContent = `Reel ${active + 1} of ${count}. ${links[active].querySelector("strong").textContent}`;
+    announcement.textContent = `Reel ${active + 1} of ${count}. ${titles[active]}`;
+    playButton.setAttribute("aria-label", `Play ${titles[active]}`);
+    ambient[ambientLayer].classList.remove("is-current");
+    ambientLayer = 1 - ambientLayer;
+    ambient[ambientLayer].style.backgroundImage = `url("${posters[active]}")`;
+    ambient[ambientLayer].classList.add("is-current");
+
+    const selectedMarker = markers[active];
+    const from = selectedMarker.offsetLeft;
+    const to = from + selectedMarker.offsetWidth;
+    const currentScroll = indexRail.scrollLeft;
+    const visibleTo = currentScroll + indexRail.clientWidth;
+    if (from < currentScroll || to > visibleTo) {
+      indexRail.scrollTo({ left: from - (indexRail.clientWidth - selectedMarker.offsetWidth) / 2, behavior: reducedMotion.matches ? "instant" : "smooth" });
+    }
     if (trackHadFocus) links[active].focus({ preventScroll: true });
+    if (indexHadFocus) selectedMarker.focus({ preventScroll: true });
     onSelect(links[active]);
   }
 
   navigation.querySelector("[data-reel-prev]").addEventListener("click", () => select(active - 1));
   navigation.querySelector("[data-reel-next]").addEventListener("click", () => select(active + 1));
+  playButton.addEventListener("click", () => onPlay(links[active], playButton));
   carousel.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const destination = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: count - 1 };
@@ -67,7 +127,10 @@ function enhanceReelCarousel(carousel, onSelect) {
       }
     }
     if (pointer.axis === "x") {
-      track.style.setProperty("--reel-drag", `${Math.max(-85, Math.min(85, deltaX * .65))}px`);
+      const progress = reducedMotion.matches ? 0 : Math.min(1, Math.abs(deltaX) / (track.clientWidth * .31));
+      track.style.setProperty("--reel-drag", `${Math.max(-110, Math.min(110, deltaX * .72))}px`);
+      track.style.setProperty("--reel-drag-left", deltaX > 0 ? progress : 0);
+      track.style.setProperty("--reel-drag-right", deltaX < 0 ? progress : 0);
     }
   });
 
@@ -78,6 +141,8 @@ function enhanceReelCarousel(carousel, onSelect) {
     pointer = null;
     track.classList.remove("is-dragging");
     track.style.removeProperty("--reel-drag");
+    track.style.removeProperty("--reel-drag-left");
+    track.style.removeProperty("--reel-drag-right");
     if (horizontal && event.type === "pointerup") {
       suppressClickUntil = performance.now() + 230;
       if (Math.abs(delta) >= Math.min(62, track.clientWidth * .12)) select(active + Math.sign(-delta));
@@ -99,8 +164,9 @@ function enhanceReelCarousel(carousel, onSelect) {
   carousel.setAttribute("role", "group");
   carousel.setAttribute("aria-roledescription", "carousel");
   carousel.setAttribute("aria-label", "Featured reel covers");
-  select(0);
   navigation.hidden = false;
+  indexRail.hidden = false;
+  select(0);
   return {
     center(link) {
       const index = links.indexOf(link);
@@ -117,6 +183,7 @@ if (reelPlayer) {
   const reelTitle = reelPlayer.querySelector("[data-sports-reel-title]");
   const status = reelPlayer.querySelector("[data-sports-reel-status]");
   const stop = reelPlayer.querySelector("[data-sports-reel-stop]");
+  let openLink;
   let opener;
 
   function closeReel(restoreFocus) {
@@ -124,14 +191,33 @@ if (reelPlayer) {
     reel.removeAttribute("src");
     reel.load();
     reelPlayer.hidden = true;
+    openLink?.setAttribute("aria-expanded", "false");
     opener?.setAttribute("aria-expanded", "false");
     if (restoreFocus) opener?.focus();
+    openLink = null;
     opener = null;
   }
 
+  function openReel(link, trigger = link) {
+    openLink?.setAttribute("aria-expanded", "false");
+    opener?.setAttribute("aria-expanded", "false");
+    openLink = link;
+    opener = trigger;
+    openLink.setAttribute("aria-expanded", "true");
+    opener.setAttribute("aria-expanded", "true");
+    reelTitle.textContent = link.querySelector("strong").textContent;
+    status.textContent = "";
+    pauseOtherPlayers(reel);
+    reelPlayer.hidden = false;
+    if (reel.error || reel.src !== link.href) reel.src = link.href;
+    void reel.play().catch(() => {});
+    reelTitle.focus({ preventScroll: true });
+    reelPlayer.scrollIntoView({ block: "start" });
+  }
+
   const carousel = enhanceReelCarousel(document.querySelector("[data-reel-carousel]"), (selected) => {
-    if (opener && opener !== selected) closeReel(false);
-  });
+    if (openLink && openLink !== selected) closeReel(false);
+  }, openReel);
 
   for (const link of document.querySelectorAll("[data-reel-id]")) {
     link.setAttribute("aria-controls", reelPlayer.id);
@@ -140,17 +226,7 @@ if (reelPlayer) {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (carousel?.center(link)) return;
-      opener?.setAttribute("aria-expanded", "false");
-      opener = link;
-      opener.setAttribute("aria-expanded", "true");
-      reelTitle.textContent = link.querySelector("strong").textContent;
-      status.textContent = "";
-      pauseOtherPlayers(reel);
-      reelPlayer.hidden = false;
-      if (reel.error || reel.src !== link.href) reel.src = link.href;
-      void reel.play().catch(() => {});
-      reelTitle.focus({ preventScroll: true });
-      reelPlayer.scrollIntoView({ block: "start" });
+      openReel(link);
     });
   }
 

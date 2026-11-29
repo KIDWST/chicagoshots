@@ -81,14 +81,71 @@ if (siteScore?.dataset.src && scoreToggle) {
 
 const showcase = document.querySelector(".showcase");
 const stageScreen = document.querySelector("[data-stage-screen]");
+const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 if (showcase && stageScreen) {
   const stageButtons = [...showcase.querySelectorAll("[data-stage-select]")];
   const stagePanels = [...showcase.querySelectorAll("[data-stage-panel]")];
-  const stageImages = showcase.querySelectorAll("[data-stage-image]");
+  const stageImages = [...showcase.querySelectorAll("[data-stage-image]")];
+  const stagePicker = showcase.querySelector("[data-stage-picker]");
+  const motionToggle = showcase.querySelector("[data-stage-motion-toggle]");
+  const preview = showcase.querySelector("[data-stage-preview]");
+  const frame = showcase.querySelector(".showcase-frame");
   const stageVideo = stageScreen.querySelector("[data-stage-video]");
   const stageTitle = stageScreen.querySelector("[data-stage-title]");
   const stageStatus = stageScreen.querySelector("[data-stage-status]");
+  const connection = navigator.connection;
+  let inView = !("IntersectionObserver" in window);
+  let backdropPaused = false;
+  let activeProject = "wedding";
   let stageOpener;
+  try {
+    backdropPaused = localStorage.getItem("chicagoshots-backdrop") === "paused";
+  } catch {}
+
+  function syncBackdrop() {
+    const source = stageImages.find((image) => image.dataset.stageImage === activeProject)?.dataset.stageMotion;
+    const motionAllowed = !reducedMotion?.matches && !connection?.saveData && !["2g", "slow-2g"].includes(connection?.effectiveType);
+    const label = backdropPaused ? "Play backdrop motion" : "Pause backdrop motion";
+    motionToggle.hidden = !source || !motionAllowed || !stageScreen.hidden;
+    motionToggle.dataset.paused = String(backdropPaused);
+    motionToggle.setAttribute("aria-label", label);
+    motionToggle.title = label;
+
+    if (preview.hasAttribute("src") && (preview.getAttribute("src") !== source || !motionAllowed)) {
+      preview.pause();
+      preview.classList.remove("is-ready");
+      preview.removeAttribute("src");
+      preview.load();
+    }
+    if (!source || !motionAllowed || !inView || document.hidden || backdropPaused || !stageScreen.hidden) {
+      preview.pause();
+      return;
+    }
+    if (!preview.hasAttribute("src")) {
+      preview.dataset.stageProject = activeProject;
+      preview.src = source;
+    }
+    void preview.play().catch(() => {});
+  }
+
+  preview.addEventListener("playing", () => {
+    if (preview.dataset.stageProject === activeProject && preview.readyState >= 2) preview.classList.add("is-ready");
+  });
+  preview.addEventListener("error", () => preview.classList.remove("is-ready"));
+  motionToggle.addEventListener("click", () => {
+    backdropPaused = !backdropPaused;
+    try { localStorage.setItem("chicagoshots-backdrop", backdropPaused ? "paused" : "playing"); } catch {}
+    syncBackdrop();
+  });
+  reducedMotion?.addEventListener("change", syncBackdrop);
+  connection?.addEventListener?.("change", syncBackdrop);
+  document.addEventListener("visibilitychange", syncBackdrop);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= .23;
+      syncBackdrop();
+    }, { threshold: .23 }).observe(showcase);
+  }
 
   function closeStage(restoreFocus) {
     if (stageScreen.hidden) return;
@@ -98,18 +155,40 @@ if (showcase && stageScreen) {
     stageVideo.style.removeProperty("--stage-ratio");
     stageScreen.hidden = true;
     showcase.classList.remove("is-playing");
-    if (restoreFocus) stageOpener?.focus();
+    if (restoreFocus) {
+      syncBackdrop();
+      stageOpener?.focus();
+    }
     stageOpener = null;
   }
 
   function selectStage(project) {
     const panel = stagePanels.find((item) => item.dataset.stagePanel === project);
     if (!panel) return;
+    const changed = project !== activeProject;
     closeStage(false);
+    activeProject = project;
     for (const item of stagePanels) item.hidden = item !== panel;
     for (const image of stageImages) image.classList.toggle("is-current", image.dataset.stageImage === project);
     for (const button of stageButtons) button.setAttribute("aria-pressed", String(button.dataset.stageSelect === project));
+    if (changed && !reducedMotion?.matches) {
+      panel.animate([{ opacity: .3, transform: "translateY(9px)" }, { opacity: 1, transform: "none" }], {
+        duration: 330, easing: "cubic-bezier(.2,.65,.2,1)",
+      });
+      frame.animate([{ opacity: .72 }, { opacity: .21 }], { duration: 500, easing: "ease-out" });
+    }
+    syncBackdrop();
     return panel;
+  }
+
+  function focusStage(index, moveFocus = false) {
+    const button = stageButtons[(index + stageButtons.length) % stageButtons.length];
+    selectStage(button.dataset.stageSelect);
+    stagePicker.scrollTo({
+      left: button.offsetLeft - (stagePicker.clientWidth - button.offsetWidth) / 2,
+      behavior: reducedMotion?.matches ? "instant" : "smooth",
+    });
+    if (moveFocus) button.focus({ preventScroll: true });
   }
 
   function playStage(link, opener = link) {
@@ -119,6 +198,7 @@ if (showcase && stageScreen) {
     stageStatus.textContent = "";
     stageScreen.hidden = false;
     showcase.classList.add("is-playing");
+    syncBackdrop();
     stageVideo.src = link.href;
     stageTitle.focus({ preventScroll: true });
     void stageVideo.play().catch(() => {});
@@ -132,6 +212,19 @@ if (showcase && stageScreen) {
     button.hidden = false;
     button.addEventListener("click", () => selectStage(button.dataset.stageSelect));
   }
+  const activeIndex = () => stageButtons.findIndex((button) => button.dataset.stageSelect === activeProject);
+  showcase.querySelector("[data-stage-tools]").hidden = false;
+  showcase.querySelector("[data-stage-previous]").addEventListener("click", () => focusStage(activeIndex() - 1));
+  showcase.querySelector("[data-stage-next]").addEventListener("click", () => focusStage(activeIndex() + 1));
+  stagePicker.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const current = stageButtons.indexOf(event.target);
+    if (current === -1) return;
+    const destinations = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: stageButtons.length - 1 };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    focusStage(destinations[event.key], true);
+  });
   for (const link of showcase.querySelectorAll("[data-stage-play]")) {
     link.addEventListener("click", (event) => {
       if (!isPlaybackClick(event)) return;
@@ -165,11 +258,24 @@ if (showcase && stageScreen) {
   });
 
   const featuredProject = new URLSearchParams(location.search).get("work");
-  const featuredPanel = featuredProject && selectStage(featuredProject);
-  if (featuredPanel) {
-    const current = stageButtons.find((button) => button.dataset.stageSelect === featuredProject);
-    current?.parentElement.scrollTo({ left: current.offsetLeft, behavior: "instant" });
-  }
+  const featuredIndex = stageButtons.findIndex((button) => button.dataset.stageSelect === featuredProject);
+  if (featuredIndex >= 0) focusStage(featuredIndex);
+  else syncBackdrop();
+}
+
+if ("IntersectionObserver" in window && !reducedMotion?.matches) {
+  const reveals = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      if (reducedMotion?.matches) continue;
+      entry.target.classList.add("has-entered");
+      entry.target.animate([{ opacity: .42, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], {
+        duration: 530, easing: "cubic-bezier(.19,.75,.2,1)",
+      });
+    }
+  }, { threshold: .16 });
+  for (const target of document.querySelectorAll("[data-reveal]")) reveals.observe(target);
 }
 
 function inquiryId() {
