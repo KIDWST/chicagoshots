@@ -111,12 +111,14 @@ function wireMediaDialog(dialog, triggerSelector, start, stop) {
   });
 }
 
-const featureFilm = document.querySelector("[data-feature-film]");
-if (featureFilm) {
-  wireMediaDialog(document.querySelector("[data-film-dialog]"), "[data-film-open]", () => {
-    void featureFilm.play().catch(() => {});
-  }, () => featureFilm.pause());
-}
+document.querySelectorAll?.("[data-film-dialog]").forEach((dialog) => {
+  const film = dialog.querySelector("[data-feature-film]");
+  if (!film?.dataset.src) return;
+  wireMediaDialog(dialog, `[data-film-open="${dialog.dataset.filmDialog}"]`, () => {
+    if (film.error || !film.hasAttribute("src")) film.src = film.dataset.src;
+    void film.play().catch(() => {});
+  }, () => film.pause());
+});
 
 const reelFrame = document.querySelector("[data-reel-frame]");
 if (reelFrame?.dataset.src) {
