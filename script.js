@@ -60,6 +60,14 @@ for (const button of stageButtons) {
     for (const control of stageButtons) control.setAttribute("aria-pressed", String(control === button));
   });
 }
+for (const link of document.querySelectorAll?.("[data-show-project]") || []) {
+  link.addEventListener("click", (event) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const project = link.dataset.showProject;
+    stageButtons.find((button) => button.dataset.stageSelect === project)?.click();
+    stagePanels.find((panel) => panel.dataset.stagePanel === project)?.querySelector("[data-stage-play]")?.click();
+  });
+}
 
 const siteScore = document.querySelector("[data-site-score]");
 const scoreToggle = document.querySelector("[data-score-toggle]");

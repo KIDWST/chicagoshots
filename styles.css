@@ -120,9 +120,19 @@ p { max-width: 60ch; }
 .score-bars i:nth-child(4) { height: 39%; }
 
 .showcase {
+  --wedding-scrim: linear-gradient(90deg, #090c12f5 0%, #090c12d1 24%, #090c1266 46%, transparent 72%);
   background: radial-gradient(ellipse at 36% 34%, #17315a59, transparent 55%), var(--ink);
   border-bottom: 1px solid var(--line);
 }
+.showcase:has(#stage-wedding:not([hidden]) [data-stage-cover]:not([hidden])) {
+  background: var(--wedding-scrim), linear-gradient(0deg, #090c12ee 0%, #090c1270 20%, transparent 46%),
+    url("assets/wedding-cover.webp") 53% 45% / cover no-repeat;
+}
+#stage-wedding .stage-media:has([data-stage-cover]:not([hidden])) {
+  background: transparent;
+  border-color: transparent;
+}
+#stage-wedding .stage-media:has([data-stage-cover]:not([hidden])) > [data-stage-cover] { opacity: 0; }
 .hero-inner {
   display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
   gap: clamp(2rem, 4.8vw, 5.25rem); align-items: center;
@@ -161,7 +171,7 @@ p { max-width: 60ch; }
 .stage-clip-links { display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
 .stage-clip-links a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .35rem .6rem; color: var(--accent); text-underline-offset: .24em; }
 .stage-clip-links a[aria-current], .stage-clip-links a:hover { color: var(--paper); background: #152644; }
-.stage-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.stage-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
 .stage-picker button {
   min-width: 0; display: flex; align-items: center; gap: .64rem; min-height: 3.45rem; padding: .31rem;
   background: #101726; color: var(--muted); border: 1px solid #26344a;
@@ -210,6 +220,8 @@ p { max-width: 60ch; }
 .deliverables li { font-size: .87rem; font-weight: 700; color: var(--muted); }
 .service-link, .text-link { text-underline-offset: .28em; text-decoration-thickness: 1px; font-weight: 800; }
 .service-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: auto; }
+.service-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem 1rem; margin-top: auto; }
+.service-actions .service-link { margin-top: 0; }
 .service-link:hover, .text-link:hover { color: var(--accent); }
 
 .process { background: #0c1423; color: var(--paper); }
@@ -301,6 +313,7 @@ p { max-width: 60ch; }
 
 @media (max-width: 920px) {
   .shell { width: min(100% - 3rem, 88rem); }
+  .showcase { --wedding-scrim: linear-gradient(180deg, #090c12f2 0%, #090c12c4 31%, transparent 65%); }
   .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
   .hero-copy { padding-bottom: 0; }
   .hero h1 { font-size: clamp(3.75rem, 9.7vw, 6.6rem); }
@@ -350,6 +363,9 @@ p { max-width: 60ch; }
 }
 @media (max-width: 400px) {
   .sports-nav-work { display: none !important; }
+}
+@media (max-width: 360px) {
+  .stage-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
