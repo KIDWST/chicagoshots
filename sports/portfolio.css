@@ -171,16 +171,6 @@
 }
 .sports-portfolio .sports-photo figcaption span { color: var(--sports-muted); font-weight: 500; }
 
-.sports-portfolio .sports-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  min-height: 2.75rem;
-  color: var(--sports-blue);
-  font-size: .92rem;
-  font-weight: 800;
-  text-underline-offset: .24em;
-}
 .sports-portfolio .featured-reels {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -211,6 +201,32 @@
 .sports-portfolio .featured-reels a:hover strong { color: var(--sports-blue); }
 .sports-portfolio .featured-reels strong { font-size: .96rem; line-height: 1.38; }
 .sports-portfolio .featured-reels span { color: var(--sports-muted); font-size: .875rem; line-height: 1.45; }
+.sports-portfolio .sports-native-reel {
+  margin-bottom: 1.4rem;
+  padding-block: .8rem 1.1rem;
+  border-block: 1px solid var(--sports-line);
+}
+.sports-portfolio .sports-reel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem .85rem;
+}
+.sports-portfolio .sports-reel-header h3 { min-width: 0; overflow-wrap: anywhere; }
+.sports-portfolio .sports-native-reel video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 58rem);
+  max-height: min(67svh, 42rem);
+  aspect-ratio: auto 9 / 16;
+  object-fit: contain;
+  margin: .7rem auto 0;
+  background: var(--sports-ink);
+}
+.sports-portfolio .sports-reel-status { color: var(--sports-muted); font-size: .85rem; }
+.sports-portfolio .sports-reel-status:not(:empty) { margin-top: .65rem; }
 .sports-portfolio .more-reels { margin-top: 1.45rem; }
 .sports-portfolio .more-reels summary { width: fit-content; cursor: pointer; padding: .4rem 0; color: var(--sports-blue); font-weight: 800; }
 .sports-portfolio .more-reels .sports-reels { margin-top: .7rem; }

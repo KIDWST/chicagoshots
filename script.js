@@ -53,7 +53,10 @@ for (const button of stageButtons) {
   button.addEventListener("click", () => {
     const selected = button.dataset.stageSelect;
     if (!stagePanels.some((panel) => panel.dataset.stagePanel === selected)) return;
-    for (const panel of stagePanels) panel.hidden = panel.dataset.stagePanel !== selected;
+    for (const panel of stagePanels) {
+      panel.hidden = panel.dataset.stagePanel !== selected;
+      if (panel.hidden) panel.querySelector("[data-stage-video]")?.pause();
+    }
     for (const control of stageButtons) control.setAttribute("aria-pressed", String(control === button));
   });
 }
@@ -91,40 +94,32 @@ if (siteScore?.dataset.src && scoreToggle) {
   });
 }
 
-function wireMediaDialog(dialog, triggerSelector, start, stop) {
-  if (typeof dialog?.showModal !== "function") return;
-  let opener = null;
-  document.querySelectorAll(triggerSelector).forEach((button) => {
-    button.hidden = false;
-    button.addEventListener("click", () => {
-      if (dialog.open) return;
-      opener = button;
+for (const panel of stagePanels) {
+  const video = panel.querySelector("[data-stage-video]");
+  if (!video) continue;
+
+  const cover = panel.querySelector("[data-stage-cover]");
+  const primary = panel.querySelector(".stage-action[data-stage-play]");
+  const clipChoices = panel.querySelectorAll(".stage-clip-links a");
+  video.addEventListener("play", () => siteScore?.pause());
+  for (const link of panel.querySelectorAll("[data-stage-play]")) {
+    link.addEventListener("click", (event) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
       siteScore?.pause();
-      dialog.showModal();
-      start();
+      cover.hidden = true;
+      primary.hidden = true;
+      video.hidden = false;
+      if (link.dataset.stagePlay) video.setAttribute("aria-label", link.dataset.stagePlay);
+      if (video.error || video.src !== link.href) video.src = link.href;
+      for (const choice of clipChoices) {
+        if (choice.href === link.href) choice.setAttribute("aria-current", "true");
+        else choice.removeAttribute("aria-current");
+      }
+      video.focus({ preventScroll: true });
+      void video.play().catch(() => {});
     });
-  });
-  dialog.addEventListener("close", () => {
-    stop();
-    opener?.focus({ preventScroll: true });
-    opener = null;
-  });
-}
-
-document.querySelectorAll?.("[data-film-dialog]").forEach((dialog) => {
-  const film = dialog.querySelector("[data-feature-film]");
-  if (!film?.dataset.src) return;
-  wireMediaDialog(dialog, `[data-film-open="${dialog.dataset.filmDialog}"]`, () => {
-    if (film.error || !film.hasAttribute("src")) film.src = film.dataset.src;
-    void film.play().catch(() => {});
-  }, () => film.pause());
-});
-
-const reelFrame = document.querySelector("[data-reel-frame]");
-if (reelFrame?.dataset.src) {
-  wireMediaDialog(document.querySelector("[data-reel-dialog]"), "[data-reel-open]", () => {
-    reelFrame.src = reelFrame.dataset.src;
-  }, () => reelFrame.removeAttribute("src"));
+  }
 }
 
 function inquiryId() {

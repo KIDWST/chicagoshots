@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261129-football">
-    <link rel="stylesheet" href="portfolio.css?v=20261129-films">
+    <link rel="stylesheet" href="portfolio.css?v=20261129-native-reels">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -92,26 +92,33 @@
       <section class="shell sports-section" id="sports-reels" aria-labelledby="sports-reels-heading">
         <div class="sports-section-heading">
           <h2 id="sports-reels-heading">Featured reels</h2>
-          <a class="sports-text-link" href="https://www.instagram.com/officialchicagoshots/reels/">See all ChicagoShots reels</a>
         </div>
+        <section class="sports-native-reel" id="sports-reel-player" data-sports-reel-player aria-labelledby="sports-reel-title" hidden>
+          <header class="sports-reel-header">
+            <h3 id="sports-reel-title" data-sports-reel-title tabindex="-1">Featured reel</h3>
+            <button class="button sports-outline" type="button" data-sports-reel-stop>Close player</button>
+          </header>
+          <video data-sports-reel-video controls playsinline preload="none" aria-labelledby="sports-reel-title"></video>
+          <p class="sports-reel-status" data-sports-reel-status role="status"></p>
+        </section>
         <ul class="featured-reels">
-          <li><a href="https://www.instagram.com/reel/DW0FLA-jKeY/" data-reel-id="DW0FLA-jKeY">
+          <li><a href="../assets/reels/DW0FLA-jKeY.mp4" data-reel-id="DW0FLA-jKeY">
             <img src="../assets/reels/DW0FLA-jKeY.webp" alt="" width="480" height="270" loading="lazy">
             <strong>Training Day</strong><span>Mount Carmel football</span>
           </a></li>
-          <li><a href="https://www.instagram.com/reel/DTaaCm-DTjY/" data-reel-id="DTaaCm-DTjY">
+          <li><a href="../assets/reels/DTaaCm-DTjY.mp4" data-reel-id="DTaaCm-DTjY">
             <img src="../assets/reels/DTaaCm-DTjY.webp" alt="" width="480" height="270" loading="lazy">
             <strong>ChicagoShots Promo</strong><span>Studio reel</span>
           </a></li>
-          <li><a href="https://www.instagram.com/reel/DTAvhqZDmvO/" data-reel-id="DTAvhqZDmvO">
+          <li><a href="../assets/reels/DTAvhqZDmvO.mp4" data-reel-id="DTAvhqZDmvO">
             <img src="../assets/reels/DTAvhqZDmvO.webp" alt="" width="480" height="270" loading="lazy">
             <strong>Football Season Highlights</strong><span>Leroy “Bama” Prothro Jr.</span>
           </a></li>
-          <li><a href="https://www.instagram.com/reel/DRtOdDygmUZ/" data-reel-id="DRtOdDygmUZ">
+          <li><a href="../assets/reels/DRtOdDygmUZ.mp4" data-reel-id="DRtOdDygmUZ">
             <img src="../assets/reels/DRtOdDygmUZ.webp" alt="" width="360" height="640" loading="lazy">
             <strong>AYF Midwest Regionals</strong><span>Tournament film</span>
           </a></li>
-          <li><a href="https://www.instagram.com/reel/DPjGdh3DfUS/" data-reel-id="DPjGdh3DfUS">
+          <li><a href="../assets/reels/DPjGdh3DfUS.mp4" data-reel-id="DPjGdh3DfUS">
             <img src="../assets/reels/DPjGdh3DfUS.webp" alt="" width="360" height="640" loading="lazy">
             <strong>Elgin vs. Larkin</strong><span>Game recap featuring Jamiere Moore</span>
           </a></li>
@@ -119,10 +126,10 @@
         <details class="more-reels">
           <summary>More football reels</summary>
           <ul class="sports-reels">
-            <li><a href="https://www.instagram.com/reel/DRpPc03jk-P/" data-reel-id="DRpPc03jk-P"><span><strong>Leroy “Bama” Prothro Jr.</strong><small>Mount Carmel athlete film</small></span></a></li>
-            <li><a href="https://www.instagram.com/reel/DONHuGxiA1s/" data-reel-id="DONHuGxiA1s"><span><strong>Hawkboyz × ChicagoShots</strong><small>Team promo</small></span></a></li>
-            <li><a href="https://www.instagram.com/reel/DPe7e5SDkZs/" data-reel-id="DPe7e5SDkZs"><span><strong>10U Tri-City Chargers</strong><small>Team promo</small></span></a></li>
-            <li><a href="https://www.instagram.com/reel/DVtLsi6EdV8/" data-reel-id="DVtLsi6EdV8"><span><strong>Lady Raiders Elite</strong><small>Girls flag football</small></span></a></li>
+            <li><a href="../assets/reels/DRpPc03jk-P.mp4" data-reel-id="DRpPc03jk-P"><span><strong>Leroy “Bama” Prothro Jr.</strong><small>Mount Carmel athlete film</small></span></a></li>
+            <li><a href="../assets/reels/DONHuGxiA1s.mp4" data-reel-id="DONHuGxiA1s"><span><strong>Hawkboyz × ChicagoShots</strong><small>Team promo</small></span></a></li>
+            <li><a href="../assets/reels/DPe7e5SDkZs.mp4" data-reel-id="DPe7e5SDkZs"><span><strong>10U Tri-City Chargers</strong><small>Team promo</small></span></a></li>
+            <li><a href="../assets/reels/DVtLsi6EdV8.mp4" data-reel-id="DVtLsi6EdV8"><span><strong>Lady Raiders Elite</strong><small>Girls flag football</small></span></a></li>
           </ul>
         </details>
       </section>
@@ -181,24 +188,15 @@
       </section>
     </main>
 
-    <dialog class="reel-dialog" data-sports-reel-dialog aria-labelledby="sports-reel-title">
-      <header class="reel-header">
-        <h2 id="sports-reel-title" data-sports-reel-title>Featured reel</h2>
-        <form method="dialog"><button class="button button-quiet" type="submit" autofocus>Close</button></form>
-      </header>
-      <iframe title="ChicagoShots reel" data-sports-reel-frame allow="fullscreen; encrypted-media; autoplay" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <a class="text-link" data-sports-reel-original href="https://www.instagram.com/officialchicagoshots/reels/" target="_blank" rel="noreferrer">Open the original on Instagram</a>
-    </dialog>
-
     <footer class="footer">
       <div class="shell footer-inner">
         <a class="brand" href="../" aria-label="ChicagoShots home">
           <img class="brand-logo" src="../assets/chicagoshots-facebook-logo.jpg" alt="" width="1080" height="1080">
           <span class="brand-name">Chicago<span>Shots</span></span>
         </a>
-        <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/reels/">Instagram reels</a></nav>
+        <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
       </div>
     </footer>
-    <script src="media.js?v=20261129-films" defer></script>
+    <script src="media.js?v=20261129-native-reels" defer></script>
   </body>
 </html>
