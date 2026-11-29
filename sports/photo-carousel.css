@@ -59,6 +59,9 @@
   flex: 0 0 min(87%, 59rem);
   scroll-snap-align: start;
 }
+.photo-carousel.is-enhanced [data-photo-slide]:last-child {
+  margin-inline-end: clamp(0px, calc(100% - 59rem), 8rem);
+}
 .photo-carousel.is-enhanced [data-photo-shape="portrait"] { flex-basis: min(73%, 23rem); }
 .photo-carousel.is-enhanced [data-photo-shape="square"] { flex-basis: min(81%, 34rem); }
 .photo-carousel.is-enhanced figure img {
