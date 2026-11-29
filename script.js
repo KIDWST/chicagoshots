@@ -46,19 +46,83 @@ const year = document.querySelector("[data-year]");
 if (year) year.textContent = String(new Date().getFullYear());
 syncHeader();
 
-const reelDialog = document.querySelector("[data-reel-dialog]");
-const reelButton = document.querySelector("[data-reel-open]");
+const stageButtons = Array.from(document.querySelectorAll?.("[data-stage-select]") || []);
+const stagePanels = Array.from(document.querySelectorAll?.("[data-stage-panel]") || []);
+for (const button of stageButtons) {
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    const selected = button.dataset.stageSelect;
+    if (!stagePanels.some((panel) => panel.dataset.stagePanel === selected)) return;
+    for (const panel of stagePanels) panel.hidden = panel.dataset.stagePanel !== selected;
+    for (const control of stageButtons) control.setAttribute("aria-pressed", String(control === button));
+  });
+}
+
+const siteScore = document.querySelector("[data-site-score]");
+const scoreToggle = document.querySelector("[data-score-toggle]");
+const scoreLabel = document.querySelector("[data-score-label]");
+const scoreStatus = document.querySelector("[data-score-status]");
+if (siteScore?.dataset.src && scoreToggle) {
+  scoreToggle.hidden = false;
+  const syncScore = () => {
+    scoreToggle.setAttribute("aria-pressed", String(!siteScore.paused));
+    scoreToggle.title = siteScore.paused ? "Play original orchestral score" : "Pause original orchestral score";
+    if (scoreLabel) scoreLabel.textContent = siteScore.paused ? "Sound off" : "Sound on";
+  };
+  syncScore();
+  siteScore.addEventListener("play", syncScore);
+  siteScore.addEventListener("pause", syncScore);
+  scoreToggle.addEventListener("click", async () => {
+    if (!siteScore.paused) {
+      siteScore.pause();
+      return;
+    }
+    if (scoreStatus) scoreStatus.textContent = "";
+    if (!siteScore.hasAttribute("src")) siteScore.src = siteScore.dataset.src;
+    try {
+      await siteScore.play();
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        if (scoreStatus) scoreStatus.textContent = "The orchestral score could not play. Try again.";
+        siteScore.removeAttribute("src");
+      }
+      syncScore();
+    }
+  });
+}
+
+function wireMediaDialog(dialog, triggerSelector, start, stop) {
+  if (typeof dialog?.showModal !== "function") return;
+  let opener = null;
+  document.querySelectorAll(triggerSelector).forEach((button) => {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      if (dialog.open) return;
+      opener = button;
+      siteScore?.pause();
+      dialog.showModal();
+      start();
+    });
+  });
+  dialog.addEventListener("close", () => {
+    stop();
+    opener?.focus({ preventScroll: true });
+    opener = null;
+  });
+}
+
+const featureFilm = document.querySelector("[data-feature-film]");
+if (featureFilm) {
+  wireMediaDialog(document.querySelector("[data-film-dialog]"), "[data-film-open]", () => {
+    void featureFilm.play().catch(() => {});
+  }, () => featureFilm.pause());
+}
+
 const reelFrame = document.querySelector("[data-reel-frame]");
-if (reelDialog && reelButton && reelFrame) {
-  reelButton.hidden = false;
-  reelButton.addEventListener("click", () => {
+if (reelFrame?.dataset.src) {
+  wireMediaDialog(document.querySelector("[data-reel-dialog]"), "[data-reel-open]", () => {
     reelFrame.src = reelFrame.dataset.src;
-    reelDialog.showModal();
-  });
-  reelDialog.addEventListener("close", () => {
-    reelFrame.removeAttribute("src");
-    reelButton.focus();
-  });
+  }, () => reelFrame.removeAttribute("src"));
 }
 
 function inquiryId() {
