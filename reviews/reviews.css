@@ -132,6 +132,11 @@
   gap: 0.6rem;
 }
 
+.review-actions .button { min-height: 2.8rem; }
+.review-actions .button:disabled { cursor: default; opacity: .65; }
+.review-form[aria-busy="true"] :is(input, select, textarea) { opacity: .75; }
+.review-trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
 .review-page .review-copy-button {
   border: 1px solid var(--line);
   background: transparent;
@@ -163,6 +168,7 @@
 
 .review-status {
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .review-status:empty {
