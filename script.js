@@ -46,29 +46,6 @@ const year = document.querySelector("[data-year]");
 if (year) year.textContent = String(new Date().getFullYear());
 syncHeader();
 
-const stageButtons = Array.from(document.querySelectorAll?.("[data-stage-select]") || []);
-const stagePanels = Array.from(document.querySelectorAll?.("[data-stage-panel]") || []);
-for (const button of stageButtons) {
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    const selected = button.dataset.stageSelect;
-    if (!stagePanels.some((panel) => panel.dataset.stagePanel === selected)) return;
-    for (const panel of stagePanels) {
-      panel.hidden = panel.dataset.stagePanel !== selected;
-      if (panel.hidden) panel.querySelector("[data-stage-video]")?.pause();
-    }
-    for (const control of stageButtons) control.setAttribute("aria-pressed", String(control === button));
-  });
-}
-for (const link of document.querySelectorAll?.("[data-show-project]") || []) {
-  link.addEventListener("click", (event) => {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const project = link.dataset.showProject;
-    stageButtons.find((button) => button.dataset.stageSelect === project)?.click();
-    stagePanels.find((panel) => panel.dataset.stagePanel === project)?.querySelector("[data-stage-play]")?.click();
-  });
-}
-
 const siteScore = document.querySelector("[data-site-score]");
 const scoreToggle = document.querySelector("[data-score-toggle]");
 const scoreLabel = document.querySelector("[data-score-label]");
@@ -102,31 +79,96 @@ if (siteScore?.dataset.src && scoreToggle) {
   });
 }
 
-for (const panel of stagePanels) {
-  const video = panel.querySelector("[data-stage-video]");
-  if (!video) continue;
+const showcase = document.querySelector(".showcase");
+const stageScreen = document.querySelector("[data-stage-screen]");
+if (showcase && stageScreen) {
+  const stageButtons = [...showcase.querySelectorAll("[data-stage-select]")];
+  const stagePanels = [...showcase.querySelectorAll("[data-stage-panel]")];
+  const stageImages = showcase.querySelectorAll("[data-stage-image]");
+  const stageVideo = stageScreen.querySelector("[data-stage-video]");
+  const stageTitle = stageScreen.querySelector("[data-stage-title]");
+  const stageStatus = stageScreen.querySelector("[data-stage-status]");
+  let stageOpener;
 
-  const cover = panel.querySelector("[data-stage-cover]");
-  const primary = panel.querySelector(".stage-action[data-stage-play]");
-  const clipChoices = panel.querySelectorAll(".stage-clip-links a");
-  video.addEventListener("play", () => siteScore?.pause());
-  for (const link of panel.querySelectorAll("[data-stage-play]")) {
+  function closeStage(restoreFocus) {
+    if (stageScreen.hidden) return;
+    stageVideo.pause();
+    stageVideo.removeAttribute("src");
+    stageVideo.load();
+    stageVideo.style.removeProperty("--stage-ratio");
+    stageScreen.hidden = true;
+    showcase.classList.remove("is-playing");
+    if (restoreFocus) stageOpener?.focus();
+    stageOpener = null;
+  }
+
+  function selectStage(project) {
+    const panel = stagePanels.find((item) => item.dataset.stagePanel === project);
+    if (!panel) return;
+    closeStage(false);
+    for (const item of stagePanels) item.hidden = item !== panel;
+    for (const image of stageImages) image.classList.toggle("is-current", image.dataset.stageImage === project);
+    for (const button of stageButtons) button.setAttribute("aria-pressed", String(button.dataset.stageSelect === project));
+    return panel;
+  }
+
+  function playStage(link, opener = link) {
+    stageOpener = opener;
+    siteScore?.pause();
+    stageTitle.textContent = link.dataset.stagePlay;
+    stageStatus.textContent = "";
+    stageScreen.hidden = false;
+    showcase.classList.add("is-playing");
+    stageVideo.src = link.href;
+    stageTitle.focus({ preventScroll: true });
+    void stageVideo.play().catch(() => {});
+  }
+
+  function isPlaybackClick(event) {
+    return !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  }
+
+  for (const button of stageButtons) {
+    button.hidden = false;
+    button.addEventListener("click", () => selectStage(button.dataset.stageSelect));
+  }
+  for (const link of showcase.querySelectorAll("[data-stage-play]")) {
     link.addEventListener("click", (event) => {
-      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!isPlaybackClick(event)) return;
       event.preventDefault();
-      siteScore?.pause();
-      cover.hidden = true;
-      primary.hidden = true;
-      video.hidden = false;
-      if (link.dataset.stagePlay) video.setAttribute("aria-label", link.dataset.stagePlay);
-      if (video.error || video.src !== link.href) video.src = link.href;
-      for (const choice of clipChoices) {
-        if (choice.href === link.href) choice.setAttribute("aria-current", "true");
-        else choice.removeAttribute("aria-current");
+      playStage(link);
+      if (stageScreen.getBoundingClientRect().top < (header?.getBoundingClientRect().bottom || 0)) {
+        showcase.scrollIntoView({ block: "start" });
       }
-      video.focus({ preventScroll: true });
-      void video.play().catch(() => {});
     });
+  }
+  for (const link of document.querySelectorAll("[data-show-project]")) {
+    link.addEventListener("click", (event) => {
+      if (!isPlaybackClick(event)) return;
+      const media = selectStage(link.dataset.showProject)?.querySelector("[data-stage-play]");
+      if (!media) return;
+      event.preventDefault();
+      showcase.scrollIntoView({ block: "start" });
+      playStage(media, link);
+    });
+  }
+  stageScreen.querySelector("[data-stage-close]").addEventListener("click", () => closeStage(true));
+  showcase.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !stageScreen.hidden && !document.fullscreenElement) closeStage(true);
+  });
+  stageVideo.addEventListener("play", () => siteScore?.pause());
+  stageVideo.addEventListener("loadedmetadata", () => {
+    if (stageVideo.videoHeight) stageVideo.style.setProperty("--stage-ratio", stageVideo.videoWidth / stageVideo.videoHeight);
+  });
+  stageVideo.addEventListener("error", () => {
+    if (stageVideo.hasAttribute("src")) stageStatus.textContent = "The video could not load. Close it and try again.";
+  });
+
+  const featuredProject = new URLSearchParams(location.search).get("work");
+  const featuredPanel = featuredProject && selectStage(featuredProject);
+  if (featuredPanel) {
+    const current = stageButtons.find((button) => button.dataset.stageSelect === featuredProject);
+    current?.parentElement.scrollTo({ left: current.offsetLeft, behavior: "instant" });
   }
 }
 

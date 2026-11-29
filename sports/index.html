@@ -15,7 +15,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261129-football">
-    <link rel="stylesheet" href="portfolio.css?v=20261129-native-reels">
+    <link rel="stylesheet" href="portfolio.css?v=20261129-reel-browser">
+    <link rel="stylesheet" href="photo-carousel.css?v=20261129-gallery">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -101,37 +102,88 @@
           <video data-sports-reel-video controls playsinline preload="none" aria-labelledby="sports-reel-title"></video>
           <p class="sports-reel-status" data-sports-reel-status role="status"></p>
         </section>
-        <ul class="featured-reels">
-          <li><a href="../assets/reels/DW0FLA-jKeY.mp4" data-reel-id="DW0FLA-jKeY">
-            <img src="../assets/reels/DW0FLA-jKeY.webp" alt="" width="480" height="270" loading="lazy">
-            <strong>Training Day</strong><span>Mount Carmel football</span>
-          </a></li>
-          <li><a href="../assets/reels/DTaaCm-DTjY.mp4" data-reel-id="DTaaCm-DTjY">
-            <img src="../assets/reels/DTaaCm-DTjY.webp" alt="" width="480" height="270" loading="lazy">
-            <strong>ChicagoShots Promo</strong><span>Studio reel</span>
-          </a></li>
-          <li><a href="../assets/reels/DTAvhqZDmvO.mp4" data-reel-id="DTAvhqZDmvO">
-            <img src="../assets/reels/DTAvhqZDmvO.webp" alt="" width="480" height="270" loading="lazy">
-            <strong>Football Season Highlights</strong><span>Leroy “Bama” Prothro Jr.</span>
-          </a></li>
-          <li><a href="../assets/reels/DRtOdDygmUZ.mp4" data-reel-id="DRtOdDygmUZ">
-            <img src="../assets/reels/DRtOdDygmUZ.webp" alt="" width="360" height="640" loading="lazy">
-            <strong>AYF Midwest Regionals</strong><span>Tournament film</span>
-          </a></li>
-          <li><a href="../assets/reels/DPjGdh3DfUS.mp4" data-reel-id="DPjGdh3DfUS">
-            <img src="../assets/reels/DPjGdh3DfUS.webp" alt="" width="360" height="640" loading="lazy">
-            <strong>Elgin vs. Larkin</strong><span>Game recap featuring Jamiere Moore</span>
-          </a></li>
-        </ul>
-        <details class="more-reels">
-          <summary>More football reels</summary>
-          <ul class="sports-reels">
-            <li><a href="../assets/reels/DRpPc03jk-P.mp4" data-reel-id="DRpPc03jk-P"><span><strong>Leroy “Bama” Prothro Jr.</strong><small>Mount Carmel athlete film</small></span></a></li>
-            <li><a href="../assets/reels/DONHuGxiA1s.mp4" data-reel-id="DONHuGxiA1s"><span><strong>Hawkboyz × ChicagoShots</strong><small>Team promo</small></span></a></li>
-            <li><a href="../assets/reels/DPe7e5SDkZs.mp4" data-reel-id="DPe7e5SDkZs"><span><strong>10U Tri-City Chargers</strong><small>Team promo</small></span></a></li>
-            <li><a href="../assets/reels/DVtLsi6EdV8.mp4" data-reel-id="DVtLsi6EdV8"><span><strong>Lady Raiders Elite</strong><small>Girls flag football</small></span></a></li>
+        <div class="reel-carousel" data-reel-carousel>
+          <ul class="featured-reels" data-reel-track>
+            <li data-reel-card>
+              <a href="../assets/reels/DW0FLA-jKeY.mp4" data-reel-id="DW0FLA-jKeY">
+                <img src="../assets/reels/DW0FLA-jKeY.webp" alt="" width="480" height="270" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Training Day</strong><span>Mount Carmel football</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DTaaCm-DTjY.mp4" data-reel-id="DTaaCm-DTjY">
+                <img src="../assets/reels/DTaaCm-DTjY.webp" alt="" width="480" height="270" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>ChicagoShots Promo</strong><span>Studio reel</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DTAvhqZDmvO.mp4" data-reel-id="DTAvhqZDmvO">
+                <img src="../assets/reels/DTAvhqZDmvO.webp" alt="" width="480" height="270" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Football Season Highlights</strong><span>Leroy “Bama” Prothro Jr.</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DRtOdDygmUZ.mp4" data-reel-id="DRtOdDygmUZ">
+                <img src="../assets/reels/DRtOdDygmUZ.webp" alt="" width="360" height="640" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>AYF Midwest Regionals</strong><span>Tournament film</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DPjGdh3DfUS.mp4" data-reel-id="DPjGdh3DfUS">
+                <img src="../assets/reels/DPjGdh3DfUS.webp" alt="" width="360" height="640" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Elgin vs. Larkin</strong><span>Game recap featuring Jamiere Moore</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DRpPc03jk-P.mp4" data-reel-id="DRpPc03jk-P">
+                <img src="../assets/reels/DRpPc03jk-P.webp" alt="" width="640" height="360" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Leroy “Bama” Prothro Jr.</strong><span>Mount Carmel athlete film</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DONHuGxiA1s.mp4" data-reel-id="DONHuGxiA1s">
+                <img src="../assets/reels/DONHuGxiA1s.webp" alt="" width="480" height="854" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Hawkboyz × ChicagoShots</strong><span>Team promo</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DPe7e5SDkZs.mp4" data-reel-id="DPe7e5SDkZs">
+                <img src="../assets/reels/DPe7e5SDkZs.webp" alt="" width="480" height="854" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>10U Tri-City Chargers</strong><span>Team promo</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/reels/DVtLsi6EdV8.mp4" data-reel-id="DVtLsi6EdV8">
+                <img src="../assets/reels/DVtLsi6EdV8.webp" alt="" width="960" height="720" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Lady Raiders Elite</strong><span>Girls flag football</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/ultimate-treasures/retail-commercial.mp4" data-reel-id="ultimate-retail">
+                <img src="../assets/ultimate-treasures/retail-commercial.webp" alt="" width="720" height="1280" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Ultimate Treasures Commercial</strong><span>Retail campaign</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/ultimate-treasures/fourth-of-july.mp4" data-reel-id="ultimate-fourth">
+                <img src="../assets/ultimate-treasures/fourth-of-july.webp" alt="" width="720" height="1280" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Ultimate Treasures Fourth of July</strong><span>Holiday campaign</span></div>
+              </a>
+            </li>
+            <li data-reel-card>
+              <a href="../assets/ultimate-treasures/twenty-and-under.mp4" data-reel-id="ultimate-twenty">
+                <img src="../assets/ultimate-treasures/twenty-and-under.webp" alt="" width="720" height="1280" loading="lazy" draggable="false">
+                <div class="reel-card-copy"><strong>Ultimate Treasures $20 &amp; Under</strong><span>Product campaign</span></div>
+              </a>
+            </li>
           </ul>
-        </details>
+          <div class="reel-navigation" role="group" aria-label="Browse reels" data-reel-navigation hidden>
+            <button type="button" data-reel-prev aria-label="Previous reel">←</button>
+            <span data-reel-count aria-hidden="true"></span>
+            <button type="button" data-reel-next aria-label="Next reel">→</button>
+          </div>
+          <p class="sr-only" data-reel-announcement aria-live="polite"></p>
+        </div>
       </section>
 
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
@@ -139,43 +191,63 @@
           <h2 id="sports-photos-heading">Elite sports photography</h2>
           <p>Football, basketball, and flag football. Select a photo to view it full size.</p>
         </div>
-        <div class="sports-photos">
-          <figure class="sports-photo sports-photo-catch">
-            <a href="../assets/elite-sports-football.webp" aria-label="View the full-size contested catch photograph">
-              <img src="../assets/elite-sports-football.webp" alt="A receiver grabs the football in pink gloves between two airborne defenders." width="2000" height="1125" loading="lazy" decoding="async">
-            </a>
-            <figcaption>Contested catch <span>Football</span></figcaption>
-          </figure>
-          <figure class="sports-photo sports-photo-sideline">
-            <a href="../assets/football/white-helmet-profile.webp" aria-label="View the full-size sideline portrait">
-              <img src="../assets/football/white-helmet-profile.webp" alt="Side profile of a football player in a white helmet, with maroon jerseys out of focus behind him." width="1600" height="1068" loading="lazy" decoding="async">
-            </a>
-            <figcaption>Sideline portrait <span>Football</span></figcaption>
-          </figure>
-          <figure class="sports-photo sports-photo-detail">
-            <a href="../assets/football/helmet-detail.webp" aria-label="View the full-size helmet detail photograph">
-              <img src="../assets/football/helmet-detail.webp" alt="A hand rests on a white football helmet with a blue and green wing decal." width="1600" height="2397" loading="lazy" decoding="async">
-            </a>
-            <figcaption>Helmet detail <span>Football</span></figcaption>
-          </figure>
-          <figure class="sports-photo sports-photo-quarterback">
-            <a href="../assets/football/elgin-quarterback.webp" aria-label="View the full-size Elgin quarterback photograph">
-              <img src="../assets/football/elgin-quarterback.webp" alt="A helmeted Elgin quarterback holds the football in both hands and scans downfield." width="1080" height="1080" loading="lazy" decoding="async">
-            </a>
-            <figcaption>Elgin quarterback <span>Football</span></figcaption>
-          </figure>
-          <figure class="sports-photo sports-photo-hoop">
-            <a href="../assets/sports-basketball.webp" aria-label="View the full-size basketball photograph">
-              <img src="../assets/sports-basketball.webp" alt="A basketball player leaps toward the hoop with the ball in one hand." width="1133" height="1700" loading="lazy" decoding="async">
-            </a>
-            <figcaption>At the rim <span>Basketball</span></figcaption>
-          </figure>
-          <figure class="sports-photo sports-photo-flag">
-            <a href="../assets/sports-flag-football.webp" aria-label="View the full-size flag football photograph">
-              <img src="../assets/sports-flag-football.webp" alt="Two flag football defenders close in on a ball carrier, seen from field level." width="1700" height="1133" loading="lazy" decoding="async">
-            </a>
-            <figcaption>Field level <span>Flag football</span></figcaption>
-          </figure>
+        <div class="photo-carousel" data-photo-carousel>
+          <div class="photo-carousel-navigation" role="group" aria-label="Browse photos" data-photo-navigation hidden>
+            <button type="button" data-photo-prev aria-label="Previous photo" aria-controls="sports-gallery-track">←</button>
+            <span data-photo-count aria-hidden="true"></span>
+            <button type="button" data-photo-next aria-label="Next photo" aria-controls="sports-gallery-track">→</button>
+          </div>
+          <ul class="photo-carousel-track" id="sports-gallery-track" data-photo-track>
+            <li data-photo-slide data-photo-shape="wide">
+              <figure>
+                <a href="../assets/elite-sports-football.webp" aria-label="View contested catch full size">
+                  <img src="../assets/elite-sports-football.webp" alt="A receiver grabs the football in pink gloves between two airborne defenders." width="2000" height="1125" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Contested catch</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="wide">
+              <figure>
+                <a href="../assets/football/white-helmet-profile.webp" aria-label="View sideline portrait full size">
+                  <img src="../assets/football/white-helmet-profile.webp" alt="Side profile of a football player in a white helmet, with maroon jerseys out of focus behind him." width="1600" height="1068" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Sideline portrait</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/football/helmet-detail.webp" aria-label="View helmet detail full size">
+                  <img src="../assets/football/helmet-detail.webp" alt="A hand rests on a white football helmet with a blue and green wing decal." width="1600" height="2397" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Helmet detail</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="square">
+              <figure>
+                <a href="../assets/football/elgin-quarterback.webp" aria-label="View Elgin quarterback full size">
+                  <img src="../assets/football/elgin-quarterback.webp" alt="A helmeted Elgin quarterback holds the football in both hands and scans downfield." width="1080" height="1080" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Elgin quarterback</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-basketball.webp" aria-label="View at the rim full size">
+                  <img src="../assets/sports-basketball.webp" alt="A basketball player leaps toward the hoop with the ball in one hand." width="1133" height="1700" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>At the rim</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="wide">
+              <figure>
+                <a href="../assets/sports-flag-football.webp" aria-label="View field level full size">
+                  <img src="../assets/sports-flag-football.webp" alt="Two flag football defenders close in on a ball carrier, seen from field level." width="1700" height="1133" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Field level</strong><span>Flag football</span></figcaption>
+              </figure>
+            </li>
+          </ul>
+          <p class="sr-only" data-photo-announcement aria-live="polite"></p>
         </div>
       </section>
 
@@ -197,6 +269,7 @@
         <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
       </div>
     </footer>
-    <script src="media.js?v=20261129-native-reels" defer></script>
+    <script src="media.js?v=20261129-reel-browser" defer></script>
+    <script src="photo-carousel.js?v=20261129-gallery" defer></script>
   </body>
 </html>
