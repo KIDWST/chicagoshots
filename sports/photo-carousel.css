@@ -282,7 +282,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(65svh, 47rem);
+  max-height: min(65svh, 47rem, calc(100dvh - 15rem));
   object-fit: contain;
   background: #060a12;
 }
@@ -293,6 +293,14 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+
+.photo-lightbox-comparison {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .5rem 1rem;
+}
+.photo-lightbox-composite { margin: 0; color: var(--photo-muted); font: 600 .875rem/1.5 var(--body); }
+.photo-lightbox-compare { margin-left: auto; min-height: 2.75rem; font-size: .875rem; }
+.photo-lightbox-compare[aria-pressed="true"] { color: var(--photo-ink); background: var(--photo-blue); border-color: var(--photo-blue); }
 
 @media (max-width: 640px) {
   .photo-carousel {

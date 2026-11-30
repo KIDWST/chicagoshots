@@ -21,9 +21,32 @@ for (const player of players) {
     const media = film.querySelector(".sports-film-media");
     const source = player.querySelector("source");
     const direct = film.querySelector("[data-film-source]");
+    const momentStrip = film.querySelector("[data-film-moments]");
+    const moments = [...film.querySelectorAll("[data-film-seek]")];
     let failed = false;
     let requested = false;
     let retryTime = null;
+    let pendingMoment = null;
+
+    function syncMoments(time = pendingMoment ?? player.currentTime) {
+      let active = -1;
+      for (let index = 0; index < moments.length; index++) {
+        if (Number(moments[index].dataset.filmSeek) <= time) active = index;
+      }
+      moments.forEach((moment, index) => {
+        if (index === active) moment.setAttribute("aria-current", "true");
+        else moment.removeAttribute("aria-current");
+      });
+    }
+    function applyMoment() {
+      if (pendingMoment === null || player.readyState < 1) return false;
+      const end = Number.isFinite(player.duration) ? Math.max(0, player.duration - .05) : pendingMoment;
+      try { player.currentTime = Math.max(0, Math.min(pendingMoment, end)); } catch { return false; }
+      pendingMoment = null;
+      retryTime = null;
+      syncMoments();
+      return true;
+    }
 
     function setStatus(message, error = false) {
       if (status.textContent !== message) status.textContent = message;
@@ -46,16 +69,17 @@ for (const player of players) {
       setState("error");
       setStatus("This film couldn’t load. Retry it, or open the video directly.", true);
     }
-    async function playFilm(reload = false) {
+    async function playFilm(reload = false, focusPlayer = true) {
       failed = false;
       requested = true;
       enableControls();
       setState("loading");
       setStatus("Loading film…");
-      player.focus({ preventScroll: true });
+      if (focusPlayer) player.focus({ preventScroll: true });
       if (reload) {
         // A failed retry may reset currentTime before metadata returns.
-        if (retryTime === null) retryTime = Number.isFinite(player.currentTime) ? player.currentTime : null;
+        if (pendingMoment !== null) retryTime = null;
+        else if (retryTime === null) retryTime = Number.isFinite(player.currentTime) ? player.currentTime : null;
         player.load();
       }
       try {
@@ -77,6 +101,23 @@ for (const player of players) {
     setState("idle");
     start.addEventListener("click", () => void playFilm());
     retry.addEventListener("click", () => void playFilm(true));
+    if (momentStrip && moments.length) {
+      momentStrip.hidden = false;
+      for (const moment of moments) {
+        moment.addEventListener("click", () => {
+          const time = Number(moment.dataset.filmSeek);
+          if (!Number.isFinite(time) || time < 0) return;
+          pendingMoment = time;
+          retryTime = null;
+          const reload = failed || Boolean(player.error);
+          if (!reload) applyMoment();
+          syncMoments(time);
+          void playFilm(reload, false);
+        });
+      }
+      player.addEventListener("timeupdate", () => syncMoments());
+      player.addEventListener("seeked", () => syncMoments());
+    }
     theater.addEventListener("click", () => {
       const expanded = !film.classList.contains("is-theater");
       if (expanded) for (const other of films) if (other !== film) setTheater(other, false);
@@ -98,7 +139,8 @@ for (const player of players) {
       }
     });
     player.addEventListener("loadedmetadata", () => {
-      if (retryTime !== null) {
+      if (pendingMoment !== null) applyMoment();
+      else if (retryTime !== null) {
         if (retryTime > 0) {
           try { player.currentTime = Math.min(retryTime, Number.isFinite(player.duration) ? player.duration : retryTime); } catch {}
         }
@@ -127,6 +169,7 @@ for (const player of players) {
       setStatus("Loading is taking longer. You can also open the video directly.");
     });
     player.addEventListener("canplay", () => {
+      applyMoment();
       if (!failed && !player.paused) {
         setState("playing");
         setStatus("");
@@ -164,6 +207,8 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
   const announcement = carousel.querySelector("[data-reel-announcement]");
   const ambient = [...carousel.querySelectorAll("[data-reel-ambient]")];
   const indexRail = carousel.querySelector("[data-reel-index]");
+  const viewControls = carousel.querySelector("[data-reel-view-controls]");
+  const viewButtons = [...carousel.querySelectorAll("[data-reel-view]")];
   const titles = links.map((link) => link.querySelector("strong").textContent);
   const posters = links.map((link) => link.querySelector("img").src);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -181,9 +226,38 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
   });
   indexRail.append(...markers);
   let active = -1;
+  let view = "deck";
   let ambientLayer = 0;
   let pointer;
   let suppressClickUntil = 0;
+
+  function syncView() {
+    carousel.dataset.reelView = view;
+    navigation.hidden = indexRail.hidden = view === "wall";
+    carousel.setAttribute("aria-label", view === "wall" ? "Featured reel wall" : "Featured reel covers");
+    if (view === "wall") carousel.removeAttribute("aria-roledescription");
+    else carousel.setAttribute("aria-roledescription", "carousel");
+    cards.forEach((card, index) => {
+      card.setAttribute("aria-hidden", String(view === "deck" && Math.abs(Number(card.dataset.reelOffset)) > 1));
+      links[index].tabIndex = view === "wall" || index === active ? 0 : -1;
+    });
+    for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.reelView === view));
+  }
+  function changeView(next, control) {
+    if (!["deck", "wall"].includes(next) || next === view) return;
+    view = next;
+    const capturedPointer = pointer;
+    pointer = null;
+    if (capturedPointer && track.hasPointerCapture?.(capturedPointer.id)) track.releasePointerCapture(capturedPointer.id);
+    track.classList.remove("is-dragging");
+    for (const name of ["--reel-drag", "--reel-drag-left", "--reel-drag-right"]) track.style.removeProperty(name);
+    suppressClickUntil = 0;
+    syncView();
+    // Keep focus on the mode control when links or thumbnail controls disappear.
+    control?.focus({ preventScroll: true });
+    announcement.textContent = view === "wall" ? `${count} reels shown. Select any cover to play.` : `Deck view. Reel ${active + 1} of ${count}. ${titles[active]}`;
+  }
+  for (const button of viewButtons) button.addEventListener("click", () => changeView(button.dataset.reelView, button));
 
   function select(index) {
     const selected = (index + count) % count;
@@ -195,8 +269,8 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
     cards.forEach((card, i) => {
       const offset = ((i - active + count + half) % count) - half;
       card.dataset.reelOffset = String(offset);
-      card.setAttribute("aria-hidden", String(Math.abs(offset) > 1));
-      links[i].tabIndex = i === active ? 0 : -1;
+      card.setAttribute("aria-hidden", String(view === "deck" && Math.abs(offset) > 1));
+      links[i].tabIndex = view === "wall" || i === active ? 0 : -1;
       markers[i].tabIndex = i === active ? 0 : -1;
       markers[i].setAttribute("aria-pressed", String(i === active));
       if (i === active) links[i].setAttribute("aria-current", "true");
@@ -215,7 +289,7 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
     const to = from + selectedMarker.offsetWidth;
     const currentScroll = indexRail.scrollLeft;
     const visibleTo = currentScroll + indexRail.clientWidth;
-    if (from < currentScroll || to > visibleTo) {
+    if (view === "deck" && (from < currentScroll || to > visibleTo)) {
       indexRail.scrollTo({ left: from - (indexRail.clientWidth - selectedMarker.offsetWidth) / 2, behavior: reducedMotion.matches ? "instant" : "smooth" });
     }
     if (trackHadFocus) links[active].focus({ preventScroll: true });
@@ -227,16 +301,17 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
   navigation.querySelector("[data-reel-next]").addEventListener("click", () => select(active + 1));
   playButton.addEventListener("click", () => onPlay(links[active], playButton));
   carousel.addEventListener("keydown", (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (view === "wall" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!track.contains(event.target) && !navigation.contains(event.target) && !indexRail.contains(event.target)) return;
     const destination = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: count - 1 };
     if (!Object.hasOwn(destination, event.key)) return;
     event.preventDefault();
     select(destination[event.key]);
   });
 
-  track.addEventListener("dragstart", (event) => event.preventDefault());
+  track.addEventListener("dragstart", (event) => { if (view === "deck") event.preventDefault(); });
   track.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (view !== "deck" || !event.isPrimary || event.button !== 0) return;
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: "" };
   });
   track.addEventListener("pointermove", (event) => {
@@ -288,15 +363,15 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
   carousel.setAttribute("role", "group");
   carousel.setAttribute("aria-roledescription", "carousel");
   carousel.setAttribute("aria-label", "Featured reel covers");
-  navigation.hidden = false;
-  indexRail.hidden = false;
   select(0);
+  syncView();
+  if (viewControls) viewControls.hidden = false;
   return {
     center(link) {
       const index = links.indexOf(link);
       if (index < 0 || index === active) return false;
       select(index);
-      return true;
+      return view === "deck";
     },
   };
 }
@@ -309,20 +384,44 @@ if (reelPlayer) {
   const stop = reelPlayer.querySelector("[data-sports-reel-stop]");
   let openLink;
   let opener;
+  let playAttempt = 0;
 
   function closeReel(restoreFocus) {
+    playAttempt++;
     reel.pause();
     reel.removeAttribute("src");
     reel.load();
     reelPlayer.hidden = true;
     openLink?.setAttribute("aria-expanded", "false");
     opener?.setAttribute("aria-expanded", "false");
-    if (restoreFocus) opener?.focus();
+    if (restoreFocus) {
+      const target = opener?.closest("[hidden]") ? openLink : opener;
+      target?.focus({ preventScroll: true });
+    }
     openLink = null;
     opener = null;
   }
 
-  function openReel(link, trigger = link) {
+  function showReelFailure() {
+    if (reelPlayer.hidden || !openLink) return;
+    status.replaceChildren("The reel couldn’t play. ");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "button sports-outline";
+    retry.textContent = "Retry reel";
+    retry.addEventListener("click", () => { if (openLink) openReel(openLink, opener, true); });
+    const direct = document.createElement("a");
+    direct.className = "button sports-outline";
+    direct.href = openLink.href;
+    direct.target = "_blank";
+    direct.rel = "noopener";
+    direct.textContent = "Open video";
+    direct.setAttribute("aria-label", `Open ${reelTitle.textContent} video directly in a new tab`);
+    status.append(retry, direct);
+  }
+
+  function openReel(link, trigger = link, reload = false) {
+    const attempt = ++playAttempt;
     openLink?.setAttribute("aria-expanded", "false");
     opener?.setAttribute("aria-expanded", "false");
     openLink = link;
@@ -333,8 +432,13 @@ if (reelPlayer) {
     status.textContent = "";
     pauseOtherPlayers(reel);
     reelPlayer.hidden = false;
-    if (reel.error || reel.src !== link.href) reel.src = link.href;
-    void reel.play().catch(() => {});
+    if (reel.src !== link.href) reel.src = link.href;
+    else if (reload || reel.error) reel.load();
+    void reel.play().catch((error) => {
+      if (attempt !== playAttempt || reelPlayer.hidden || error.name === "AbortError") return;
+      if (error.name === "NotAllowedError") status.textContent = "Press Play in the video controls to start this reel.";
+      else showReelFailure();
+    });
     reelTitle.focus({ preventScroll: true });
     reelPlayer.scrollIntoView({ block: "start" });
   }
@@ -354,11 +458,10 @@ if (reelPlayer) {
     });
   }
 
-  reel.addEventListener("error", () => {
-    if (!reelPlayer.hidden) status.textContent = "The reel couldn't play. Select it again to retry.";
-  });
+  reel.addEventListener("error", showReelFailure);
+  reel.addEventListener("playing", () => { if (!reelPlayer.hidden) status.textContent = ""; });
   stop.addEventListener("click", () => closeReel(true));
   reelPlayer.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.defaultPrevented) stop.click();
+    if (event.key === "Escape" && !event.defaultPrevented && !document.fullscreenElement) stop.click();
   });
 }

@@ -1,0 +1,82 @@
+/* The cinema is in the browser's top layer; the page stays inert beneath it. */
+body.cinema-open { overflow: hidden; }
+dialog.stage-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: clamp(1rem, 2.2vw, 2rem);
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  color: #f0f4fc;
+  background: #07090cf5;
+  backdrop-filter: blur(20px);
+  box-shadow: none;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: .75rem;
+  animation: cinema-open .25s ease-out both;
+}
+dialog.stage-screen[open] { display: grid; }
+dialog.stage-screen::backdrop { background: #030407ef; }
+dialog.stage-screen .stage-screen-bar { gap: 1.25rem; padding-bottom: .8rem; border-bottom: 1px solid #ffffff24; }
+dialog.stage-screen h2 {
+  font: 600 clamp(1.2rem, 2.3vw, 2rem)/1.15 var(--display);
+  letter-spacing: -.035em;
+  max-width: 45ch;
+  overflow-wrap: anywhere;
+}
+dialog.stage-screen .cinema-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; flex-shrink: 0; }
+dialog.stage-screen .stage-action { min-height: 2.75rem; border: 1px solid #ffffff50; border-radius: .2rem; background: #141a25; color: #edf3ff; font-size: .875rem; }
+dialog.stage-screen .stage-action:hover { background: #b1ccff; color: #07090c; border-color: #b1ccff; }
+dialog.stage-screen .stage-screen-media { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+dialog.stage-screen video {
+  --stage-ratio: 1.77778;
+  width: min(100cqw, calc(100cqh * var(--stage-ratio)));
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--stage-ratio);
+  object-fit: contain;
+  background: #000;
+  box-shadow: 0 0 0 1px #ffffff18, 0 2rem 5rem #0008;
+}
+.cinema-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; border-top: 1px solid #ffffff24; padding-top: .8rem; }
+.cinema-film-navigation, .cinema-recovery { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.cinema-control {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.75rem; padding: .55rem .85rem;
+  background: #121721; color: #e6edfa; border: 1px solid #465269; border-radius: .2rem;
+  font: 700 .875rem/1.3 var(--body); text-decoration: none;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.cinema-control:hover { background: #b1ccff; color: #07090c; border-color: #b1ccff; }
+.cinema-count { min-width: 4.5rem; text-align: center; color: #b0bed3; font: 500 .875rem/1.3 var(--body); font-variant-numeric: tabular-nums; }
+dialog.stage-screen .stage-screen-status { margin: 0; max-width: none; min-height: 1.4rem; color: #b8c8e3; font-size: .875rem; }
+dialog.stage-screen[data-playback="error"] .stage-screen-status { color: #ffc0c8; }
+dialog.stage-screen .stage-screen-status:empty { display: none; }
+.cinema-share-status { margin: 0; max-width: 100%; color: #b1ccff; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.cinema-share-status a { text-underline-offset: .2em; }
+@keyframes cinema-open { from { opacity: 0; transform: scale(.99); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  dialog.stage-screen { padding: .85rem; gap: .65rem; }
+  dialog.stage-screen .stage-screen-bar { align-items: start; }
+  dialog.stage-screen .cinema-actions { max-width: 10rem; }
+  dialog.stage-screen .cinema-actions .stage-action { min-height: 2.75rem; padding: .5rem .65rem; font-size: .8125rem; }
+  dialog.stage-screen [data-share-project] { order: 2; }
+  .cinema-toolbar { gap: .6rem; }
+  .cinema-control { padding-inline: .7rem; }
+  .cinema-count { min-width: 3.2rem; }
+  .cinema-film-navigation { gap: .35rem; }
+}
+@media (max-height: 430px) {
+  dialog.stage-screen { padding: .6rem 1rem; gap: .35rem; }
+  dialog.stage-screen .stage-screen-bar { padding-bottom: .3rem; }
+  dialog.stage-screen h2 { font-size: 1.1rem; }
+  .cinema-toolbar { padding-top: .3rem; }
+}
+@media (prefers-reduced-motion: reduce) { dialog.stage-screen { animation: none; } }

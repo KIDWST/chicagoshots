@@ -22,8 +22,6 @@
   const projects = [...picker.querySelectorAll('[data-stage-select]')];
   const count = showcase.querySelector('[data-project-count]');
   const preview = showcase.querySelector('[data-stage-preview]');
-  const share = showcase.querySelector('[data-share-project]');
-  const screenStatus = showcase.querySelector('[data-stage-status]');
   let currentProject = '';
 
   function syncProject() {
@@ -35,13 +33,6 @@
     if (project !== currentProject) {
       currentProject = project;
       showcase.dataset.currentProject = project;
-      const url = new URL(location.href);
-      // Initial load keeps the clean homepage URL; selections become shareable.
-      if (syncProject.initialized) {
-        url.searchParams.set('work', project);
-        history.replaceState(history.state, '', url);
-      }
-      syncProject.initialized = true;
     }
     syncPreviewProgress();
   }
@@ -54,29 +45,4 @@
   for (const name of ['timeupdate', 'pause', 'playing', 'emptied']) preview.addEventListener(name, syncPreviewProgress);
   syncProject();
 
-  if (share) {
-    share.hidden = false;
-    share.addEventListener('click', async () => {
-      const url = new URL(location.href);
-      url.search = '';
-      url.hash = 'work';
-      url.searchParams.set('work', currentProject);
-      // A local preview shares the public project, not a localhost address.
-      if (['localhost', '127.0.0.1'].includes(url.hostname)) {
-        url.protocol = 'https:';
-        url.host = 'chicagoshots.com';
-        url.port = '';
-      }
-      try {
-        await navigator.clipboard.writeText(url.href);
-        screenStatus.textContent = 'Project link copied.';
-      } catch {
-        screenStatus.replaceChildren('Copy this project link: ');
-        const link = document.createElement('a');
-        link.href = url.href;
-        link.textContent = url.href;
-        screenStatus.append(link);
-      }
-    });
-  }
 })();

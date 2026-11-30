@@ -1,0 +1,72 @@
+/* The original wedding opening, now a native scroll and swipe film stage. */
+.hero-scroll-track { --hero-top: 5rem; position: relative; scroll-margin-top: var(--hero-top); }
+.hero-scroll-track.is-scroll-story { height: calc(var(--hero-height) + var(--hero-travel)); }
+.hero-scroll-track.is-scroll-story > .showcase { position: sticky; top: var(--hero-top); }
+[data-hero-explorer] { touch-action: pan-y pinch-zoom; }
+.hero-scroll-track .hero-inner { min-height: max(39rem,calc(100svh - var(--hero-top))); padding-block: 1.25rem 1rem; }
+.hero-scroll-track .hero-copy { max-width: 62%; margin-block: 1.4rem; }
+.home .hero-scroll-track h1 { font-size: clamp(4.5rem,9vw,9rem); line-height: .91; }
+.hero-scroll-track .hero-description { max-width: 35ch; }
+.hero-scroll-track .showcase-backdrop::after { background: linear-gradient(90deg,#03070bc9, #03070b50 46%,transparent 80%),linear-gradient(0deg,#07090cf5 0%,#07090c9e 20%,#07090c05 60%); }
+.hero-scroll-track [data-stage-image="sports"] { object-position: 50% 0%; }
+.hero-scroll-track .hero-watch { display: inline-flex; gap: .65rem; }
+.hero-scroll-track .showcase-frame { inset: 1.6rem 1.5rem 12rem; }
+.hero-explore-guide { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: #ecf1fa; font-size: .8125rem; line-height: 1.5; }
+.hero-explore-guide p { display: flex; align-items: center; gap: .7rem; }
+.hero-explore-guide p::before { content: ''; width: 1.1rem; height: 1.6rem; border: 1px solid #d5e5ffa6; border-radius: 1rem; background: linear-gradient(#d5e5ff,#d5e5ff) center 5px / 2px 6px no-repeat; }
+.hero-explore-guide a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #d3def0; text-underline-offset: .3em; }
+.hero-swipe-hint { display: none; }
+.hero-chapter-progress { display: flex; gap: .35rem; padding-block: .1rem .5rem; }
+.hero-chapter-progress i { flex: 1; height: 2px; background: #e6efff3b; transition: background .4s; }
+.hero-chapter-progress i.is-complete { background: #b1ccff88; }
+.hero-chapter-progress i.is-current { background: #eaf3ff; box-shadow: 0 0 12px #b1ccff66; }
+.hero-scroll-track .stage-caption { padding-top: .15rem; }
+@media (max-width: 1000px) { .hero-scroll-track .hero-copy { max-width: 80%; } }
+@media (max-width: 680px) {
+  .hero-scroll-track { --hero-top: 4.4rem; }
+  .hero-scroll-track .hero-inner { min-height: max(42rem,calc(100svh - var(--hero-top))); padding-block: 1rem .8rem; }
+  .hero-scroll-track .hero-copy { max-width: 100%; margin-block: 1.5rem; }
+  .home .hero-scroll-track h1 { font-size: clamp(4.4rem,19vw,7.2rem); line-height: .91; }
+  .hero-scroll-track .hero-description { font-size: .9375rem; margin-top: 1.2rem; max-width: 29ch; }
+  .hero-scroll-track .hero-description br { display: none; }
+  .hero-scroll-track .hero-actions { gap: .5rem 1rem; }
+  .home .hero-scroll-track .hero-watch { background: #d1e1ff; color: #07090c; }
+  .hero-scroll-track .hero-actions > .text-link:last-child { display: none; }
+  .hero-scroll-track .stage-picker button { min-height: 3.8rem; flex-basis: 7rem; padding: .5rem .65rem; font-size: .8125rem; }
+  .hero-scroll-track .stage-panel { min-height: 5.2rem; gap: .45rem; }
+  .hero-scroll-track .stage-heading strong { font-size: 1.55rem; }
+  .hero-scroll-track .stage-heading > span { font-size: .8125rem; }
+  .hero-scroll-track .stage-dock { gap: .3rem; }
+  .hero-scroll-track .stage-tools { padding-top: .65rem; }
+  .hero-scroll-track .showcase-backdrop::after { background: linear-gradient(0deg,#07090cfa 0%,#07090caa 25%,#07090c20 65%,#07090c4a),linear-gradient(90deg,#07090c66,transparent); }
+  .hero-scroll-track .showcase-frame { inset: 1rem 1rem 11rem; }
+  .hero-explore-guide { gap: .7rem; font-size: .75rem; }
+  .hero-explore-guide p { gap: .45rem; max-width: 18ch; }
+  .hero-explore-guide p::before { flex-shrink: 0; width: .9rem; height: 1.3rem; background-size: 2px 4px; background-position: center 4px; }
+  [data-hero-scroll-hint] { display: none; }
+  .hero-swipe-hint { display: inline; }
+  .hero-explore-guide a { white-space: nowrap; }
+}
+@media (max-height: 800px) and (min-width: 681px) {
+  .hero-scroll-track .hero-inner { min-height: 34rem; height: max(34rem,calc(100svh - var(--hero-top))); grid-template-rows: 1fr auto; padding-block: .8rem; }
+  .hero-scroll-track .hero-topline { display: none; }
+  .home .hero-scroll-track h1 { font-size: clamp(4rem,6.1vw,5.5rem); }
+  .hero-scroll-track .hero-copy { margin-block: .65rem; }
+  .hero-scroll-track .hero-kicker { font-size: .75rem; margin-bottom: .65rem; }
+  .hero-scroll-track .hero-description { margin-top: .65rem; font-size: .9375rem; }
+  .hero-scroll-track .hero-actions { margin-top: .7rem; }
+  .hero-scroll-track .showcase-work { gap: .3rem; }
+  .hero-scroll-track .stage-panel { min-height: 3rem; padding-bottom: .25rem; }
+  .hero-scroll-track .stage-picker button { min-height: 3.25rem; padding-block: .5rem; }
+  .hero-scroll-track .stage-picker { padding-top: .4rem; }
+  .hero-scroll-track .stage-tools { padding-top: .4rem; }
+  .hero-scroll-track .hero-explore-guide a { min-height: 2rem; }
+  .hero-scroll-track .hero-explore-guide { font-size: .75rem; }
+  .hero-scroll-track .hero-chapter-progress { padding-block: .1rem .25rem; }
+  .hero-scroll-track .stage-caption { font-size: .6875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll-track.is-scroll-story { height: auto; }
+  .hero-scroll-track.is-scroll-story > .showcase { position: relative; top: auto; }
+  .hero-chapter-progress i { transition: none; }
+}

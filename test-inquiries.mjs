@@ -8,11 +8,18 @@ const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.com' } = {}) {
   const calls = [], listeners = {}, classes = new Set(), values = new Map(), timers = new Map();
   let mode = 'failure', nextTimer = 0, resets = 0;
+  const inputs = Object.fromEntries(Object.entries({
+    name: 'Private Client', email: 'private@example.com', message: 'A project description for this isolated fixture.',
+    project_type: 'Sports or athlete', website: '', unavailable: 'Previously disabled',
+  }).map(([name, value]) => [name, { name, value, disabled: name === 'unavailable' }]));
+  const submitButton = { disabled: false };
+  const controls = [...Object.values(inputs), submitButton];
   const form = {
     dataset: { endpoint: 'https://app.phantomforce.online/api/public/chicagoshots/inquiries' },
     classList: { contains: key => classes.has(key), add: key => classes.add(key), remove: key => classes.delete(key) },
     addEventListener: (key, handler) => { listeners[key] = handler; }, reportValidity: () => true,
-    reset() { resets++; },
+    querySelectorAll: () => controls,
+    reset() { resets++; for (const input of Object.values(inputs)) input.value = ''; },
   };
   const status = { textContent: '', classList: { toggle() {} } };
   const location = { search: '?utm_source=instagram&utm_campaign=private@example.com', pathname: '/', origin };
@@ -28,6 +35,8 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
   };
   const toggle = { addEventListener: (key, handler) => { toggleHandlers[key] = handler; }, setAttribute() {} };
   const film = { paused: true, ended: false, tagName: 'VIDEO', hasAttribute: () => false };
+  const backdrop = { paused: false, ended: false, tagName: 'VIDEO', hasAttribute: name => name === 'data-stage-preview' };
+  const cardPreview = { paused: false, ended: false, tagName: 'VIDEO', hasAttribute: name => name === 'data-card-preview' };
   const scoreStatus = { textContent: '' };
   const nodes = { '[data-inquiry]': form, '[data-form-status]': status, '[data-year]': {} };
   if (score) Object.assign(nodes, { '[data-site-score]': soundtrack, '[data-score-toggle]': toggle, '[data-score-label]': {}, '[data-score-status]': scoreStatus });
@@ -37,11 +46,14 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     clearTimeout(id) { timers.delete(id); },
     navigator: { doNotTrack: dnt ? '1' : '0' },
     sessionStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
-    FormData: class { entries() { return [['name', 'Private Client'], ['email', 'private@example.com']]; } },
+    FormData: class { entries() { return Object.values(inputs).filter(input => !input.disabled).map(input => [input.name, input.value]); } },
     fetch(url, options) {
-      calls.push({ url, payload: JSON.parse(options.body), options });
+      const call = { url, payload: JSON.parse(options.body), options }; calls.push(call);
       if (url.endsWith('/inquiries') && mode === 'pending') {
-        return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Fixture timeout'), { name: 'AbortError' })), { once: true }));
+        return new Promise((resolve, reject) => {
+          call.resolve = resolve; call.reject = reject;
+          options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Fixture timeout'), { name: 'AbortError' })), { once: true });
+        });
       }
       const ok = !url.endsWith('/inquiries') || mode === 'success';
       return Promise.resolve({ ok, json: async () => ({ ok }) });
@@ -49,16 +61,18 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     document: {
       referrer: 'https://instagram.com/secret?token=private', body: { classList: { remove() {} } },
       querySelector: selector => nodes[selector] || null,
-      querySelectorAll: selector => selector === 'video:not([data-stage-preview])' ? [film] : [],
+      querySelectorAll: selector => selector.startsWith('video')
+        ? [film, backdrop, cardPreview].filter(player => ![...selector.matchAll(/:not\(\[([^\]]+)\]\)/g)].some(([, attribute]) => player.hasAttribute(attribute))) : [],
       addEventListener: (key, handler) => { listeners['document-' + key] = handler; },
     },
     window: { location, scrollY: 0, addEventListener() {} },
   };
   vm.runInNewContext(script, context);
   return {
-    calls, classes, values, timers, status, soundtrack, film, scoreStatus,
+    calls, classes, values, timers, status, soundtrack, film, backdrop, cardPreview, scoreStatus, inputs, controls, submitButton, location,
     get resets() { return resets; },
     setMode(value) { mode = value; },
+    edit(name, value) { if (inputs[name].disabled) return false; inputs[name].value = value; return true; },
     submit: () => listeners.submit({ preventDefault() {} }),
     toggleScore: () => toggleHandlers.click(),
     playEvent: target => listeners['document-play']({ target }),
@@ -88,8 +102,13 @@ for (const dnt of [false, true]) {
   const sending = f.submit(); await f.submit();
   assert.equal(f.calls.filter(call => call.url.endsWith('/inquiries')).length, 1, 'Busy clicks do not duplicate requests');
   assert.equal(f.classes.has('is-sending'), true);
+  assert.equal(f.controls.every(control => control.disabled), true, 'Every form control is locked while sending');
   const deadline = [...f.timers.values()][0]; assert.equal(deadline.delay, 15000); deadline.callback(); await sending;
   assert.equal(f.classes.has('is-sending'), false);
+  assert.equal(f.inputs.message.disabled, false, 'A timeout unlocks editable answers');
+  assert.equal(f.inputs.website.disabled, false, 'Honeypot disabled state is restored');
+  assert.equal(f.inputs.unavailable.disabled, true, 'Previously disabled controls stay disabled');
+  assert.equal(f.submitButton.disabled, false, 'A timeout enables retry');
   assert.equal(f.timers.size, 0);
   assert.equal(f.resets, 0, 'Timeout preserves the entered details');
   assert.match(f.status.textContent, /couldn’t confirm your inquiry/);
@@ -104,6 +123,52 @@ for (const dnt of [false, true]) {
 }
 
 {
+  const f = fixture({ dnt: true });
+  await f.submit();
+  const first = f.calls[0];
+  assert.equal(first.payload.website, '', 'The enabled honeypot is included before controls are disabled');
+  assert.equal('unavailable' in first.payload, false, 'Previously disabled controls remain outside FormData');
+  assert.equal(f.edit('message', 'Changed project description after an unconfirmed attempt.'), true);
+  await f.submit();
+  assert.notEqual(f.calls[1].payload.idempotency_key, first.payload.idempotency_key, 'Changed answers receive a distinct retry identity');
+  assert.equal(f.calls[1].payload.started_at, first.payload.started_at, 'Editing does not reset form timing');
+  await f.submit();
+  assert.equal(f.calls[2].payload.idempotency_key, f.calls[1].payload.idempotency_key, 'An unchanged retry of edited content keeps its identity');
+  f.location.search = '?utm_source=facebook&utm_campaign=updated_campaign';
+  await f.submit();
+  assert.notEqual(f.calls[3].payload.idempotency_key, f.calls[2].payload.idempotency_key, 'Changed attribution payload receives a distinct identity');
+  assert.equal(f.calls[3].payload.utm_source, 'facebook');
+}
+
+{
+  const f = fixture({ dnt: true }); f.setMode('pending');
+  const sending = f.submit();
+  assert.equal(f.edit('message', 'An attempted edit while locked.'), false, 'Pending requests prevent normal user edits');
+  assert.equal(f.controls.every(control => control.disabled), true);
+  assert.equal(f.calls[0].payload.message, 'A project description for this isolated fixture.', 'Request snapshots include answers before locking');
+  f.calls[0].resolve({ ok: true, json: async () => ({ ok: true }) }); await sending;
+  assert.equal(f.resets, 1, 'An unchanged successful submission resets the form');
+  assert.equal(f.inputs.message.disabled, false);
+  assert.equal(f.inputs.unavailable.disabled, true);
+  assert.equal(f.submitButton.disabled, false);
+}
+
+{
+  const f = fixture({ dnt: true }); f.setMode('pending');
+  const sending = f.submit();
+  // An outside project picker can still change a disabled select in JavaScript.
+  f.inputs.project_type.value = 'Wedding or milestone';
+  f.calls[0].resolve({ ok: true, json: async () => ({ ok: true }) }); await sending;
+  assert.equal(f.resets, 0, 'Success never clears a newer programmatic edit');
+  assert.equal(f.inputs.project_type.value, 'Wedding or milestone');
+  assert.equal(f.inputs.name.value, 'Private Client');
+  assert.match(f.status.textContent, /Your newer edits are still in the form/);
+  f.setMode('success'); await f.submit();
+  assert.notEqual(f.calls[1].payload.idempotency_key, f.calls[0].payload.idempotency_key, 'Preserved edits submit as a separate inquiry');
+  assert.equal(f.calls[1].payload.project_type, 'Wedding or milestone');
+}
+
+{
   const f = fixture({ origin: 'http://localhost:8765' });
   await f.submit(); assert.equal(f.calls.length, 0); assert.match(f.status.textContent, /stayed in this browser/);
 }
@@ -115,11 +180,13 @@ for (const dnt of [false, true]) {
   assert.equal(f.soundtrack.plays, 0, 'Active films keep their own audio');
   assert.match(f.scoreStatus.textContent, /Pause the film/);
   f.film.paused = true; await f.toggleScore();
-  assert.equal(f.soundtrack.paused, false); assert.equal(f.soundtrack.plays, 1);
-  f.playEvent({ tagName: 'VIDEO', hasAttribute: () => true });
+  assert.equal(f.soundtrack.paused, false, 'Active silent backdrop and card previews do not block score opt-in'); assert.equal(f.soundtrack.plays, 1);
+  f.playEvent(f.backdrop);
   assert.equal(f.soundtrack.paused, false, 'Muted backdrop motion does not stop the score');
+  f.playEvent(f.cardPreview);
+  assert.equal(f.soundtrack.paused, false, 'Muted card previews do not stop the score');
   f.film.paused = false; f.playEvent(f.film);
   assert.equal(f.soundtrack.paused, true, 'Starting a film pauses the score');
 }
 
-console.log('PASS inquiry retry, timeout recovery, success-only conversion, attribution privacy, Do Not Track, local preview, and score audio coordination');
+console.log('PASS inquiry content-aware retry, locked controls and edit preservation, timeout recovery, success-only conversion, attribution privacy, Do Not Track, local preview, and score audio coordination');

@@ -8,15 +8,15 @@
     <meta name="theme-color" content="#07090c">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Sports Films &amp; Photography | ChicagoShots">
-    <meta property="og:image" content="https://chicagoshots.com/assets/elite-sports-football.webp">
+    <meta property="og:image" content="https://chicagoshots.com/assets/sports-edits/contested-catch-surreal-v1.webp">
     <link rel="canonical" href="https://chicagoshots.com/sports/">
     <link rel="icon" href="../assets/chicagoshots-facebook-logo.jpg" type="image/jpeg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261130-immersive">
-    <link rel="stylesheet" href="portfolio.css?v=20261130-complete-hawks">
-    <link rel="stylesheet" href="photo-carousel.css?v=20261130-immersive">
+    <link rel="stylesheet" href="portfolio.css?v=20261130-directors">
+    <link rel="stylesheet" href="photo-carousel.css?v=20261130-creative">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -44,10 +44,11 @@
           <div class="sports-opening-actions">
             <a class="button sports-book" href="#sports-reels"><span class="sports-play-mark" aria-hidden="true"></span>Explore the reel deck</a>
             <a class="sports-opening-link" href="#sports-films">Watch the full films</a>
+            <a class="sports-opening-link" href="#sports-photos">Explore photos</a>
           </div>
         </div>
         <figure class="sports-opening-photo">
-          <img src="../assets/football/elgin-quarterback.webp" alt="An Elgin quarterback holds the ball and looks downfield during a night game." width="1080" height="1080" fetchpriority="high">
+          <img src="../assets/sports-edits/elgin-quarterback-surreal-v1-960.webp" srcset="../assets/sports-edits/elgin-quarterback-surreal-v1-480.webp 480w, ../assets/sports-edits/elgin-quarterback-surreal-v1-960.webp 960w, ../assets/sports-edits/elgin-quarterback-surreal-v1.webp 1254w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the Elgin quarterback holding the football, with warm face light and cobalt stadium haze." width="1254" height="1254" fetchpriority="high">
           <figcaption><span>From the ChicagoShots archive</span><strong>Elgin football</strong></figcaption>
         </figure>
         <div class="sports-opening-meta" aria-label="Sports production services"><span>Game-day films</span><span>Athlete portraits</span><span>Team stories</span></div>
@@ -99,6 +100,16 @@
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
             </div>
+            <div class="sports-film-moments" data-film-moments hidden>
+              <div class="sports-moments-heading"><p>Inside the film</p><span>Pick a frame. Keep watching.</span></div>
+              <div class="sports-moment-track" role="group" aria-label="Jump to a moment in Hawks 2025 Mix">
+                <button type="button" data-film-seek="30" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 0:30"><img src="../assets/football/hawks-moments/moment-030.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT30S">0:30</time></button>
+                <button type="button" data-film-seek="105" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 1:45"><img src="../assets/football/hawks-moments/moment-105.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT1M45S">1:45</time></button>
+                <button type="button" data-film-seek="180" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 3:00"><img src="../assets/football/hawks-moments/moment-180.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT3M">3:00</time></button>
+                <button type="button" data-film-seek="270" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 4:30"><img src="../assets/football/hawks-moments/moment-270.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT4M30S">4:30</time></button>
+                <button type="button" data-film-seek="360" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 6:00"><img src="../assets/football/hawks-moments/moment-360.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT6M">6:00</time></button>
+              </div>
+            </div>
           </article>
           <article class="sports-film" id="bolingbrook-film" aria-labelledby="film-bolingbrook">
             <div class="sports-film-media">
@@ -126,7 +137,7 @@
       <section class="shell sports-section" id="sports-reels" aria-labelledby="sports-reels-heading">
         <div class="sports-section-heading">
           <div><p class="sports-kicker">Short cuts. Lasting impact.</p><h2 id="sports-reels-heading">The reel deck.</h2></div>
-          <p>Game-day highlights, athlete profiles, and short campaigns. Drag the deck, use the controls, or select a cover to find your next watch.</p>
+          <p>Game-day highlights, athlete profiles, and short campaigns. Spin through the deck or open the wall to see every cut.</p>
         </div>
         <section class="sports-native-reel" id="sports-reel-player" data-sports-reel-player aria-labelledby="sports-reel-title" hidden>
           <header class="sports-reel-header">
@@ -137,12 +148,19 @@
           <p class="sports-reel-status" data-sports-reel-status role="status"></p>
         </section>
         <div class="reel-carousel" data-reel-carousel>
+          <div class="reel-explorer-tools" data-reel-view-controls hidden>
+            <span>12 reels &amp; campaigns</span>
+            <div class="reel-view-switch" role="group" aria-label="Reel viewing mode">
+              <button type="button" data-reel-view="deck" aria-pressed="true" aria-controls="sports-reel-track">Deck</button>
+              <button type="button" data-reel-view="wall" aria-pressed="false" aria-controls="sports-reel-track">Wall</button>
+            </div>
+          </div>
           <div class="reel-deck">
             <div class="reel-ambient" aria-hidden="true">
               <div data-reel-ambient></div>
               <div data-reel-ambient></div>
             </div>
-            <ul class="featured-reels" data-reel-track>
+            <ul class="featured-reels" id="sports-reel-track" data-reel-track>
             <li data-reel-card>
               <a href="../assets/reels/DW0FLA-jKeY.mp4" data-reel-id="DW0FLA-jKeY">
                 <img src="../assets/reels/DW0FLA-jKeY.webp" alt="" width="480" height="270" loading="lazy" draggable="false">
@@ -233,7 +251,7 @@
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
         <div class="sports-section-heading">
           <div><p class="sports-kicker">Elite sports photography</p><h2 id="sports-photos-heading">A split second.<br>A whole story.</h2></div>
-          <p>Football, basketball, and flag football. Select a photo to view it full size.</p>
+          <p>Football, basketball, and flag football. Creative composites from real ChicagoShots game-day photos. Open any frame to compare the original.</p>
         </div>
         <div class="photo-carousel" data-photo-carousel>
           <div class="photo-carousel-navigation" role="group" aria-label="Browse photos" data-photo-navigation hidden>
@@ -244,48 +262,48 @@
           <ul class="photo-carousel-track" id="sports-gallery-track" data-photo-track>
             <li data-photo-slide data-photo-shape="wide">
               <figure>
-                <a href="../assets/elite-sports-football.webp" aria-label="View contested catch full size">
-                  <img src="../assets/elite-sports-football.webp" alt="A receiver grabs the football in pink gloves between two airborne defenders." width="2000" height="1125" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/contested-catch-surreal-v1.webp" data-photo-original="../assets/elite-sports-football.webp" data-photo-original-width="2000" data-photo-original-height="1125" aria-label="View contested catch full size">
+                  <img src="../assets/sports-edits/contested-catch-surreal-v1-960.webp" srcset="../assets/sports-edits/contested-catch-surreal-v1-480.webp 480w, ../assets/sports-edits/contested-catch-surreal-v1-960.webp 960w, ../assets/sports-edits/contested-catch-surreal-v1-1280.webp 1280w, ../assets/sports-edits/contested-catch-surreal-v1.webp 1448w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the Elgin receiver in pink gloves catching the football above two defenders, framed tightly with cobalt stadium light." width="1448" height="1086" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Contested catch</strong><span>Football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="wide">
               <figure>
-                <a href="../assets/football/white-helmet-profile.webp" aria-label="View sideline portrait full size">
-                  <img src="../assets/football/white-helmet-profile.webp" alt="Side profile of a football player in a white helmet, with maroon jerseys out of focus behind him." width="1600" height="1068" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/sideline-profile-surreal-v1.webp" data-photo-original="../assets/football/white-helmet-profile.webp" data-photo-original-width="1600" data-photo-original-height="1068" aria-label="View sideline portrait full size">
+                  <img src="../assets/sports-edits/sideline-profile-surreal-v1-960.webp" srcset="../assets/sports-edits/sideline-profile-surreal-v1-480.webp 480w, ../assets/sports-edits/sideline-profile-surreal-v1-960.webp 960w, ../assets/sports-edits/sideline-profile-surreal-v1.webp 1536w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the white-helmeted football athlete in profile, with cobalt and amber rim light." width="1536" height="1024" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Sideline portrait</strong><span>Football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
-                <a href="../assets/football/helmet-detail.webp" aria-label="View helmet detail full size">
-                  <img src="../assets/football/helmet-detail.webp" alt="A hand rests on a white football helmet with a blue and green wing decal." width="1600" height="2397" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/helmet-detail-surreal-v1.webp" data-photo-original="../assets/football/helmet-detail.webp" data-photo-original-width="1600" data-photo-original-height="2397" aria-label="View helmet detail full size">
+                  <img src="../assets/sports-edits/helmet-detail-surreal-v1-960.webp" srcset="../assets/sports-edits/helmet-detail-surreal-v1-480.webp 480w, ../assets/sports-edits/helmet-detail-surreal-v1-960.webp 960w, ../assets/sports-edits/helmet-detail-surreal-v1.webp 1024w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of a hand resting on the white football helmet with its lime and blue wing graphic, lit in deep blue." width="1024" height="1536" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Helmet detail</strong><span>Football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="square">
               <figure>
-                <a href="../assets/football/elgin-quarterback.webp" aria-label="View Elgin quarterback full size">
-                  <img src="../assets/football/elgin-quarterback.webp" alt="A helmeted Elgin quarterback holds the football in both hands and scans downfield." width="1080" height="1080" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/elgin-quarterback-surreal-v1.webp" data-photo-original="../assets/football/elgin-quarterback.webp" data-photo-original-width="1080" data-photo-original-height="1080" aria-label="View Elgin quarterback full size">
+                  <img src="../assets/sports-edits/elgin-quarterback-surreal-v1-960.webp" srcset="../assets/sports-edits/elgin-quarterback-surreal-v1-480.webp 480w, ../assets/sports-edits/elgin-quarterback-surreal-v1-960.webp 960w, ../assets/sports-edits/elgin-quarterback-surreal-v1.webp 1254w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the Elgin quarterback holding the football, with warm face light and cobalt stadium haze." width="1254" height="1254" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Elgin quarterback</strong><span>Football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
-                <a href="../assets/sports-basketball.webp" aria-label="View at the rim full size">
-                  <img src="../assets/sports-basketball.webp" alt="A basketball player leaps toward the hoop with the ball in one hand." width="1133" height="1700" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/basketball-surreal-v1.webp" data-photo-original="../assets/sports-basketball.webp" data-photo-original-width="1133" data-photo-original-height="1700" aria-label="View at the rim full size">
+                  <img src="../assets/sports-edits/basketball-surreal-v1-960.webp" srcset="../assets/sports-edits/basketball-surreal-v1-480.webp 480w, ../assets/sports-edits/basketball-surreal-v1-960.webp 960w, ../assets/sports-edits/basketball-surreal-v1.webp 1024w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the airborne Shepard basketball athlete below the hoop, with a warm beam of gym light." width="1024" height="1536" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>At the rim</strong><span>Basketball</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="wide">
               <figure>
-                <a href="../assets/sports-flag-football.webp" aria-label="View field level full size">
-                  <img src="../assets/sports-flag-football.webp" alt="Two flag football defenders close in on a ball carrier, seen from field level." width="1700" height="1133" loading="lazy" decoding="async">
+                <a href="../assets/sports-edits/flag-football-surreal-v1.webp" data-photo-original="../assets/sports-flag-football.webp" data-photo-original-width="1700" data-photo-original-height="1133" aria-label="View field level full size">
+                  <img src="../assets/sports-edits/flag-football-surreal-v1-960.webp" srcset="../assets/sports-edits/flag-football-surreal-v1-480.webp 480w, ../assets/sports-edits/flag-football-surreal-v1-960.webp 960w, ../assets/sports-edits/flag-football-surreal-v1.webp 1448w" sizes="(max-width: 680px) 88vw, 56rem" alt="A creative composite of the flag football contest, framed tightly with warm sidelight and deep blue shadows." width="1448" height="1086" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Field level</strong><span>Flag football</span></figcaption>
               </figure>
@@ -314,8 +332,8 @@
         <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
       </div>
     </footer>
-    <script src="media.js?v=20261130-films" defer></script>
-    <script src="photo-carousel.js?v=20261129-photo-room" defer></script>
+    <script src="media.js?v=20261130-directors" defer></script>
+    <script src="photo-carousel.js?v=20261130-creative" defer></script>
     <script src="photo-details.js?v=20261130-immersive" defer></script>
   </body>
 </html>

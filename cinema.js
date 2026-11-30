@@ -1,0 +1,380 @@
+// Native cinema viewer and the featured-project stage. Media loads on demand.
+(() => {
+  const showcase = document.querySelector('.showcase');
+  const dialog = document.querySelector('[data-stage-screen]');
+  if (!showcase || !dialog) return;
+
+  const buttons = [...showcase.querySelectorAll('[data-stage-select]')];
+  const panels = [...showcase.querySelectorAll('[data-stage-panel]')];
+  const images = [...showcase.querySelectorAll('[data-stage-image]')];
+  const picker = showcase.querySelector('[data-stage-picker]');
+  const preview = showcase.querySelector('[data-stage-preview]');
+  const motionButton = showcase.querySelector('[data-stage-motion-toggle]');
+  const featureOpen = showcase.querySelector('[data-feature-open]');
+  const featureLabel = featureOpen?.querySelector('[data-feature-open-label]');
+  const player = dialog.querySelector('[data-stage-video]');
+  const title = dialog.querySelector('[data-stage-title]');
+  const status = dialog.querySelector('[data-stage-status]');
+  const closeButton = dialog.querySelector('[data-stage-close]');
+  const shareButton = dialog.querySelector('[data-share-project]');
+  const score = document.querySelector('[data-site-score]');
+  if (!buttons.length || !player || !title || !status || !preview || !motionButton) return;
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const connection = navigator.connection;
+  const canOpenDialog = typeof dialog.showModal === 'function';
+  const filmByUrl = new Map();
+  const films = [];
+  let project = 'wedding';
+  let currentFilm = null;
+  let opener = null;
+  let generation = 0;
+  let inView = !('IntersectionObserver' in window);
+  let motionPaused = false;
+  try { motionPaused = localStorage.getItem('chicagoshots-backdrop') === 'paused'; } catch {}
+
+  function resolvedSource(source) {
+    try {
+      const url = new URL(source, location.href);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    } catch { return null; }
+  }
+
+  function registerFilm(link, metadata = {}) {
+    const url = resolvedSource(link.dataset.filmSrc || link.getAttribute('href'));
+    if (!url) return null;
+    let film = filmByUrl.get(url);
+    if (!film) {
+      film = { url, title: link.dataset.filmTitle || link.dataset.stagePlay || 'ChicagoShots film', poster: link.dataset.filmPoster || '', ...metadata };
+      films.push(film);
+      filmByUrl.set(url, film);
+    } else {
+      if (!film.poster && link.dataset.filmPoster) film.poster = link.dataset.filmPoster;
+      if (!film.anchorId && link.id) film.anchorId = link.id;
+    }
+    return film;
+  }
+
+  // The main five films lead the playlist; the photography project stays a gallery.
+  for (const panel of panels) {
+    const link = panel.querySelector('[data-stage-play]');
+    if (!link) continue;
+    const key = panel.dataset.stagePanel;
+    const image = images.find(item => item.dataset.stageImage === key);
+    registerFilm(link, { project: key, primary: true, poster: image?.dataset.stageSrc || image?.getAttribute('src') || '' });
+  }
+  for (const link of document.querySelectorAll('[data-film-src]')) {
+    registerFilm(link, { anchorId: link.id || (link.dataset.filmId ? 'project-' + link.dataset.filmId : '') });
+  }
+  // Preserve the alternate campaign films and give each an exact deep link.
+  for (const link of showcase.querySelectorAll('[data-stage-play]')) {
+    const panel = link.closest('[data-stage-panel]');
+    const url = resolvedSource(link.getAttribute('href'));
+    if (!url || filmByUrl.has(url)) continue;
+    if (!link.id) {
+      const basename = new URL(url).pathname.split('/').pop().replace(/\.[^.]+$/, '');
+      link.id = 'project-' + panel.dataset.stagePanel + '-' + basename;
+    }
+    registerFilm(link, { project: panel.dataset.stagePanel, primary: false, anchorId: link.id });
+  }
+
+  function element(tag, className, text) {
+    const item = document.createElement(tag);
+    if (className) item.className = className;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function control(label, attribute) {
+    const item = element('button', 'cinema-control', label);
+    item.type = 'button';
+    item.setAttribute(attribute, '');
+    return item;
+  }
+  const toolbar = element('div', 'cinema-toolbar');
+  const navigation = element('div', 'cinema-film-navigation');
+  navigation.setAttribute('role', 'group');
+  navigation.setAttribute('aria-label', 'Browse films');
+  const previous = control('Previous film', 'data-cinema-previous');
+  const next = control('Next film', 'data-cinema-next');
+  const count = element('span', 'cinema-count');
+  count.setAttribute('aria-live', 'polite');
+  navigation.append(previous, count, next);
+  const recovery = element('div', 'cinema-recovery');
+  const retry = control('Try again', 'data-cinema-retry');
+  retry.hidden = true;
+  const original = element('a', 'cinema-control', 'Open video');
+  original.setAttribute('data-cinema-original', '');
+  original.target = '_blank';
+  original.rel = 'noopener';
+  recovery.append(retry, original);
+  toolbar.append(navigation, recovery);
+  const shareStatus = element('p', 'cinema-share-status');
+  shareStatus.setAttribute('role', 'status');
+  shareStatus.hidden = true;
+  dialog.append(toolbar, shareStatus);
+
+  function setStatus(message, state) {
+    status.textContent = message;
+    if (state) dialog.dataset.playback = state;
+    retry.hidden = state !== 'error' && state !== 'stalled';
+  }
+
+  function syncBackdrop() {
+    const image = images.find(item => item.dataset.stageImage === project);
+    const source = image?.dataset.stageMotion;
+    const motionAllowed = !reducedMotion?.matches && !connection?.saveData && !['2g', 'slow-2g'].includes(connection?.effectiveType);
+    motionButton.hidden = !source || !motionAllowed || dialog.open;
+    motionButton.dataset.paused = String(motionPaused);
+    const label = motionPaused ? 'Play backdrop motion' : 'Pause backdrop motion';
+    motionButton.setAttribute('aria-label', label);
+    motionButton.title = label;
+    if (preview.hasAttribute('src') && (preview.getAttribute('src') !== source || !motionAllowed)) {
+      preview.pause();
+      preview.classList.remove('is-ready');
+      preview.removeAttribute('src');
+      preview.load();
+    }
+    if (!source || !motionAllowed || !inView || document.hidden || motionPaused || dialog.open) {
+      preview.pause();
+      return;
+    }
+    if (!preview.hasAttribute('src')) {
+      preview.dataset.stageProject = project;
+      preview.src = source;
+    }
+    void preview.play().catch(() => {});
+  }
+
+  function primaryFilm(key) {
+    return films.find(film => film.primary && film.project === key);
+  }
+
+  function selectProject(key, { writeHistory = true, animate = true, source = 'manual' } = {}) {
+    const panel = panels.find(item => item.dataset.stagePanel === key);
+    if (!panel) return null;
+    const changed = key !== project;
+    project = key;
+    for (const item of panels) item.hidden = item !== panel;
+    for (const image of images) {
+      const selected = image.dataset.stageImage === key;
+      if (selected) {
+        if (image.dataset.stageSrcset) image.srcset = image.dataset.stageSrcset;
+        if (image.dataset.stageSrc) image.src = image.dataset.stageSrc;
+      }
+      image.classList.toggle('is-current', selected);
+    }
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.stageSelect === key));
+    showcase.dataset.currentProject = key;
+    const film = primaryFilm(key);
+    if (featureOpen) {
+      featureOpen.dataset.kind = film ? 'film' : 'photo';
+      featureOpen.setAttribute('href', film?.url || '#photo-carousel');
+      featureOpen.setAttribute('aria-label', film ? 'Play ' + film.title : 'Browse sports photographs');
+      if (featureLabel) featureLabel.textContent = film ? 'Play film' : 'View photos';
+    }
+    if (changed && animate && !reducedMotion?.matches) {
+      panel.animate?.([{ opacity: .3, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 330, easing: 'cubic-bezier(.2,.65,.2,1)' });
+    }
+    if (writeHistory) {
+      const url = new URL(location.href);
+      url.searchParams.set('work', key);
+      url.hash = 'top';
+      history.replaceState(history.state, '', url.href);
+    }
+    showcase.dispatchEvent(new CustomEvent('chicagoshots:project-change', { bubbles: true, detail: { project: key, source } }));
+    syncBackdrop();
+    return panel;
+  }
+
+  function focusProject(index, moveFocus = false) {
+    const button = buttons[(index + buttons.length) % buttons.length];
+    selectProject(button.dataset.stageSelect);
+    picker?.scrollTo({ left: button.offsetLeft - (picker.clientWidth - button.offsetWidth) / 2, behavior: reducedMotion?.matches ? 'instant' : 'smooth' });
+    if (moveFocus) button.focus({ preventScroll: true });
+  }
+
+  // The scroll/swipe explorer requests the same selection used by the buttons.
+  // Keeping media ownership here prevents competing players and eager downloads.
+  showcase.addEventListener('chicagoshots:select-project', event => {
+    const key = event.detail?.project;
+    if (!panels.some(panel => panel.dataset.stagePanel === key) || dialog.open) return;
+    selectProject(key, { source: event.detail.source || 'manual' });
+    const button = buttons.find(item => item.dataset.stageSelect === key);
+    picker?.scrollTo({ left: button.offsetLeft - (picker.clientWidth - button.offsetWidth) / 2, behavior: reducedMotion?.matches ? 'instant' : 'smooth' });
+  });
+
+  function shareUrl(film) {
+    const url = new URL('https://chicagoshots.com/');
+    if (film.primary) {
+      url.searchParams.set('work', film.project);
+      url.hash = 'top';
+    } else {
+      if (film.project) url.searchParams.set('work', film.project);
+      url.hash = film.anchorId || 'work';
+    }
+    return url.href;
+  }
+
+  function loadFilm(film) {
+    if (!film) return;
+    currentFilm = film;
+    const loadGeneration = ++generation;
+    score?.pause();
+    player.pause();
+    title.textContent = film.title;
+    shareStatus.hidden = true;
+    shareStatus.replaceChildren();
+    original.href = film.url;
+    original.setAttribute('aria-label', 'Open ' + film.title + ' video in a new tab');
+    count.textContent = `${films.indexOf(film) + 1} / ${films.length}`;
+    if (film.poster) player.setAttribute('poster', film.poster);
+    else player.removeAttribute('poster');
+    player.style.removeProperty('--stage-ratio');
+    player.src = film.url;
+    setStatus('Loading film…', 'loading');
+    if (film.project) selectProject(film.project, { writeHistory: false, source: 'cinema' });
+    syncBackdrop();
+    const playRequest = player.play();
+    playRequest?.catch(error => {
+      if (loadGeneration !== generation || !dialog.open || error.name === 'AbortError') return;
+      if (player.error) setStatus('This film could not load. Try again or open the video.', 'error');
+      else setStatus('Press play to watch the film.', 'ready');
+    });
+  }
+
+  function openFilm(film, trigger) {
+    if (!canOpenDialog || !film) return false;
+    opener = trigger;
+    dialog.hidden = false;
+    if (!dialog.open) {
+      try { dialog.showModal(); }
+      catch { dialog.hidden = true; return false; }
+    }
+    document.body.classList.add('cinema-open');
+    loadFilm(film);
+    title.focus({ preventScroll: true });
+    return true;
+  }
+
+  function releaseFilm() {
+    ++generation;
+    player.pause();
+    player.removeAttribute('src');
+    player.removeAttribute('poster');
+    player.load();
+    player.style.removeProperty('--stage-ratio');
+    dialog.hidden = true;
+    dialog.dataset.playback = 'closed';
+    document.body.classList.remove('cinema-open');
+    currentFilm = null;
+    const restore = opener;
+    opener = null;
+    restore?.focus({ preventScroll: true });
+    syncBackdrop();
+  }
+
+  function plainClick(event) {
+    return !event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  }
+
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener('click', () => selectProject(button.dataset.stageSelect));
+  }
+  showcase.querySelector('[data-stage-tools]')?.removeAttribute('hidden');
+  showcase.querySelector('[data-stage-previous]')?.addEventListener('click', () => focusProject(buttons.findIndex(button => button.dataset.stageSelect === project) - 1));
+  showcase.querySelector('[data-stage-next]')?.addEventListener('click', () => focusProject(buttons.findIndex(button => button.dataset.stageSelect === project) + 1));
+  picker?.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const index = buttons.indexOf(event.target);
+    if (index < 0) return;
+    const destinations = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: buttons.length - 1 };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    focusProject(destinations[event.key], true);
+  });
+  for (const link of document.querySelectorAll('[data-stage-play], [data-film-src]')) {
+    link.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      const film = filmByUrl.get(resolvedSource(link.dataset.filmSrc || link.getAttribute('href')));
+      if (openFilm(film, link)) event.preventDefault();
+    });
+  }
+  featureOpen?.addEventListener('click', event => {
+    if (!plainClick(event)) return;
+    if (openFilm(primaryFilm(project), featureOpen)) event.preventDefault();
+  });
+  for (const link of document.querySelectorAll('[data-show-project]')) {
+    link.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      const film = primaryFilm(link.dataset.showProject);
+      if (openFilm(film, link)) event.preventDefault();
+    });
+  }
+
+  closeButton?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', releaseFilm);
+  // Leave native cancel behavior intact for Escape and fullscreen playback.
+  previous.addEventListener('click', () => {
+    if (currentFilm) loadFilm(films[(films.indexOf(currentFilm) - 1 + films.length) % films.length]);
+  });
+  next.addEventListener('click', () => {
+    if (currentFilm) loadFilm(films[(films.indexOf(currentFilm) + 1) % films.length]);
+  });
+  retry.addEventListener('click', () => loadFilm(currentFilm));
+  player.addEventListener('loadedmetadata', () => {
+    if (player.videoHeight) player.style.setProperty('--stage-ratio', player.videoWidth / player.videoHeight);
+  });
+  player.addEventListener('playing', () => { if (dialog.open) setStatus('', 'playing'); });
+  player.addEventListener('waiting', () => { if (dialog.open && player.hasAttribute('src')) setStatus('Buffering film…', 'buffering'); });
+  player.addEventListener('stalled', () => { if (dialog.open && player.hasAttribute('src')) setStatus('The film is buffering. Try again or open the video if it does not resume.', 'stalled'); });
+  player.addEventListener('ended', () => { if (dialog.open) setStatus('Film complete. Explore another film.', 'ended'); });
+  player.addEventListener('error', () => {
+    if (dialog.open && player.hasAttribute('src')) setStatus('This film could not load. Try again or open the video.', 'error');
+  });
+  player.addEventListener('play', () => score?.pause());
+  if (shareButton && canOpenDialog) {
+    shareButton.hidden = false;
+    shareButton.addEventListener('click', async () => {
+      if (!currentFilm) return;
+      const film = currentFilm;
+      const url = shareUrl(film);
+      try {
+        await navigator.clipboard.writeText(url);
+        if (film !== currentFilm || !dialog.open) return;
+        shareStatus.textContent = 'Film link copied.';
+        shareStatus.hidden = false;
+      } catch {
+        if (film !== currentFilm || !dialog.open) return;
+        const link = element('a', '', url);
+        link.href = url;
+        shareStatus.replaceChildren('Copy this film link: ', link);
+        shareStatus.hidden = false;
+      }
+    });
+  }
+  preview.addEventListener('playing', () => {
+    if (preview.dataset.stageProject === project && preview.readyState >= 2) preview.classList.add('is-ready');
+  });
+  preview.addEventListener('error', () => preview.classList.remove('is-ready'));
+  motionButton.addEventListener('click', () => {
+    motionPaused = !motionPaused;
+    try { localStorage.setItem('chicagoshots-backdrop', motionPaused ? 'paused' : 'playing'); } catch {}
+    syncBackdrop();
+  });
+  reducedMotion?.addEventListener('change', syncBackdrop);
+  connection?.addEventListener?.('change', syncBackdrop);
+  document.addEventListener('visibilitychange', syncBackdrop);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { inView = entry.intersectionRatio >= .23; syncBackdrop(); }, { threshold: .23 }).observe(showcase);
+  }
+  function readDeepLink() {
+    const requested = new URLSearchParams(location.search).get('work');
+    const hashFilm = films.find(film => '#' + film.anchorId === location.hash);
+    const key = panels.some(panel => panel.dataset.stagePanel === requested) ? requested : hashFilm?.project || 'wedding';
+    selectProject(key, { writeHistory: false, animate: false, source: 'deeplink' });
+  }
+  window.addEventListener('popstate', readDeepLink);
+  window.addEventListener('hashchange', readDeepLink);
+  readDeepLink();
+})();

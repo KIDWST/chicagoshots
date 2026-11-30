@@ -21,6 +21,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   sheet.setAttribute("aria-label", "Jump to a photo");
 
   let active = -1;
+  let showOriginal = false;
   let pending = null;
   let viewer;
 
@@ -52,6 +53,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   function select(index) {
     if (active === index) return;
     active = index;
+    showOriginal = false;
     photos.forEach(({ link, slide }, i) => {
       const selected = i === active;
       slide.toggleAttribute("data-photo-active", selected);
@@ -62,6 +64,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     setBoundaries(previous, next);
     counter.textContent = String(active + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
     announcement.textContent = "Photo " + (active + 1) + " of " + slides.length + ". " + photos[active].title;
+    if (viewer?.dialog.open) showPhoto();
   }
 
   function go(index, focusPhoto = false) {
@@ -71,7 +74,6 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     select(index);
     track.scrollTo({ left, behavior: reducedMotion.matches ? "instant" : "smooth" });
     if (focusPhoto) photos[index].link.focus({ preventScroll: true });
-    if (viewer?.dialog.open) showPhoto();
   }
 
   function syncScroll() {
@@ -90,11 +92,21 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
 
   function showPhoto() {
     const photo = photos[active];
+    const original = photo.link.dataset.photoOriginal?.trim();
+    if (!original) showOriginal = false;
     viewer.title.textContent = photo.title;
-    viewer.image.alt = photo.image.alt;
-    viewer.image.width = photo.image.getAttribute("width");
-    viewer.image.height = photo.image.getAttribute("height");
-    viewer.image.src = photo.link.href;
+    viewer.image.alt = showOriginal ? photo.link.dataset.photoOriginalAlt || "Original photograph: " + photo.title : photo.image.alt;
+    for (const dimension of ["width", "height"]) {
+      const value = showOriginal ? photo.link.dataset[dimension === "width" ? "photoOriginalWidth" : "photoOriginalHeight"] : photo.image.getAttribute(dimension);
+      if (Number.isFinite(Number(value)) && Number(value) > 0) viewer.image.setAttribute(dimension, String(Math.round(Number(value))));
+      else viewer.image.removeAttribute(dimension);
+    }
+    viewer.image.src = showOriginal ? original : photo.link.href;
+    viewer.compare.hidden = viewer.compare.disabled = !original;
+    viewer.compare.setAttribute("aria-pressed", String(showOriginal));
+    viewer.compare.textContent = showOriginal ? "Show creative edit" : "Show original";
+    viewer.composite.hidden = !original || showOriginal;
+    if (!original && document.activeElement === viewer.compare) viewer.title.focus({ preventScroll: true });
     viewer.count.textContent = (active + 1) + " of " + slides.length;
     setBoundaries(viewer.back, viewer.forward);
   }
@@ -110,19 +122,35 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         <button class="button button-quiet photo-lightbox-close" type="button" autofocus>Close</button>
       </header>
       <img class="photo-lightbox-image" alt="">
+      <div class="photo-lightbox-comparison">
+        <p class="photo-lightbox-composite" hidden>Creative composite</p>
+        <button class="button button-quiet photo-lightbox-compare" type="button" aria-pressed="false" hidden>Show original</button>
+      </div>
       <div class="photo-lightbox-controls" role="group" aria-label="Browse full-size photos">
-        <button type="button" aria-label="Previous photo">←</button>
+        <button type="button" aria-label="Previous photo" data-photo-back>←</button>
         <span aria-live="polite"></span>
-        <button type="button" aria-label="Next photo">→</button>
+        <button type="button" aria-label="Next photo" data-photo-forward>→</button>
       </div>`;
     const title = dialog.querySelector("h3");
     const image = dialog.querySelector("img");
     const count = dialog.querySelector("[aria-live]");
-    const [close, back, forward] = dialog.querySelectorAll("button");
+    const close = dialog.querySelector(".photo-lightbox-close");
+    const back = dialog.querySelector("[data-photo-back]");
+    const forward = dialog.querySelector("[data-photo-forward]");
+    const compare = dialog.querySelector(".photo-lightbox-compare");
+    const composite = dialog.querySelector(".photo-lightbox-composite");
     title.id = titleId;
+    title.tabIndex = -1;
+    image.id = track.id + "-lightbox-image";
+    compare.setAttribute("aria-controls", image.id);
     close.addEventListener("click", () => dialog.close());
     back.addEventListener("click", () => go(active - 1));
     forward.addEventListener("click", () => go(active + 1));
+    compare.addEventListener("click", () => {
+      if (!photos[active].link.dataset.photoOriginal?.trim()) return;
+      showOriginal = !showOriginal;
+      showPhoto();
+    });
     dialog.addEventListener("click", (event) => {
       if (event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
@@ -134,7 +162,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
       photos[active].link.focus({ preventScroll: true });
     });
     gallery.append(dialog);
-    return { dialog, title, image, count, back, forward };
+    return { dialog, title, image, count, back, forward, compare, composite };
   }
 
   if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
