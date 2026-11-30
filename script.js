@@ -22,8 +22,13 @@ function closeMenu() {
 
 if (menu) menu.hidden = false;
 form?.querySelector?.(".form-submit")?.removeAttribute("disabled");
-if (incomingProject === "sports" && form) {
-  form.elements.namedItem("project_type").value = "Sports or athlete";
+const projectAliases = {
+  wedding: "Wedding or milestone", sports: "Sports or athlete",
+  podcast: "Podcast or expert series", brand: "Brand or business content",
+  event: "Conference or event",
+};
+if (Object.hasOwn(projectAliases, incomingProject) && form) {
+  form.elements.namedItem("project_type").value = projectAliases[incomingProject];
 }
 menu?.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";

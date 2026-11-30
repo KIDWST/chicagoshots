@@ -22,6 +22,9 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
 
   let active = -1;
   let showOriginal = false;
+  let comparing = false;
+  let reveal = 50;
+  let originalUnavailable = false;
   let pending = null;
   let viewer;
 
@@ -54,6 +57,10 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     if (active === index) return;
     active = index;
     showOriginal = false;
+    comparing = false;
+    reveal = 50;
+    originalUnavailable = false;
+    if (viewer) viewer.status.textContent = "";
     photos.forEach(({ link, slide }, i) => {
       const selected = i === active;
       slide.toggleAttribute("data-photo-active", selected);
@@ -90,23 +97,58 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     select(closest);
   }
 
+  function setImage(image, source, alt, width, height) {
+    image.alt = alt;
+    for (const [dimension, value] of [["width", width], ["height", height]]) {
+      if (Number.isFinite(Number(value)) && Number(value) > 0) image.setAttribute(dimension, String(Math.round(Number(value))));
+      else image.removeAttribute(dimension);
+    }
+    if (image.getAttribute("src") !== source) image.src = source;
+  }
+
+  function setReveal(value) {
+    reveal = Math.min(100, Math.max(0, Number(value) || 0));
+    viewer.stage.style.setProperty("--photo-reveal", reveal + "%");
+    viewer.range.value = String(reveal);
+    const amount = Math.round(reveal);
+    viewer.range.setAttribute("aria-valuetext", `${amount}% original, ${100 - amount}% edited photo`);
+    viewer.amount.textContent = amount + "%";
+    viewer.labels.children[0].hidden = reveal === 0;
+    viewer.labels.children[1].hidden = reveal === 100;
+    const whollyOriginal = showOriginal || (comparing && reveal === 100);
+    viewer.compare.setAttribute("aria-pressed", String(whollyOriginal));
+    viewer.compare.textContent = whollyOriginal ? "Show edited photo" : "Show original";
+    viewer.editLabel.hidden = !photos[active].link.dataset.photoOriginal?.trim() || showOriginal || (comparing && reveal === 100);
+  }
+
   function showPhoto() {
     const photo = photos[active];
     const original = photo.link.dataset.photoOriginal?.trim();
-    if (!original) showOriginal = false;
+    if (!original) showOriginal = comparing = false;
+    if (originalUnavailable) comparing = false;
+    const originalAlt = photo.link.dataset.photoOriginalAlt || "Original photograph: " + photo.title;
+    const originalWidth = photo.link.dataset.photoOriginalWidth;
+    const originalHeight = photo.link.dataset.photoOriginalHeight;
     viewer.title.textContent = photo.title;
-    viewer.image.alt = showOriginal ? photo.link.dataset.photoOriginalAlt || "Original photograph: " + photo.title : photo.image.alt;
-    for (const dimension of ["width", "height"]) {
-      const value = showOriginal ? photo.link.dataset[dimension === "width" ? "photoOriginalWidth" : "photoOriginalHeight"] : photo.image.getAttribute(dimension);
-      if (Number.isFinite(Number(value)) && Number(value) > 0) viewer.image.setAttribute(dimension, String(Math.round(Number(value))));
-      else viewer.image.removeAttribute(dimension);
-    }
-    viewer.image.src = showOriginal ? original : photo.link.href;
+    setImage(viewer.image, showOriginal ? original : photo.link.href,
+      showOriginal ? originalAlt : photo.image.alt,
+      showOriginal ? originalWidth : photo.image.getAttribute("width"),
+      showOriginal ? originalHeight : photo.image.getAttribute("height"));
+    if (comparing) setImage(viewer.originalImage, original, originalAlt, originalWidth, originalHeight);
+    viewer.originalImage.hidden = viewer.labels.hidden = viewer.divider.hidden = !comparing;
+    viewer.stage.classList.toggle("is-comparing", comparing);
+    viewer.viewLabel.hidden = comparing;
+    viewer.viewLabel.textContent = original ? (showOriginal ? "Original" : "Edited photo") : "Photograph";
     viewer.compare.hidden = viewer.compare.disabled = !original;
-    viewer.compare.setAttribute("aria-pressed", String(showOriginal));
-    viewer.compare.textContent = showOriginal ? "Show creative edit" : "Show original";
-    viewer.composite.hidden = !original || showOriginal;
-    if (!original && document.activeElement === viewer.compare) viewer.title.focus({ preventScroll: true });
+    viewer.compareMode.hidden = !original;
+    viewer.compareMode.disabled = !original || originalUnavailable;
+    viewer.compareMode.setAttribute("aria-pressed", String(comparing));
+    viewer.compareMode.textContent = originalUnavailable ? "Comparison unavailable" : comparing ? "Close comparison" : "Compare";
+    viewer.revealControls.hidden = viewer.range.disabled = !comparing;
+    setReveal(reveal);
+    if ((!original && document.activeElement === viewer.compare)
+      || ((!original || originalUnavailable) && document.activeElement === viewer.compareMode)
+      || (!comparing && document.activeElement === viewer.range)) viewer.title.focus({ preventScroll: true });
     viewer.count.textContent = (active + 1) + " of " + slides.length;
     setBoundaries(viewer.back, viewer.forward);
   }
@@ -121,35 +163,133 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         <h3 class="photo-lightbox-title"></h3>
         <button class="button button-quiet photo-lightbox-close" type="button" autofocus>Close</button>
       </header>
-      <img class="photo-lightbox-image" alt="">
-      <div class="photo-lightbox-comparison">
-        <p class="photo-lightbox-composite" hidden>Creative composite</p>
-        <button class="button button-quiet photo-lightbox-compare" type="button" aria-pressed="false" hidden>Show original</button>
+      <div class="photo-lightbox-stage">
+        <img class="photo-lightbox-image" alt="" draggable="false">
+        <img class="photo-lightbox-original" alt="" draggable="false" hidden>
+        <span class="photo-view-label" aria-hidden="true"></span>
+        <div class="photo-reveal-labels" aria-hidden="true" hidden><span>Original</span><span>Edited photo</span></div>
+        <div class="photo-reveal-divider" aria-hidden="true" hidden><span></span></div>
       </div>
+      <div class="photo-reveal-controls" hidden>
+        <label class="photo-reveal-label">Original reveal <output class="photo-reveal-amount">50%</output></label>
+        <input class="photo-reveal-range" type="range" min="0" max="100" step="1" value="50" aria-label="Original reveal amount">
+        <p>Drag across the photograph or use the slider. Each version fits the viewer; original and edited framing may differ.</p>
+      </div>
+      <div class="photo-lightbox-comparison">
+        <p class="photo-lightbox-edit-label" hidden>Edited photo</p>
+        <div class="photo-comparison-actions">
+          <button class="button button-quiet photo-lightbox-compare" type="button" aria-pressed="false" hidden>Show original</button>
+          <button class="button button-quiet photo-lightbox-reveal" type="button" aria-pressed="false" hidden>Compare</button>
+        </div>
+      </div>
+      <p class="photo-comparison-status" role="status"></p>
       <div class="photo-lightbox-controls" role="group" aria-label="Browse full-size photos">
         <button type="button" aria-label="Previous photo" data-photo-back>←</button>
         <span aria-live="polite"></span>
         <button type="button" aria-label="Next photo" data-photo-forward>→</button>
       </div>`;
     const title = dialog.querySelector("h3");
-    const image = dialog.querySelector("img");
+    const image = dialog.querySelector(".photo-lightbox-image");
+    const originalImage = dialog.querySelector(".photo-lightbox-original");
+    const stage = dialog.querySelector(".photo-lightbox-stage");
+    const viewLabel = dialog.querySelector(".photo-view-label");
+    const labels = dialog.querySelector(".photo-reveal-labels");
+    const divider = dialog.querySelector(".photo-reveal-divider");
+    const revealControls = dialog.querySelector(".photo-reveal-controls");
+    const range = dialog.querySelector(".photo-reveal-range");
+    const amount = dialog.querySelector(".photo-reveal-amount");
+    const status = dialog.querySelector(".photo-comparison-status");
     const count = dialog.querySelector("[aria-live]");
     const close = dialog.querySelector(".photo-lightbox-close");
     const back = dialog.querySelector("[data-photo-back]");
     const forward = dialog.querySelector("[data-photo-forward]");
     const compare = dialog.querySelector(".photo-lightbox-compare");
-    const composite = dialog.querySelector(".photo-lightbox-composite");
+    const compareMode = dialog.querySelector(".photo-lightbox-reveal");
+    const editLabel = dialog.querySelector(".photo-lightbox-edit-label");
     title.id = titleId;
     title.tabIndex = -1;
     image.id = track.id + "-lightbox-image";
+    stage.id = track.id + "-comparison-stage";
+    range.id = track.id + "-comparison-range";
+    dialog.querySelector(".photo-reveal-label").htmlFor = range.id;
     compare.setAttribute("aria-controls", image.id);
+    compareMode.setAttribute("aria-controls", stage.id);
+    range.setAttribute("aria-controls", stage.id);
     close.addEventListener("click", () => dialog.close());
     back.addEventListener("click", () => go(active - 1));
     forward.addEventListener("click", () => go(active + 1));
     compare.addEventListener("click", () => {
       if (!photos[active].link.dataset.photoOriginal?.trim()) return;
-      showOriginal = !showOriginal;
+      const whollyOriginal = showOriginal || (comparing && reveal === 100);
+      comparing = false;
+      showOriginal = !whollyOriginal;
       showPhoto();
+    });
+    compareMode.addEventListener("click", () => {
+      if (!photos[active].link.dataset.photoOriginal?.trim() || originalUnavailable) return;
+      comparing = !comparing;
+      showOriginal = false;
+      showPhoto();
+      if (comparing) range.focus({ preventScroll: true });
+    });
+    range.addEventListener("input", () => { if (comparing) setReveal(range.value); });
+    let drag;
+    function revealAt(event) {
+      const bounds = stage.getBoundingClientRect();
+      if (bounds.width > 0) setReveal((event.clientX - bounds.left) / bounds.width * 100);
+    }
+    stage.addEventListener("pointerdown", (event) => {
+      if (!comparing || event.isPrimary === false || event.button > 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, photo: active, axis: event.pointerType === "touch" ? "" : "x" };
+      if (drag.axis === "x") {
+        stage.setPointerCapture?.(event.pointerId);
+        stage.classList.add("is-revealing");
+        revealAt(event);
+        event.preventDefault();
+      }
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!drag || drag.id !== event.pointerId || drag.photo !== active || !comparing) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 6) {
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (drag.axis === "x") {
+          stage.setPointerCapture?.(event.pointerId);
+          stage.classList.add("is-revealing");
+        }
+      }
+      if (drag.axis === "x") { revealAt(event); event.preventDefault(); }
+    });
+    function endDrag(event) {
+      if (!drag || drag.id !== event.pointerId) return;
+      const gesture = drag;
+      drag = null;
+      if (comparing && gesture.photo === active && event.type === "pointerup" && gesture.axis !== "y") revealAt(event);
+      stage.classList.remove("is-revealing");
+      if (stage.hasPointerCapture?.(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    }
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(event, endDrag);
+    stage.addEventListener("dragstart", (event) => { if (comparing) event.preventDefault(); });
+    function originalFailed(failedImage) {
+      const original = photos[active].link.dataset.photoOriginal?.trim();
+      if (!original || failedImage.getAttribute("src") !== original) return;
+      originalUnavailable = true;
+      comparing = showOriginal = false;
+      showPhoto();
+      status.textContent = "The original couldn’t load. The edited photo is still available; use Show original to try again.";
+    }
+    originalImage.addEventListener("error", () => originalFailed(originalImage));
+    image.addEventListener("error", () => {
+      if (showOriginal) originalFailed(image);
+      else status.textContent = "This image couldn’t load. Close it and open the photograph again to retry.";
+    });
+    for (const candidate of [image, originalImage]) candidate.addEventListener("load", () => {
+      const original = photos[active].link.dataset.photoOriginal?.trim();
+      if (originalUnavailable && original && candidate.getAttribute("src") === original) {
+        originalUnavailable = false;
+        status.textContent = "";
+        showPhoto();
+      }
     });
     dialog.addEventListener("click", (event) => {
       if (event.target !== dialog) return;
@@ -159,10 +299,15 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     });
     dialog.addEventListener("close", () => {
       image.removeAttribute("src");
+      originalImage.removeAttribute("src");
+      drag = null;
+      stage.classList.remove("is-revealing");
+      status.textContent = "";
       photos[active].link.focus({ preventScroll: true });
     });
     gallery.append(dialog);
-    return { dialog, title, image, count, back, forward, compare, composite };
+    return { dialog, title, image, originalImage, stage, viewLabel, labels, divider, range, revealControls,
+      amount, status, count, back, forward, compare, compareMode, editLabel };
   }
 
   if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
@@ -183,6 +328,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   next.addEventListener("click", () => go(active + 1));
 
   gallery.addEventListener("keydown", (event) => {
+    if (event.target === viewer?.range) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const destinations = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: slides.length - 1 };
     if (!Object.hasOwn(destinations, event.key)) return;

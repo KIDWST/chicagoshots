@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// Text, image events and animation fixtures only. No browser, media or requests.
+const code = fs.readFileSync(new URL('./scene-direction.js', import.meta.url), 'utf8');
+let checks = 0;
+function equal(actual, expected, message) { assert.equal(actual, expected, message); checks++; }
+function check(value, message) { assert.ok(value, message); checks++; }
+class Element {
+  constructor() {
+    this.dataset = {}; this.hidden = false; this.textContent = ''; this.classes = new Set(); this.handlers = new Map();
+    this.classList = { add: name => this.classes.add(name), remove: name => this.classes.delete(name), contains: name => this.classes.has(name), toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name) };
+  }
+  addEventListener(name, handler, options) {
+    if (!this.handlers.has(name)) this.handlers.set(name, []);
+    this.handlers.get(name).push({ handler, once: options?.once });
+  }
+  emit(name, event = {}) {
+    const listeners = [...(this.handlers.get(name) || [])];
+    for (const listener of listeners) {
+      if (listener.once) this.handlers.set(name, this.handlers.get(name).filter(item => item !== listener));
+      listener.handler({ type: name, target: this, ...event });
+    }
+  }
+}
+function fixture({ reduced = false, initialized = true } = {}) {
+  const stage = new Element(); if (initialized) stage.dataset.currentProject = 'wedding';
+  const line1 = new Element(), line2 = new Element(), kicker = new Element(), summary = new Element(), detail = new Element(), inquiry = new Element(), loading = new Element();
+  const description = new Element(); summary.parentElement = description;
+  inquiry.href = '#contact'; loading.hidden = true;
+  const animations = [];
+  for (const item of [line1, line2, description]) item.animate = (frames, options) => {
+    const animation = { frames, options, cancelled: 0, cancel() { this.cancelled++; } }; animations.push(animation); return animation;
+  };
+  const images = Object.fromEntries(['wedding', 'training', 'podcast', 'sports', 'flag', 'ultimate'].map(project => {
+    const image = new Element(); image.dataset.stageImage = project; image.complete = project === 'wedding'; image.naturalWidth = image.complete ? 1920 : 0;
+    image.src = 'assets/existing-' + project + '.webp'; if (project === 'wedding') image.classList.add('is-current');
+    return [project, image];
+  }));
+  stage.querySelectorAll = selector => selector === '[data-scene-line]' ? [line1, line2] : Object.values(images);
+  stage.querySelector = selector => ({ '[data-scene-kicker]': kicker, '[data-scene-summary]': summary, '[data-scene-detail]': detail, '[data-scene-inquiry]': inquiry, '[data-scene-loading]': loading })[selector];
+  const motion = new Element(); motion.matches = reduced;
+  let created = 0, requests = 0;
+  const document = { querySelector: () => stage, createElement() { created++; throw new Error('Scene direction must not create another media element'); } };
+  const before = Object.values(images).map(image => image.src);
+  vm.runInNewContext(code, { document, window: { matchMedia: () => motion }, fetch() { requests++; throw new Error('Scene direction must not request another asset'); } });
+  return { stage, lines: [line1, line2], kicker, summary, detail, inquiry, loading, images, animations, motion,
+    get created() { return created; }, get requests() { return requests; },
+    unchangedSources: () => Object.values(images).every((image, index) => image.src === before[index]),
+    select(project, source = 'manual') {
+      stage.dataset.currentProject = project;
+      Object.entries(images).forEach(([key, image]) => image.classList.toggle('is-current', key === project));
+      stage.emit('chicagoshots:project-change', { detail: { project, source } });
+    },
+    loaded(project) { images[project].complete = true; images[project].naturalWidth = 1920; images[project].emit('load'); },
+  };
+}
+
+const identities = {
+  wedding: [['Made to', 'be felt.'], 'Wedding or milestone', 'Plan a wedding film', 'ChicagoShots. All feeling.'],
+  training: [['Built to', 'rise.'], 'Sports or athlete', 'Plan an athlete film', 'ChicagoShots / Athlete films'],
+  podcast: [['Real', 'voices.'], 'Podcast or expert series', 'Plan a podcast shoot', 'ChicagoShots / Podcast production'],
+  sports: [['Rise.', 'Above.'], 'Sports or athlete', 'Plan a photo shoot', 'ChicagoShots / Sports photography'],
+  flag: [['All heart.', 'All game.'], 'Sports or athlete', 'Plan a team film', 'ChicagoShots / Team films'],
+  ultimate: [['Made to', 'stand out.'], 'Brand or business content', 'Plan a brand film', 'ChicagoShots / Brand campaigns'],
+};
+{
+  const f = fixture();
+  equal(f.animations.length, 0, 'The original wedding opening is not reanimated at initialization');
+  equal(f.images.wedding.classList.contains('is-current'), true);
+  equal(f.summary.textContent, 'The big day. The next play. Your story.');
+  equal(f.detail.textContent.trim(), 'Films and photographs that bring it all back.');
+  equal(f.loading.hidden, true, 'An already-loaded wedding poster does not show a loader');
+  const headings = new Set();
+  for (const [project, [lines, service, action, kicker]] of Object.entries(identities)) {
+    f.images[project].complete = true; f.images[project].naturalWidth = 1920; f.select(project);
+    equal(f.lines[0].textContent, lines[0]); equal(f.lines[1].textContent, lines[1]);
+    equal(f.inquiry.dataset.projectType, service); equal(f.inquiry.textContent, action); equal(f.inquiry.href, '#contact'); equal(f.kicker.textContent, kicker);
+    check(f.summary.textContent.length > 10 && f.detail.textContent.trim().length > 10, 'Each scene has useful contextual copy');
+    headings.add(f.lines.map(line => line.textContent).join(' '));
+  }
+  equal(headings.size, 6, 'The six project identities are distinct');
+  f.select('wedding'); equal(f.lines.map(line => line.textContent).join(' '), 'Made to be felt.', 'Returning to wedding restores the original wording');
+  const copy = f.summary.textContent; f.select('not-a-project'); equal(f.summary.textContent, copy, 'Unknown project events are ignored');
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources(), 'Scene direction leaves all poster URLs and media ownership unchanged');
+}
+{
+  const f = fixture(); f.select('training');
+  check(f.images.wedding.classList.contains('is-lingering'), 'The original photograph stays visible while the next poster downloads');
+  equal(f.loading.hidden, false); equal(f.loading.textContent, 'Loading scene…');
+  f.select('podcast');
+  f.loaded('training');
+  check(f.images.wedding.classList.contains('is-lingering'), 'A stale load cannot retire the last complete photograph');
+  equal(f.loading.hidden, false); equal(f.lines[0].textContent, 'Real');
+  f.images.training.emit('error'); equal(f.loading.textContent, 'Loading scene…', 'A stale error cannot replace current loading state');
+  f.loaded('podcast');
+  equal(f.loading.hidden, true); equal(Object.values(f.images).some(image => image.classList.contains('is-lingering')), false);
+  f.select('ultimate'); check(f.images.podcast.classList.contains('is-lingering'), 'The latest completed poster becomes the next transition fallback');
+  f.images.training.emit('error'); check(f.images.podcast.classList.contains('is-lingering'));
+  f.loaded('ultimate'); equal(f.loading.hidden, true);
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources());
+}
+{
+  const f = fixture(); f.select('training'); const first = [...f.animations];
+  equal(first.length, 3, 'Project transitions animate two text lines and their supporting copy');
+  f.stage.dataset.sceneDirection = 'backward'; f.select('podcast', 'swipe');
+  check(first.every(animation => animation.cancelled === 1), 'Rapid scene changes cancel old animations');
+  check(f.animations[3].frames[0].transform.includes('-18px'), 'Backwards motion follows the navigation direction');
+  const running = f.animations.slice(3); f.motion.matches = true; f.motion.emit('change');
+  check(running.every(animation => animation.cancelled === 1), 'Enabling reduced motion cancels ongoing transitions');
+  const count = f.animations.length; f.select('flag', 'scroll'); equal(f.animations.length, count); equal(f.lines[0].textContent, 'All heart.');
+  f.motion.matches = false; f.select('ultimate', 'deeplink'); equal(f.animations.length, count, 'Deep-link restoration changes content without entrance motion');
+}
+{
+  const f = fixture({ reduced: true }); f.select('training'); equal(f.animations.length, 0); equal(f.inquiry.dataset.projectType, 'Sports or athlete');
+  const inactive = fixture({ initialized: false }); equal(inactive.lines[0].textContent, '', 'Absent cinema initialization leaves the static page untouched'); equal(inactive.created, 0); equal(inactive.requests, 0);
+}
+
+console.log(`${checks} scene-direction VM checks passed; no browser, network or media creation.`);

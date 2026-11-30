@@ -5,12 +5,12 @@ import { randomUUID } from 'node:crypto';
 
 // Every request and timer is intercepted. No real inquiry or analytics is sent.
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
-function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.com' } = {}) {
+function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.com', search = '?utm_source=instagram&utm_campaign=private@example.com', projectType = 'Sports or athlete' } = {}) {
   const calls = [], listeners = {}, classes = new Set(), values = new Map(), timers = new Map();
   let mode = 'failure', nextTimer = 0, resets = 0;
   const inputs = Object.fromEntries(Object.entries({
     name: 'Private Client', email: 'private@example.com', message: 'A project description for this isolated fixture.',
-    project_type: 'Sports or athlete', website: '', unavailable: 'Previously disabled',
+    project_type: projectType, website: '', unavailable: 'Previously disabled',
   }).map(([name, value]) => [name, { name, value, disabled: name === 'unavailable' }]));
   const submitButton = { disabled: false };
   const controls = [...Object.values(inputs), submitButton];
@@ -19,10 +19,11 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     classList: { contains: key => classes.has(key), add: key => classes.add(key), remove: key => classes.delete(key) },
     addEventListener: (key, handler) => { listeners[key] = handler; }, reportValidity: () => true,
     querySelectorAll: () => controls,
+    elements: { namedItem: name => inputs[name] ?? null },
     reset() { resets++; for (const input of Object.values(inputs)) input.value = ''; },
   };
   const status = { textContent: '', classList: { toggle() {} } };
-  const location = { search: '?utm_source=instagram&utm_campaign=private@example.com', pathname: '/', origin };
+  const location = { search, pathname: '/', origin };
   const scoreHandlers = {}, toggleHandlers = {};
   const soundtrack = {
     dataset: { src: 'assets/chicagoshots-score.mp3' }, paused: true, source: false, plays: 0,
@@ -77,6 +78,20 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     toggleScore: () => toggleHandlers.click(),
     playEvent: target => listeners['document-play']({ target }),
   };
+}
+
+for (const [alias, expected] of [
+  ['wedding', 'Wedding or milestone'], ['sports', 'Sports or athlete'],
+  ['podcast', 'Podcast or expert series'], ['brand', 'Brand or business content'], ['event', 'Conference or event'],
+]) {
+  const f = fixture({ search: '?project=' + alias, projectType: '', dnt: true });
+  assert.equal(f.inputs.project_type.value, expected, 'Incoming ' + alias + ' inquiries retain the requested service');
+  assert.equal(f.inputs.name.value, 'Private Client', 'Service prefilling leaves other answers intact');
+  assert.equal(f.calls.length, 0, 'Prefilling does not create an inquiry or analytics event under Do Not Track');
+}
+for (const alias of ['', 'unknown', '__proto__', 'constructor']) {
+  const f = fixture({ search: '?project=' + alias, projectType: '', dnt: true });
+  assert.equal(f.inputs.project_type.value, '', 'Unknown and inherited-property aliases do not select an unapproved service');
 }
 
 for (const dnt of [false, true]) {

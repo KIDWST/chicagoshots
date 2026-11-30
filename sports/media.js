@@ -385,26 +385,38 @@ if (reelPlayer) {
   let openLink;
   let opener;
   let playAttempt = 0;
+  let reelFailed = false;
+  let reelRequested = false;
+
+  function setReelState(state, message = "") {
+    reelPlayer.dataset.playbackState = state;
+    reelPlayer.setAttribute("aria-busy", String(state === "loading"));
+    status.textContent = message;
+  }
 
   function closeReel(restoreFocus) {
     playAttempt++;
     reel.pause();
     reel.removeAttribute("src");
+    reel.removeAttribute("poster");
     reel.load();
     reelPlayer.hidden = true;
+    reelFailed = reelRequested = false;
+    setReelState("closed");
     openLink?.setAttribute("aria-expanded", "false");
     opener?.setAttribute("aria-expanded", "false");
     if (restoreFocus) {
       const target = opener?.closest("[hidden]") ? openLink : opener;
       target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center", inline: "nearest", behavior: filmMotion.matches ? "instant" : "smooth" });
     }
     openLink = null;
     opener = null;
   }
 
-  function showReelFailure() {
+  function showReelRecovery(message, state) {
     if (reelPlayer.hidden || !openLink) return;
-    status.replaceChildren("The reel couldn’t play. ");
+    setReelState(state, message);
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "button sports-outline";
@@ -420,6 +432,13 @@ if (reelPlayer) {
     status.append(retry, direct);
   }
 
+  function showReelFailure() {
+    if (reelPlayer.hidden || !openLink) return;
+    reelFailed = true;
+    reelRequested = false;
+    showReelRecovery("The reel couldn’t play. ", "error");
+  }
+
   function openReel(link, trigger = link, reload = false) {
     const attempt = ++playAttempt;
     openLink?.setAttribute("aria-expanded", "false");
@@ -429,14 +448,23 @@ if (reelPlayer) {
     openLink.setAttribute("aria-expanded", "true");
     opener.setAttribute("aria-expanded", "true");
     reelTitle.textContent = link.querySelector("strong").textContent;
-    status.textContent = "";
+    reelFailed = false;
+    reelRequested = true;
+    setReelState("loading", "Loading reel…");
+    const image = link.querySelector("img");
+    const poster = image?.currentSrc || image?.src;
+    if (poster) reel.setAttribute("poster", poster);
+    else reel.removeAttribute("poster");
     pauseOtherPlayers(reel);
     reelPlayer.hidden = false;
     if (reel.src !== link.href) reel.src = link.href;
     else if (reload || reel.error) reel.load();
     void reel.play().catch((error) => {
       if (attempt !== playAttempt || reelPlayer.hidden || error.name === "AbortError") return;
-      if (error.name === "NotAllowedError") status.textContent = "Press Play in the video controls to start this reel.";
+      if (error.name === "NotAllowedError") {
+        reelRequested = false;
+        setReelState("paused", "Press Play in the video controls to start this reel.");
+      }
       else showReelFailure();
     });
     reelTitle.focus({ preventScroll: true });
@@ -459,7 +487,27 @@ if (reelPlayer) {
   }
 
   reel.addEventListener("error", showReelFailure);
-  reel.addEventListener("playing", () => { if (!reelPlayer.hidden) status.textContent = ""; });
+  reel.addEventListener("playing", () => {
+    if (reelPlayer.hidden || reel.paused) return;
+    reelFailed = false;
+    reelRequested = true;
+    setReelState("playing");
+  });
+  reel.addEventListener("waiting", () => {
+    if (!reelPlayer.hidden && !reelFailed && !reel.paused) setReelState("loading", "Buffering reel…");
+  });
+  reel.addEventListener("stalled", () => {
+    if (!reelPlayer.hidden && !reelFailed && reelRequested && reel.readyState < 3) showReelRecovery("Loading is taking longer. ", "loading");
+  });
+  reel.addEventListener("canplay", () => {
+    if (!reelPlayer.hidden && !reelFailed) setReelState(reel.paused ? "paused" : "playing");
+  });
+  reel.addEventListener("ended", () => {
+    if (!reelPlayer.hidden) {
+      reelRequested = false;
+      setReelState("ended");
+    }
+  });
   stop.addEventListener("click", () => closeReel(true));
   reelPlayer.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !event.defaultPrevented && !document.fullscreenElement) stop.click();

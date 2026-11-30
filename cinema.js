@@ -14,6 +14,7 @@
   const featureLabel = featureOpen?.querySelector('[data-feature-open-label]');
   const player = dialog.querySelector('[data-stage-video]');
   const title = dialog.querySelector('[data-stage-title]');
+  const media = dialog.querySelector('.stage-screen-media');
   const status = dialog.querySelector('[data-stage-status]');
   const closeButton = dialog.querySelector('[data-stage-close]');
   const shareButton = dialog.querySelector('[data-share-project]');
@@ -45,12 +46,13 @@
     if (!url) return null;
     let film = filmByUrl.get(url);
     if (!film) {
-      film = { url, title: link.dataset.filmTitle || link.dataset.stagePlay || 'ChicagoShots film', poster: link.dataset.filmPoster || '', ...metadata };
+      film = { url, title: link.dataset.filmTitle || link.dataset.stagePlay || 'ChicagoShots film', poster: link.dataset.filmPoster || '', contextId: link.dataset.filmId || metadata.project || '', ...metadata };
       films.push(film);
       filmByUrl.set(url, film);
     } else {
       if (!film.poster && link.dataset.filmPoster) film.poster = link.dataset.filmPoster;
       if (!film.anchorId && link.id) film.anchorId = link.id;
+      if (!film.contextId && link.dataset.filmId) film.contextId = link.dataset.filmId;
     }
     return film;
   }
@@ -78,6 +80,34 @@
     registerFilm(link, { project: panel.dataset.stagePanel, primary: false, anchorId: link.id });
   }
 
+  const services = {
+    wedding: { label: 'Weddings & milestones', value: 'Wedding or milestone', query: 'wedding', action: 'Plan a wedding film' },
+    sports: { label: 'Sports & athletes', value: 'Sports or athlete', query: 'sports', action: 'Plan a sports shoot' },
+    podcast: { label: 'Podcasts & expert media', value: 'Podcast or expert series', query: 'podcast', action: 'Plan a podcast shoot' },
+    brand: { label: 'Brand & business content', value: 'Brand or business content', query: 'brand', action: 'Plan a brand film' },
+    other: { label: 'Film production', value: 'Other production', query: 'other', action: 'Plan your film' },
+  };
+  const projectFacts = {
+    wedding: { service: 'wedding', color: '#e7bd94', note: 'A 14-second moment from The Reinhofers wedding film.' },
+    training: { service: 'sports', color: '#b3dfcf', note: 'Mount Carmel football in the Training Day athlete film.' },
+    flag: { service: 'sports', color: '#eab1d9', note: 'Lady Raiders Elite, on the flag football field.' },
+    podcast: { service: 'podcast', color: '#efb9a2', note: 'The Hot Flash Docs conversation on strength training and cardiac rehabilitation.' },
+    ultimate: { service: 'brand', color: '#d2b8f5', note: 'A 14-second excerpt from the Ultimate Treasures holiday retail spot.' },
+    hawks: { service: 'sports', color: '#b1ccff', note: 'The complete Hawks 2025 football mix.' },
+    'soldier-field': { service: 'sports', color: '#9edee5', note: 'The full Soldier Field 2026 football film.' },
+    'fourth-of-july': { service: 'brand', color: '#eab6b6', note: 'The Ultimate Treasures Fourth of July retail campaign.' },
+    'twenty-and-under': { service: 'brand', color: '#e4d59e', note: 'The Ultimate Treasures “$20 & Under” retail campaign.' },
+  };
+  function contextFor(film) {
+    const basename = new URL(film.url).pathname.split('/').pop().replace(/\.[^.]+$/, '');
+    const key = ['fourth-of-july', 'twenty-and-under'].includes(basename) ? basename : film.contextId || film.project;
+    const facts = projectFacts[key] || { service: 'other', color: '#b1ccff', note: '' };
+    return { ...facts, ...services[facts.service] };
+  }
+  function nextFilm() {
+    return currentFilm ? films[(films.indexOf(currentFilm) + 1) % films.length] : null;
+  }
+
   function element(tag, className, text) {
     const item = document.createElement(tag);
     if (className) item.className = className;
@@ -99,6 +129,8 @@
   const count = element('span', 'cinema-count');
   count.setAttribute('aria-live', 'polite');
   navigation.append(previous, count, next);
+  const nextSummary = element('span', 'cinema-next-summary');
+  navigation.append(nextSummary);
   const recovery = element('div', 'cinema-recovery');
   const retry = control('Try again', 'data-cinema-retry');
   retry.hidden = true;
@@ -111,7 +143,88 @@
   const shareStatus = element('p', 'cinema-share-status');
   shareStatus.setAttribute('role', 'status');
   shareStatus.hidden = true;
-  dialog.append(toolbar, shareStatus);
+  const ambient = element('img', 'cinema-ambient');
+  ambient.alt = '';
+  ambient.decoding = 'async';
+  ambient.setAttribute('aria-hidden', 'true');
+  ambient.hidden = true;
+  const projectContext = element('section', 'cinema-project-context');
+  projectContext.setAttribute('aria-label', 'About this project');
+  const contextCopy = element('div', 'cinema-context-copy');
+  const contextMeta = element('p', 'cinema-context-meta');
+  const category = element('span', 'cinema-category');
+  const duration = element('span', 'cinema-duration');
+  duration.hidden = true;
+  contextMeta.append(category, duration);
+  const projectNote = element('p', 'cinema-project-note');
+  contextCopy.append(contextMeta, projectNote);
+  const inquiry = element('a', 'cinema-control cinema-inquiry');
+  inquiry.setAttribute('data-cinema-inquiry', '');
+  projectContext.append(contextCopy, inquiry);
+  const afterFilm = element('section', 'cinema-end-card');
+  afterFilm.setAttribute('aria-label', 'After this film');
+  afterFilm.hidden = true;
+  const nextArt = element('img', 'cinema-next-art');
+  nextArt.alt = '';
+  nextArt.decoding = 'async';
+  const nextCopy = element('div', 'cinema-end-copy');
+  const endLabel = element('p', 'cinema-end-label', 'Up next');
+  const nextTitle = element('h3', 'cinema-next-title');
+  const nextCategory = element('p', 'cinema-next-category');
+  nextCopy.append(endLabel, nextTitle, nextCategory);
+  const endActions = element('div', 'cinema-end-actions');
+  const replay = control('Replay film', 'data-cinema-replay');
+  const watchNext = control('Watch next film', 'data-cinema-watch-next');
+  endActions.append(replay, watchNext);
+  afterFilm.append(nextArt, nextCopy, endActions);
+  if (media) dialog.insertBefore(projectContext, media);
+  else dialog.append(projectContext);
+  dialog.append(ambient, afterFilm, toolbar, shareStatus);
+
+  function decorationAllowed() {
+    return !connection?.saveData && !['2g', 'slow-2g'].includes(connection?.effectiveType);
+  }
+  function syncCinemaArt() {
+    const allowed = decorationAllowed();
+    dialog.dataset.lowData = String(!allowed);
+    const poster = dialog.open && allowed ? currentFilm?.poster : '';
+    ambient.hidden = !poster;
+    if (poster) {
+      if (ambient.getAttribute('src') !== poster) ambient.src = poster;
+    } else ambient.removeAttribute('src');
+    const upcoming = nextFilm();
+    const nextPoster = dialog.open && !afterFilm.hidden && allowed ? upcoming?.poster : '';
+    nextArt.hidden = !nextPoster;
+    if (nextPoster) {
+      if (nextArt.getAttribute('src') !== nextPoster) nextArt.src = nextPoster;
+    } else nextArt.removeAttribute('src');
+  }
+  function updateProjectContext(film) {
+    const context = contextFor(film);
+    dialog.style.setProperty('--cinema-accent', context.color);
+    category.textContent = context.label;
+    projectNote.textContent = context.note;
+    projectNote.hidden = !context.note;
+    inquiry.textContent = context.action;
+    inquiry.dataset.projectType = context.value;
+    inquiry.setAttribute('href', '/?project=' + context.query + '#contact');
+    inquiry.setAttribute('aria-label', context.action + ' with ChicagoShots');
+    duration.hidden = true;
+    duration.textContent = '';
+    const upcoming = nextFilm();
+    nextSummary.textContent = 'Up next: ' + upcoming.title;
+    next.setAttribute('aria-label', 'Next film: ' + upcoming.title);
+    previous.setAttribute('aria-label', 'Previous film: ' + films[(films.indexOf(film) - 1 + films.length) % films.length].title);
+    nextTitle.textContent = upcoming.title;
+    nextCategory.textContent = contextFor(upcoming).label;
+    watchNext.setAttribute('aria-label', 'Watch next film: ' + upcoming.title);
+    afterFilm.hidden = true;
+    syncCinemaArt();
+    if (!reducedMotion?.matches && decorationAllowed()) {
+      contextCopy.animate?.([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+      media?.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+    }
+  }
 
   function setStatus(message, state) {
     status.textContent = message;
@@ -222,6 +335,7 @@
     score?.pause();
     player.pause();
     title.textContent = film.title;
+    updateProjectContext(film);
     shareStatus.hidden = true;
     shareStatus.replaceChildren();
     original.href = film.url;
@@ -263,6 +377,11 @@
     player.removeAttribute('poster');
     player.load();
     player.style.removeProperty('--stage-ratio');
+    afterFilm.hidden = true;
+    ambient.removeAttribute('src');
+    ambient.hidden = true;
+    nextArt.removeAttribute('src');
+    nextArt.hidden = true;
     dialog.hidden = true;
     dialog.dataset.playback = 'closed';
     document.body.classList.remove('cinema-open');
@@ -322,17 +441,76 @@
     if (currentFilm) loadFilm(films[(films.indexOf(currentFilm) + 1) % films.length]);
   });
   retry.addEventListener('click', () => loadFilm(currentFilm));
+  watchNext.addEventListener('click', () => {
+    loadFilm(nextFilm());
+    title.focus({ preventScroll: true });
+  });
+  replay.addEventListener('click', () => {
+    if (!currentFilm) return;
+    const replayGeneration = generation;
+    afterFilm.hidden = true;
+    syncCinemaArt();
+    try { player.currentTime = 0; }
+    catch { loadFilm(currentFilm); return; }
+    setStatus('', 'ready');
+    player.focus({ preventScroll: true });
+    const request = player.play();
+    request?.catch(error => {
+      if (replayGeneration !== generation || !dialog.open || error.name === 'AbortError') return;
+      setStatus('Press play to watch the film.', 'ready');
+    });
+  });
+  inquiry.addEventListener('click', event => {
+    if (!plainClick(event) || !currentFilm) return;
+    const form = document.querySelector('[data-inquiry]');
+    const field = form?.elements?.namedItem('project_type');
+    const contact = document.querySelector('#contact');
+    if (!field || !contact) return;
+    const context = contextFor(currentFilm);
+    field.value = context.value;
+    // Keep an existing inquiry draft intact; this only chooses its service.
+    const url = new URL(location.href);
+    url.searchParams.set('project', context.query);
+    url.hash = 'contact';
+    history.replaceState(history.state, '', url.href);
+    event.preventDefault();
+    opener = null;
+    dialog.close();
+    document.body.classList.remove('cinema-open');
+    // Immediate section navigation also prevents the hero's close alignment from
+    // taking the visitor back to the film stage after an inquiry was requested.
+    contact.scrollIntoView({ block: 'start', behavior: 'instant' });
+    contact.focus({ preventScroll: true });
+  });
   player.addEventListener('loadedmetadata', () => {
     if (player.videoHeight) player.style.setProperty('--stage-ratio', player.videoWidth / player.videoHeight);
+    if (Number.isFinite(player.duration) && player.duration > 0) {
+      const seconds = Math.round(player.duration);
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor(seconds % 3600 / 60);
+      const text = (hours ? hours + ':' + String(minutes).padStart(2, '0') : String(minutes)) + ':' + String(seconds % 60).padStart(2, '0');
+      duration.textContent = text;
+      duration.setAttribute('aria-label', 'Runtime ' + text);
+      duration.hidden = false;
+    }
   });
   player.addEventListener('playing', () => { if (dialog.open) setStatus('', 'playing'); });
   player.addEventListener('waiting', () => { if (dialog.open && player.hasAttribute('src')) setStatus('Buffering film…', 'buffering'); });
   player.addEventListener('stalled', () => { if (dialog.open && player.hasAttribute('src')) setStatus('The film is buffering. Try again or open the video if it does not resume.', 'stalled'); });
-  player.addEventListener('ended', () => { if (dialog.open) setStatus('Film complete. Explore another film.', 'ended'); });
+  player.addEventListener('ended', () => {
+    if (!dialog.open || !currentFilm) return;
+    setStatus('Film complete. Replay it, choose the next film, or plan your own shoot.', 'ended');
+    afterFilm.hidden = false;
+    syncCinemaArt();
+  });
   player.addEventListener('error', () => {
     if (dialog.open && player.hasAttribute('src')) setStatus('This film could not load. Try again or open the video.', 'error');
   });
-  player.addEventListener('play', () => score?.pause());
+  player.addEventListener('play', () => {
+    score?.pause();
+    afterFilm.hidden = true;
+    syncCinemaArt();
+  });
   if (shareButton && canOpenDialog) {
     shareButton.hidden = false;
     shareButton.addEventListener('click', async () => {
@@ -364,6 +542,7 @@
   });
   reducedMotion?.addEventListener('change', syncBackdrop);
   connection?.addEventListener?.('change', syncBackdrop);
+  connection?.addEventListener?.('change', syncCinemaArt);
   document.addEventListener('visibilitychange', syncBackdrop);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => { inView = entry.intersectionRatio >= .23; syncBackdrop(); }, { threshold: .23 }).observe(showcase);

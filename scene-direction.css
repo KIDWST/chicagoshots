@@ -1,0 +1,30 @@
+/* Six scenes, one studio. The wedding keeps its original opening treatment. */
+[data-hero-explorer] { --scene-accent: #b1ccff; --accent: var(--scene-accent); }
+[data-current-project="training"] { --scene-accent: #ebd3a6; }
+[data-current-project="podcast"] { --scene-accent: #f2c5bd; }
+[data-current-project="sports"] { --scene-accent: #b5d8ff; }
+[data-current-project="flag"] { --scene-accent: #ffbdd6; }
+[data-current-project="ultimate"] { --scene-accent: #efd697; }
+.hero-scroll-track [data-scene-line] { min-height: .96em; transition: color .65s; }
+.hero-scroll-track h1 em { color: var(--scene-accent); }
+.hero-scroll-track .hero-kicker { transition: color .65s; }
+.hero-scroll-track .hero-description { min-height: 3.1em; }
+.hero-scroll-track .hero-watch { transition: background .5s,color .3s; }
+.hero-scroll-track .stage-dock { border-color: var(--scene-accent); }
+.hero-scroll-track .hero-chapter-progress i.is-current { background: var(--scene-accent); }
+.hero-scroll-track .showcase-cover.is-lingering { opacity: 1; transform: none; }
+.hero-scroll-track .showcase-cover.is-current,.hero-scroll-track .showcase-preview.is-ready {
+  transform: scale(calc(1 + var(--scene-drift,0) * .022)) translate3d(0,calc(var(--scene-drift,0) * -5px),0);
+  transition: opacity .65s,transform .3s linear;
+}
+.scene-loading { position: absolute; top: 1.2rem; right: 3rem; padding: .5rem .75rem; background: #070b13d9; border: 1px solid #d5e5ff55; color: #e7efff; font-size: .8125rem; pointer-events: none; }
+@media (max-width: 680px) {
+  .home .hero-scroll-track [data-scene-line] { letter-spacing: -.075em; }
+  .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] h1 { font-size: clamp(4rem,17vw,6.6rem); }
+  .hero-scroll-track .hero-description { min-height: 4.65em; }
+  .scene-loading { top: .7rem; right: 1.125rem; max-width: 24ch; font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll-track [data-scene-line],.hero-scroll-track .hero-kicker,.hero-scroll-track .hero-watch,.hero-scroll-track .showcase-cover,.hero-scroll-track .showcase-preview { transition: none; }
+  .hero-scroll-track .showcase-cover.is-current,.hero-scroll-track .showcase-preview.is-ready { transform: none; }
+}

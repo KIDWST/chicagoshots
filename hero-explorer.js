@@ -66,6 +66,7 @@
     pending = false;
     if (!enabled || blocked() || window.scrollY < start || window.scrollY > start + travel) return;
     const position = anchorIndex + (offset() - anchorOffset) / step;
+    stage.style?.setProperty('--scene-drift', String(Math.min(1,Math.abs(position-index))));
     // A small dead band prevents trackpad jitter from reloading media at boundaries.
     if (position > index + .62 || position < index - .62) request(Math.round(position), 'scroll');
   }
@@ -113,6 +114,7 @@
     if (next < 0) return;
     index = next;
     if (event.detail.source !== 'scroll') {
+      stage.style?.setProperty('--scene-drift', '0');
       anchorOffset = offset();
       anchorIndex = index;
       if (event.detail.source !== 'cinema') alignSelection();
