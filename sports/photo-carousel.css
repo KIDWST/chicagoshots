@@ -312,3 +312,22 @@
   .photo-carousel *, .photo-carousel *::after { transition: none !important; }
   .photo-lightbox[open] { animation: none; }
 }
+
+.photo-carousel-navigation .photo-detail-toggle {
+  width: auto; margin-right: auto; padding: .5rem .85rem;
+  border-radius: 0; font-size: .875rem; font-weight: 700;
+}
+.photo-carousel-navigation .photo-detail-toggle[aria-pressed="true"] {
+  color: #07090c; background: #b1ccff; border-color: #b1ccff;
+}
+.photo-detail-lens {
+  position: absolute; z-index: 2; pointer-events: none; opacity: 0;
+  border: 1px solid #d5e5ff; border-radius: 50%; background-color: #07090c;
+  background-repeat: no-repeat; box-shadow: 0 0 0 5px #07090c66, 0 8px 35px #0009;
+}
+.photo-detail-lens::after {
+  content: "2.5×"; position: absolute; bottom: .45rem; left: 50%; translate: -50%;
+  padding: .15rem .5rem; background: #07090cdd; color: white; font: 600 .75rem/1.5 var(--body);
+}
+.has-detail-lens [data-detail-active] .photo-detail-lens { opacity: 1; }
+.has-detail-lens figure a { cursor: zoom-in; }

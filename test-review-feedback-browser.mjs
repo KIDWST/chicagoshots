@@ -5,9 +5,11 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Fresh owned browser and loopback static fixture only. The feedback API and
-// clipboard are replaced before page code runs. No provider, real submission,
-// user browser profile, or external mail application is contacted.
+// Fresh owned browser and loopback static fixture only. Local preview must not
+// send feedback. Clipboard is replaced and every unexpected fetch fails closed.
+// Production receipt, retries, timeout, and busy-state semantics are covered by
+// test-review-feedback.mjs, whose isolated VM uses a production hostname.
+// No provider, real submission, user profile, or mail application is contacted.
 const root = fileURLToPath(new URL('./', import.meta.url));
 const runDir = path.resolve(process.env.CHICAGOSHOTS_FEEDBACK_BROWSER_ARTIFACTS || path.join(root, '..', 'chicagoshots-feedback-qa', new Date().toISOString().replace(/[:.]/g, '-')));
 mkdirSync(runDir, { recursive: true });
@@ -38,7 +40,6 @@ async function waitFor(expression, label) { for (let attempt = 0; attempt < 100;
 async function navigate(width) {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: width < 500 ? 844 : 1000, deviceScaleFactor: 1, mobile: width < 500 });
   await cdp.send('Page.navigate', { url: `${origin}/reviews/` }); await waitFor(`window.feedbackQA && !document.querySelector('#review-send').hidden`, 'Feedback form did not mount');
-  await evaluate('feedbackQA.clockOffset=2000');
 }
 async function fill(message = 'Fixture feedback for the ChicagoShots test.') {
   await evaluate(`const form=document.querySelector('.review-form');form.querySelector('#review-name').value='Fixture Client';form.querySelector('#review-project').value='Sports or athlete';form.querySelector('#review-message').value=${JSON.stringify(message)};form.dispatchEvent(new Event('input',{bubbles:true}))`);
@@ -66,35 +67,41 @@ try {
     void cdp.send(allowed ? 'Fetch.continueRequest' : 'Fetch.failRequest', allowed ? { requestId: event.requestId } : { requestId: event.requestId, errorReason: 'BlockedByClient' });
   });
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    const nativeNow=Date.now.bind(Date);
-    window.feedbackQA={mode:'success',calls:[],pending:[],copied:[],clipboardMode:'ready',clockOffset:0};
-    Date.now=()=>nativeNow()+feedbackQA.clockOffset;
-    const receipt=()=>({ok:true,received:true,feedbackId:'fixture-feedback-'+feedbackQA.calls.length,quotePublished:false});
-    window.fetch=(url,options={})=>{if(url!=='https://app.phantomforce.online/api/public/chicagoshots/feedback')return Promise.reject(new Error('Fixture blocked unexpected fetch'));feedbackQA.calls.push({url,method:options.method,credentials:options.credentials,referrerPolicy:options.referrerPolicy,payload:JSON.parse(options.body)});if(feedbackQA.mode==='network')return Promise.reject(new Error('Fixture network error'));if(feedbackQA.mode==='pending')return new Promise(resolve=>feedbackQA.pending.push(()=>resolve(new Response(JSON.stringify(receipt()),{status:201,headers:{'content-type':'application/json'}}))));return Promise.resolve(new Response(JSON.stringify(feedbackQA.mode==='honeypot'?{ok:true,received:true,quotePublished:false}:receipt()),{status:feedbackQA.mode==='honeypot'?202:201,headers:{'content-type':'application/json'}}));};
+    window.feedbackQA={calls:[],copied:[],clipboardMode:'ready'};
+    window.fetch=(url,options={})=>{feedbackQA.calls.push({url,method:options.method});return Promise.reject(new Error('Local preview attempted an unexpected fetch'));};
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{if(feedbackQA.clipboardMode==='denied')throw new Error('Fixture clipboard denied');feedbackQA.copied.push(text);}}});
   ` });
   for (const width of [320, 390, 1440]) {
     await navigate(width); assert.equal(await evaluate(`document.querySelector('#review-consent').checked`), false); assert.equal(await evaluate(`document.querySelector('#review-consent').required`), false);
     assert.equal(await evaluate(`document.querySelector('#review-draft').type`), 'button'); assert.ok(await evaluate(`document.querySelector('#review-email').href.startsWith('mailto:booking@chicagoshots.com')`)); await layout(`ready-${width}`, true);
-    await fill(); await evaluate(`document.querySelector('.review-form').requestSubmit()`); await waitFor(`document.querySelector('#review-status').textContent.includes('received your feedback privately')`, 'A valid receipt did not confirm success');
-    const calls = await evaluate('feedbackQA.calls'); assert.equal(calls.length, 1); assert.equal(calls[0].payload.quoteConsent, false); assert.equal(calls[0].credentials, 'omit'); assert.equal(calls[0].referrerPolicy, 'no-referrer');
-    assert.deepEqual(Object.keys(calls[0].payload).sort(), ['idempotencyKey', 'message', 'name', 'projectType', 'quoteConsent', 'startedAt', 'website'].sort());
-    assert.equal(await evaluate(`document.querySelector('#review-send').disabled`), true); assert.ok(await evaluate(`document.querySelector('#review-message').value.includes('Fixture feedback')`));
-    await evaluate(`document.querySelector('.review-form').requestSubmit()`); assert.equal(await evaluate('feedbackQA.calls.length'), 1); await layout(`received-${width}`, true);
-    await navigate(width); await fill(); await evaluate(`feedbackQA.mode='network';document.querySelector('.review-form').requestSubmit()`); await waitFor(`document.querySelector('#review-status').textContent.includes('couldn’t confirm receipt')`, 'Network failure did not preserve an honest unconfirmed state');
+    await evaluate(`document.querySelector('.review-form').requestSubmit()`);
+    assert.equal(await evaluate('feedbackQA.calls.length'), 0, 'Invalid feedback must not send');
+    assert.equal(await evaluate(`document.querySelector('#review-name').validity.valid`), false);
+    await fill(); await evaluate(`document.querySelector('.review-form').requestSubmit()`);
+    await waitFor(`document.querySelector('#review-status').textContent.includes('Preview complete. Your feedback stayed in this browser and was not sent.')`, 'Local submission did not report preview-only behavior');
+    assert.equal(await evaluate('feedbackQA.calls.length'), 0, 'A valid local preview cannot call the feedback API');
+    assert.equal(await evaluate(`document.querySelector('#review-send').disabled`), false);
     assert.equal(await evaluate(`document.querySelector('#review-message').value`), 'Fixture feedback for the ChicagoShots test.');
-    await evaluate(`feedbackQA.mode='pending';document.querySelector('.review-form').requestSubmit();document.querySelector('.review-form').requestSubmit()`); await waitFor(`document.querySelector('#review-send').disabled && feedbackQA.calls.length===2`, 'Busy submission was not protected');
-    assert.equal(await evaluate(`feedbackQA.calls[0].payload.idempotencyKey===feedbackQA.calls[1].payload.idempotencyKey`), true); assert.equal(await evaluate(`feedbackQA.calls[0].payload.startedAt===feedbackQA.calls[1].payload.startedAt`), true);
-    await evaluate('feedbackQA.pending.shift()()'); await waitFor(`document.querySelector('#review-status').textContent.includes('received your feedback privately')`, 'Retry receipt did not settle');
-    await navigate(width); await fill(); await evaluate(`feedbackQA.mode='honeypot';document.querySelector('.review-form').requestSubmit()`); await waitFor(`document.querySelector('#review-status').textContent.includes('couldn’t confirm receipt')`, 'A 202 without a receipt must not look saved'); assert.equal(await evaluate(`document.querySelector('#review-send').disabled`), false); await layout(`unconfirmed-${width}`, true);
+    assert.equal(await evaluate(`document.querySelector('#review-status').textContent.includes('received your feedback privately')`), false, 'Preview cannot claim production receipt');
+    await evaluate(`document.querySelector('.review-form').requestSubmit();document.querySelector('.review-form').requestSubmit()`);
+    assert.equal(await evaluate('feedbackQA.calls.length'), 0, 'Repeated local submits remain local');
+    await layout(`preview-${width}`, true);
+    await evaluate(`document.querySelector('#review-copy').click()`);
+    await waitFor(`feedbackQA.copied.length===1`, 'Copy action did not preserve the feedback');
+    assert.ok(await evaluate(`feedbackQA.copied[0].includes('Please keep my feedback private.')`));
     await evaluate(`feedbackQA.clipboardMode='denied';document.querySelector('#review-copy').click()`); await waitFor(`!document.querySelector('#review-manual-copy').hidden`, 'Denied clipboard fallback was lost');
-    assert.ok(await evaluate(`document.querySelector('#review-copy-text').value.includes('Please keep my feedback private.')`)); assert.equal(await evaluate('feedbackQA.calls.length'), 1);
+    assert.ok(await evaluate(`document.querySelector('#review-copy-text').value.includes('Please keep my feedback private.')`)); assert.equal(await evaluate('feedbackQA.calls.length'), 0);
     await fill('“'.repeat(1200)); await evaluate(`document.querySelector('#review-draft').click()`); await waitFor(`document.querySelector('#review-status').textContent.includes('ready to copy')`, 'Long email drafts must preserve the full text instead of launching a truncated URL'); assert.equal(await evaluate(`document.querySelector('#review-copy-text').value.includes('“'.repeat(1200))`), true); await layout(`copy-fallback-${width}`, true);
-    await navigate(width); await fill(); await evaluate(`document.querySelector('#review-consent').checked=true;document.querySelector('#review-consent').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.review-form').requestSubmit()`); await waitFor(`document.querySelector('#review-status').textContent.includes('received your feedback privately')`, 'Opt-in feedback did not save'); assert.equal(await evaluate('feedbackQA.calls[0].payload.quoteConsent'), true); assert.ok(await evaluate(`document.querySelector('#review-status').textContent.includes('Nothing has been posted publicly')`));
+    await navigate(width); await fill(); await evaluate(`document.querySelector('#review-consent').checked=true;document.querySelector('#review-consent').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.review-form').requestSubmit()`);
+    await waitFor(`document.querySelector('#review-status').textContent.includes('stayed in this browser and was not sent')`, 'Quote opt-in cannot bypass preview isolation');
+    assert.equal(await evaluate('feedbackQA.calls.length'), 0);
+    await evaluate(`document.querySelector('#review-copy').click()`); await waitFor(`feedbackQA.copied.length===1`, 'Opt-in copy action failed');
+    assert.ok(await evaluate(`feedbackQA.copied[0].includes('ChicagoShots may quote this feedback')`));
+    await layout(`preview-opt-in-${width}`, true);
   }
   assert.equal(apiNetworkRequests.length, 0, 'No real feedback request may leave the fixture');
   assert.ok(external.every(url => url.startsWith('https://fonts.googleapis.com/') || url.startsWith('https://fonts.gstatic.com/')), `Unexpected outside resource: ${external.join(', ')}`);
   assert.deepEqual(cdp.errors, []);
-  const summary = { ok: true, suite: 'review-feedback-browser', viewports: [320, 390, 1440], layouts: results.length, optionalConsent: true, privateFalseAccepted: true, strictReceipt: true, busyGuard: true, stableRetryIdentity: true, emailAndCopyFallback: true, noRealSubmissions: true, artifactDirectory: runDir };
+  const summary = { ok: true, suite: 'review-feedback-browser', viewports: [320, 390, 1440], layouts: results.length, optionalConsent: true, localPreviewOnly: true, noReceiptClaim: true, htmlValidation: true, emailAndCopyFallback: true, noRealSubmissions: true, productionReceiptCoverage: 'test-review-feedback.mjs', artifactDirectory: runDir };
   writeFileSync(path.join(runDir, 'summary.json'), JSON.stringify(summary, null, 2)); console.log(JSON.stringify(summary));
 } finally { cdp?.close(); browser?.kill(); await new Promise(resolve => server.close(resolve)); }

@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --ink: #090c12;
-  --paper: #eef3fb;
-  --card: #121b2c;
-  --accent: #9cbcff;
-  --muted: #b3bfd3;
-  --line: #304058;
-  --display: "Instrument Serif", Georgia, serif;
+  --ink: #07090c;
+  --paper: #f0f3f8;
+  --card: #10141b;
+  --accent: #b1ccff;
+  --muted: #a7b0be;
+  --line: #ffffff29;
+  --display: "Space Grotesk", system-ui, sans-serif;
   --body: "Manrope", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -19,7 +19,7 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 img { display: block; max-width: 100%; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--display); line-height: 1; font-weight: 400; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.02; letter-spacing: -.055em; font-weight: 600; }
 h2 { font-size: clamp(3.1rem, 5.7vw, 5.4rem); }
 h3 { font-size: clamp(1.85rem, 3vw, 2.7rem); }
 p { max-width: 60ch; }
@@ -55,11 +55,11 @@ p { max-width: 60ch; }
   top: 0;
   z-index: 4;
   color: var(--paper);
-  background: #080c15ed;
-  border-bottom: 1px solid #9cbcff29;
+  background: #07090cef;
+  border-bottom: 1px solid var(--line);
   backdrop-filter: blur(16px);
 }
-.header-inner { min-height: 4.3rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.header-inner { min-height: 5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: inline-flex; width: max-content; align-items: center; gap: .65rem; text-decoration: none; }
 .brand-logo {
   display: block;
@@ -68,7 +68,7 @@ p { max-width: 60ch; }
   object-fit: cover;
   border-radius: .13rem;
 }
-.brand-name { font: 800 1rem/1 var(--body); letter-spacing: -.02em; }
+.brand-name { font: 700 1.125rem/1 var(--display); letter-spacing: -.055em; }
 .brand-name span { color: var(--accent); }
 .nav { display: flex; align-items: center; gap: clamp(1.1rem, 3vw, 2.5rem); }
 .nav > a:not(.button) { font-size: .94rem; font-weight: 700; text-decoration: none; }

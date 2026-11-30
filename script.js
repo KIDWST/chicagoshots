@@ -60,9 +60,18 @@ if (siteScore?.dataset.src && scoreToggle) {
   syncScore();
   siteScore.addEventListener("play", syncScore);
   siteScore.addEventListener("pause", syncScore);
+  document.addEventListener("play", (event) => {
+    const player = event.target;
+    if (player?.tagName === "VIDEO" && !player.hasAttribute("data-stage-preview")) siteScore.pause();
+  }, true);
   scoreToggle.addEventListener("click", async () => {
     if (!siteScore.paused) {
       siteScore.pause();
+      return;
+    }
+    const filmPlaying = [...document.querySelectorAll("video:not([data-stage-preview])")].some((player) => !player.paused && !player.ended);
+    if (filmPlaying) {
+      if (scoreStatus) scoreStatus.textContent = "Pause the film before playing the orchestral score.";
       return;
     }
     if (scoreStatus) scoreStatus.textContent = "";
@@ -321,11 +330,14 @@ form?.addEventListener("submit", async (event) => {
   form.classList.add("is-sending");
   form.setAttribute?.("aria-busy", "true");
   setStatus("Sending your project inquiry…");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
   try {
     const response = await fetch(form.dataset.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error(result.error || "The production queue did not respond.");
@@ -336,8 +348,9 @@ form?.addEventListener("submit", async (event) => {
     formStartedAt = Date.now();
     setStatus("We received your project details. We’ll follow up about availability and next steps.");
   } catch (error) {
-    setStatus("We couldn’t send your inquiry. Your details are still here. Try again or use the email link.", true);
+    setStatus("We couldn’t confirm your inquiry. Your details are still here. Try again or use the email link.", true);
   } finally {
+    clearTimeout(timeout);
     form.classList.remove("is-sending");
     form.removeAttribute?.("aria-busy");
   }

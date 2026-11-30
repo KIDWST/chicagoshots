@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Client Reviews | ChicagoShots</title>
     <meta name="description" content="Leave feedback about your ChicagoShots video production project.">
-    <meta name="theme-color" content="#090c12">
+    <meta name="theme-color" content="#07090c">
+    <link rel="icon" href="../assets/chicagoshots-facebook-logo.jpg" type="image/jpeg">
     <link rel="canonical" href="https://chicagoshots.com/reviews/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=20261129-cinema">
-    <link rel="stylesheet" href="./reviews.css?v=20261129-feedback">
-    <script src="./review.js?v=20261129-feedback" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=20261130-immersive">
+    <link rel="stylesheet" href="./reviews.css?v=20261130-immersive">
+    <script src="./review.js?v=20261130-immersive" defer></script>
   </head>
   <body class="review-page">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -32,13 +33,17 @@
 
     <main class="shell review-layout" id="main">
       <div class="review-intro">
-        <p class="eyebrow">Client reviews</p>
+        <p class="eyebrow">The client perspective</p>
         <h1>Tell us how<br><em>it went.</em></h1>
         <p>What stood out? What could we do better? We’d like to hear about your experience with ChicagoShots.</p>
+        <figure class="review-frame">
+          <img src="../assets/wedding-feature/poster.webp" alt="The Reinhofers walking together at sunset." width="1920" height="1080" loading="lazy" decoding="async">
+          <figcaption><span>ChicagoShots</span><span>Your project. Your perspective.</span></figcaption>
+        </figure>
       </div>
 
       <form class="review-form" action="mailto:booking@chicagoshots.com" method="get" data-endpoint="https://app.phantomforce.online/api/public/chicagoshots/feedback" aria-labelledby="review-heading">
-        <h2 id="review-heading">Share your feedback</h2>
+        <div class="review-form-heading"><span class="eyebrow">Direct to the studio</span><h2 id="review-heading">Share your feedback</h2></div>
         <div class="review-field">
           <label for="review-name">Your name</label>
           <input id="review-name" name="name" autocomplete="name" maxlength="120" required>
