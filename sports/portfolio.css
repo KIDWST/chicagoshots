@@ -611,7 +611,7 @@
 }
 
 /* Expand the existing player in place; playback continues through layout changes. */
-.sports-portfolio .sports-film { scroll-margin-top: 6rem; }
+.sports-portfolio .sports-film { scroll-margin-top: 0; }
 .sports-portfolio .sports-film-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem;
   margin-top: 1.15rem;
