@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261130-immersive">
-    <link rel="stylesheet" href="portfolio.css?v=20261130-immersive">
+    <link rel="stylesheet" href="portfolio.css?v=20261130-films">
     <link rel="stylesheet" href="photo-carousel.css?v=20261130-immersive">
   </head>
   <body class="sports-portfolio">
@@ -59,7 +59,7 @@
           <p>Watch the full edits from Soldier Field, the Hawks documentary, and the Bolingbrook football promo.</p>
         </div>
         <div class="sports-film-grid">
-          <article class="sports-film sports-film-lead">
+          <article class="sports-film sports-film-lead" id="soldier-field-film" aria-labelledby="film-soldier-field">
             <div class="sports-film-media">
               <video id="soldier-field-player" controls playsinline preload="none" poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
                 <source src="../assets/football/soldier-field-2026-full.mp4" type="video/mp4">
@@ -71,23 +71,36 @@
               <p class="sports-film-kind">Girls flag football</p>
               <h3 id="film-soldier-field">Soldier Field 2026</h3>
               <time datetime="PT56S">0:56</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="soldier-field-film" hidden>Theater view</button>
+                <a href="../assets/football/soldier-field-2026-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Soldier Field 2026 video directly in a new tab">Open video</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="soldier-field-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
             </div>
           </article>
-          <article class="sports-film">
+          <article class="sports-film" id="hawks-film" aria-labelledby="film-hawks">
             <div class="sports-film-media">
-              <video id="hawks-player" controls playsinline preload="none" poster="../assets/football/hawks-documentary.webp" width="1280" height="720" aria-labelledby="film-hawks">
-                <source src="../assets/football/hawks-documentary-full.mp4" type="video/mp4">
-                <a href="../assets/football/hawks-documentary-full.mp4">Open Hawks Documentary</a>
+              <video id="hawks-player" controls playsinline preload="none" poster="../assets/football/hawks-2025-mix.webp" width="1280" height="720" aria-labelledby="film-hawks">
+                <source src="../assets/football/hawks-2025-mix.mp4" type="video/mp4">
+                <a href="../assets/football/hawks-2025-mix.mp4">Open Hawks 2025 Mix</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Hawks Documentary" aria-controls="hawks-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Hawks 2025 Mix" aria-controls="hawks-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
-              <p class="sports-film-kind">Youth football documentary</p>
-              <h3 id="film-hawks">Hawks Documentary</h3>
+              <p class="sports-film-kind">Youth football · 2025 season</p>
+              <h3 id="film-hawks">Hawks 2025 Mix</h3>
               <time datetime="PT7M1S">7:01</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="hawks-film" hidden>Theater view</button>
+                <a href="../assets/football/hawks-2025-mix.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Hawks 2025 Mix video directly in a new tab">Open video</a>
+                <a href="https://www.youtube.com/watch?v=ja23tQMdJ0A" target="_blank" rel="noopener" aria-label="Watch the original Hawks 2025 Mix on Chicago Shots’ YouTube channel">Watch on YouTube</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="hawks-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
             </div>
           </article>
-          <article class="sports-film">
+          <article class="sports-film" id="bolingbrook-film" aria-labelledby="film-bolingbrook">
             <div class="sports-film-media">
               <video id="bolingbrook-player" controls playsinline preload="none" poster="../assets/football/bolingbrook-football-promo.webp" width="1280" height="720" aria-labelledby="film-bolingbrook">
                 <source src="../assets/football/bolingbrook-football-promo-full.mp4" type="video/mp4">
@@ -99,6 +112,12 @@
               <p class="sports-film-kind">Flag football</p>
               <h3 id="film-bolingbrook">Bolingbrook Football Promo</h3>
               <time datetime="PT53S">0:53</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="bolingbrook-film" hidden>Theater view</button>
+                <a href="../assets/football/bolingbrook-football-promo-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Bolingbrook Football Promo video directly in a new tab">Open video</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="bolingbrook-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
             </div>
           </article>
         </div>
@@ -295,7 +314,7 @@
         <nav aria-label="Footer"><a href="../#work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
       </div>
     </footer>
-    <script src="media.js?v=20261129-reel-deck" defer></script>
+    <script src="media.js?v=20261130-films" defer></script>
     <script src="photo-carousel.js?v=20261129-photo-room" defer></script>
     <script src="photo-details.js?v=20261130-immersive" defer></script>
   </body>

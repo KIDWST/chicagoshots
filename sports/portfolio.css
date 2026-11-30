@@ -609,3 +609,43 @@
 @media (prefers-reduced-motion: reduce) {
   .sports-portfolio .sports-opening-copy, .sports-portfolio .sports-opening-photo img { animation: none; }
 }
+
+/* Expand the existing player in place; playback continues through layout changes. */
+.sports-portfolio .sports-film { scroll-margin-top: 6rem; }
+.sports-portfolio .sports-film-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem;
+  margin-top: 1.15rem;
+}
+.sports-portfolio .sports-film-actions :is(button, a) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--sports-line);
+  border-radius: 0; background: transparent; color: var(--sports-text);
+  font: 600 .875rem/1.35 var(--body); text-decoration: none;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.sports-portfolio .sports-film-actions a { padding-inline: .15rem; border-color: transparent; text-decoration: underline; text-underline-offset: .3em; }
+.sports-portfolio .sports-film-actions :is(button, a):hover { border-color: var(--sports-blue); color: var(--sports-blue); }
+.sports-portfolio .sports-film-actions :is([aria-pressed="true"], .sports-film-retry) {
+  color: var(--sports-ink); background: var(--sports-blue); border-color: var(--sports-blue);
+}
+.sports-portfolio .sports-film-actions :is([aria-pressed="true"], .sports-film-retry):hover { color: var(--sports-ink); background: var(--sports-text); }
+.sports-portfolio .sports-film-status { margin-top: .75rem; color: var(--sports-blue); font-size: .875rem; line-height: 1.55; }
+.sports-portfolio .sports-film-status:empty { display: none; }
+.sports-portfolio .sports-film-status.is-error { color: #ffc0c8; }
+.sports-portfolio .sports-film.is-theater {
+  grid-column: 1 / -1; display: block; padding: 0;
+  border: 1px solid #b1ccff70; background: #080c13;
+}
+.sports-portfolio .sports-film.is-theater video { max-height: 78svh; object-fit: contain; }
+.sports-portfolio .sports-film.is-theater .sports-film-info { padding: clamp(1.25rem, 3vw, 2rem); }
+.sports-portfolio .sports-film.is-theater .sports-film-info h3 { max-width: none; font-size: clamp(1.8rem, 3.5vw, 3rem); margin: .55rem 4rem .3rem 0; }
+.sports-portfolio .sports-film.is-theater time { position: absolute; top: clamp(1.25rem, 3vw, 2rem); right: clamp(1.25rem, 3vw, 2rem); }
+.sports-portfolio .sports-film.is-theater .sports-film-actions { margin-top: 1rem; }
+@media (max-width: 690px) {
+  .sports-portfolio .sports-film { scroll-margin-top: 1rem; }
+  .sports-portfolio .sports-film.is-theater .sports-film-info h3 { margin-right: 0; }
+  .sports-portfolio .sports-film.is-theater time { position: static; margin-top: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sports-portfolio .sports-film-actions :is(button, a) { transition: none; }
+}

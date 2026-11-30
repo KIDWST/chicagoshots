@@ -2,28 +2,152 @@ const players = [...document.querySelectorAll(".sports-film video, [data-sports-
 function pauseOtherPlayers(activePlayer) {
   for (const player of players) if (player !== activePlayer) player.pause();
 }
+const films = [...document.querySelectorAll(".sports-film")];
+const filmMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function setTheater(film, expanded) {
+  film.classList.toggle("is-theater", expanded);
+  const toggle = film.querySelector("[data-film-theater]");
+  toggle.setAttribute("aria-pressed", String(expanded));
+  toggle.textContent = expanded ? "Exit theater view" : "Theater view";
+}
 for (const player of players) {
   player.addEventListener("play", () => pauseOtherPlayers(player));
   const film = player.closest(".sports-film");
   if (film) {
     const start = film.querySelector("[data-film-start]");
+    const theater = film.querySelector("[data-film-theater]");
+    const retry = film.querySelector("[data-film-retry]");
+    const status = film.querySelector("[data-film-status]");
+    const media = film.querySelector(".sports-film-media");
+    const source = player.querySelector("source");
+    const direct = film.querySelector("[data-film-source]");
+    let failed = false;
+    let requested = false;
+    let retryTime = null;
+
+    function setStatus(message, error = false) {
+      if (status.textContent !== message) status.textContent = message;
+      status.classList.toggle("is-error", error);
+      retry.hidden = !error;
+    }
+    function setState(state) {
+      film.dataset.playbackState = state;
+      media.setAttribute("aria-busy", String(state === "loading"));
+    }
     function enableControls() {
       player.controls = true;
       start.hidden = true;
     }
+    function showError() {
+      failed = true;
+      requested = false;
+      enableControls();
+      film.classList.remove("is-playing");
+      setState("error");
+      setStatus("This film couldn’t load. Retry it, or open the video directly.", true);
+    }
+    async function playFilm(reload = false) {
+      failed = false;
+      requested = true;
+      enableControls();
+      setState("loading");
+      setStatus("Loading film…");
+      player.focus({ preventScroll: true });
+      if (reload) {
+        // A failed retry may reset currentTime before metadata returns.
+        if (retryTime === null) retryTime = Number.isFinite(player.currentTime) ? player.currentTime : null;
+        player.load();
+      }
+      try {
+        await player.play();
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        if (error.name === "NotAllowedError") {
+          requested = false;
+          setState("paused");
+          setStatus("Press Play in the video controls to start this film.");
+        } else showError();
+      }
+    }
+    // Keep the outside fallback in sync when a film's source is replaced.
+    if (source?.src) direct.href = source.src;
     player.controls = false;
     start.hidden = false;
-    start.addEventListener("click", () => {
-      enableControls();
-      player.focus({ preventScroll: true });
-      void player.play().catch(() => {});
+    theater.hidden = false;
+    setState("idle");
+    start.addEventListener("click", () => void playFilm());
+    retry.addEventListener("click", () => void playFilm(true));
+    theater.addEventListener("click", () => {
+      const expanded = !film.classList.contains("is-theater");
+      if (expanded) for (const other of films) if (other !== film) setTheater(other, false);
+      // Only layout changes: retain this exact video element, source and playhead.
+      setTheater(film, expanded);
+      film.scrollIntoView({ block: "start", behavior: filmMotion.matches ? "instant" : "smooth" });
+    });
+    film.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement || !film.classList.contains("is-theater")) return;
+      setTheater(film, false);
+      theater.focus({ preventScroll: true });
+      film.scrollIntoView({ block: "start", behavior: filmMotion.matches ? "instant" : "smooth" });
+    });
+    player.addEventListener("loadstart", () => {
+      failed = false;
+      if (requested) {
+        setState("loading");
+        setStatus("Loading film…");
+      }
+    });
+    player.addEventListener("loadedmetadata", () => {
+      if (retryTime !== null) {
+        if (retryTime > 0) {
+          try { player.currentTime = Math.min(retryTime, Number.isFinite(player.duration) ? player.duration : retryTime); } catch {}
+        }
+        retryTime = null;
+      }
     });
     player.addEventListener("play", () => {
       enableControls();
-      film.classList.add("is-playing");
+      failed = false;
+      requested = true;
     });
-    player.addEventListener("pause", () => film.classList.remove("is-playing"));
-    player.addEventListener("ended", () => film.classList.remove("is-playing"));
+    player.addEventListener("playing", () => {
+      failed = false;
+      film.classList.add("is-playing");
+      setState("playing");
+      setStatus("");
+    });
+    player.addEventListener("waiting", () => {
+      if (failed || player.paused) return;
+      setState("loading");
+      setStatus("Buffering film…");
+    });
+    player.addEventListener("stalled", () => {
+      if (failed || (!requested && player.paused) || player.readyState >= 3) return;
+      setState("loading");
+      setStatus("Loading is taking longer. You can also open the video directly.");
+    });
+    player.addEventListener("canplay", () => {
+      if (!failed && !player.paused) {
+        setState("playing");
+        setStatus("");
+      }
+    });
+    player.addEventListener("pause", () => {
+      film.classList.remove("is-playing");
+      requested = false;
+      if (!failed) {
+        setState(player.ended ? "ended" : "paused");
+        setStatus("");
+      }
+    });
+    player.addEventListener("ended", () => {
+      film.classList.remove("is-playing");
+      requested = false;
+      setState("ended");
+      setStatus("");
+    });
+    player.addEventListener("error", showError);
+    source?.addEventListener("error", showError);
   }
 }
 
