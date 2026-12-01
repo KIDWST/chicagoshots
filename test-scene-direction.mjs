@@ -24,7 +24,7 @@ class Element {
     }
   }
 }
-function fixture({ reduced = false, initialized = true } = {}) {
+function fixture({ reduced = false, initialized = true, cachedFailed = [] } = {}) {
   const stage = new Element(); if (initialized) stage.dataset.currentProject = 'wedding';
   const line1 = new Element(), line2 = new Element(), kicker = new Element(), summary = new Element(), detail = new Element(), inquiry = new Element(), loading = new Element();
   const description = new Element(); summary.parentElement = description;
@@ -35,6 +35,7 @@ function fixture({ reduced = false, initialized = true } = {}) {
   };
   const images = Object.fromEntries(['wedding', 'training', 'podcast', 'sports', 'flag', 'ultimate'].map(project => {
     const image = new Element(); image.dataset.stageImage = project; image.complete = project === 'wedding'; image.naturalWidth = image.complete ? 1920 : 0;
+    if (cachedFailed.includes(project)) { image.complete = true; image.naturalWidth = 0; }
     image.src = 'assets/existing-' + project + '.webp'; if (project === 'wedding') image.classList.add('is-current');
     return [project, image];
   }));
@@ -100,6 +101,32 @@ const identities = {
   f.images.training.emit('error'); check(f.images.podcast.classList.contains('is-lingering'));
   f.loaded('ultimate'); equal(f.loading.hidden, true);
   equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources());
+}
+{
+  const f = fixture(); f.select('training'); f.images.training.emit('error');
+  check(f.images.wedding.classList.contains('is-lingering'), 'A failed selected poster keeps the last complete photograph visible');
+  equal(f.loading.hidden, false); equal(f.loading.textContent, 'Preview unavailable. Explore the project below.');
+  f.select('podcast');
+  check(f.images.wedding.classList.contains('is-lingering'), 'A failed poster never becomes the next transition fallback');
+  equal(f.loading.textContent, 'Loading scene…');
+  f.loaded('podcast'); equal(f.loading.hidden, true);
+  equal(Object.values(f.images).some(image => image.classList.contains('is-lingering')), false, 'A successful replacement removes the old fallback');
+  f.select('ultimate'); check(f.images.podcast.classList.contains('is-lingering'));
+  f.images.training.emit('error'); equal(f.loading.textContent, 'Loading scene…', 'A stale failed selection cannot overwrite the new loading state');
+  f.select('wedding'); equal(f.loading.hidden, true); equal(f.loading.textContent, '', 'Returning to a complete poster clears the failure message');
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources());
+}
+{
+  const f = fixture({ cachedFailed: ['training'] }); f.select('training');
+  check(f.images.wedding.classList.contains('is-lingering'), 'A cached error retains the last complete poster without another image event');
+  equal(f.loading.hidden, false); equal(f.loading.textContent, 'Preview unavailable. Explore the project below.', 'A cached error does not leave an endless loader');
+  f.select('podcast'); equal(f.loading.textContent, 'Loading scene…'); f.loaded('podcast');
+  f.select('training'); check(f.images.podcast.classList.contains('is-lingering'), 'Revisiting a cached failure uses the latest successful poster');
+  equal(f.loading.textContent, 'Preview unavailable. Explore the project below.');
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources());
+  const firstFailed = fixture({ cachedFailed: ['wedding'] });
+  equal(firstFailed.loading.hidden, false); equal(firstFailed.loading.textContent, 'Preview unavailable. Explore the project below.', 'An initially failed poster is reported immediately');
+  firstFailed.select('training'); firstFailed.loaded('training'); equal(firstFailed.loading.hidden, true, 'A later valid selection recovers from an initially failed poster');
 }
 {
   const f = fixture(); f.select('training'); const first = [...f.animations];

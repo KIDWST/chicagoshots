@@ -1,3 +1,4 @@
+const openPhotoViewers = new Set();
 for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   const track = gallery.querySelector("[data-photo-track]");
   const slides = [...track.querySelectorAll("[data-photo-slide]")];
@@ -19,12 +20,27 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   sheet.className = "photo-contact-strip";
   sheet.setAttribute("role", "group");
   sheet.setAttribute("aria-label", "Jump to a photo");
+  const viewSwitch = document.createElement("div");
+  viewSwitch.className = "photo-view-switch";
+  viewSwitch.setAttribute("role", "group");
+  viewSwitch.setAttribute("aria-label", "Photo layout");
+  const viewButtons = ["filmstrip", "grid"].map((layout) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = layout === "grid" ? "Grid" : "Filmstrip";
+    button.setAttribute("aria-controls", track.id);
+    button.addEventListener("click", () => changeView(layout, button));
+    viewSwitch.append(button);
+    return button;
+  });
+  navigation.prepend(viewSwitch);
 
   let active = -1;
+  let view = "filmstrip";
   let showOriginal = false;
   let comparing = false;
   let reveal = 50;
-  let originalUnavailable = false;
+  let comparisonUnavailable = false;
   let pending = null;
   let viewer;
 
@@ -48,6 +64,27 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     return Math.min(slides[index].offsetLeft, track.scrollWidth - track.clientWidth);
   }
 
+  function applyView() {
+    const grid = view === "grid";
+    gallery.dataset.photoView = view;
+    previous.hidden = next.hidden = counter.hidden = sheet.hidden = grid;
+    if (grid) gallery.removeAttribute("aria-roledescription");
+    else gallery.setAttribute("aria-roledescription", "carousel");
+    gallery.setAttribute("aria-label", grid ? "ChicagoShots photo grid" : "ChicagoShots photos");
+    photos.forEach(({ link }, index) => { link.tabIndex = grid || index === active ? 0 : -1; });
+    viewButtons.forEach((button, index) => button.setAttribute("aria-pressed", String((index === 1) === grid)));
+  }
+
+  function changeView(layout, button) {
+    if (layout === view) return;
+    view = layout;
+    pending = null;
+    applyView();
+    if (view === "filmstrip") track.scrollTo({ left: position(active), behavior: "instant" });
+    button.focus({ preventScroll: true });
+    announcement.textContent = view === "grid" ? `${photos.length} photographs shown. Open any photograph full size.` : `Filmstrip. Photo ${active + 1} of ${photos.length}. ${photos[active].title}`;
+  }
+
   function setBoundaries(back, forward) {
     back.setAttribute("aria-disabled", String(active === 0));
     forward.setAttribute("aria-disabled", String(active === slides.length - 1));
@@ -59,12 +96,12 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     showOriginal = false;
     comparing = false;
     reveal = 50;
-    originalUnavailable = false;
+    comparisonUnavailable = false;
     if (viewer) viewer.status.textContent = "";
     photos.forEach(({ link, slide }, i) => {
       const selected = i === active;
       slide.toggleAttribute("data-photo-active", selected);
-      link.tabIndex = selected ? 0 : -1;
+      link.tabIndex = view === "grid" || selected ? 0 : -1;
       if (selected) contactButtons[i].setAttribute("aria-current", "true");
       else contactButtons[i].removeAttribute("aria-current");
     });
@@ -76,14 +113,15 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
 
   function go(index, focusPhoto = false) {
     if (index < 0 || index >= slides.length) return;
-    const left = position(index);
-    pending = Math.abs(left - track.scrollLeft) > 2 ? index : null;
+    const left = view === "filmstrip" ? position(index) : 0;
+    pending = view === "filmstrip" && Math.abs(left - track.scrollLeft) > 2 ? index : null;
     select(index);
-    track.scrollTo({ left, behavior: reducedMotion.matches ? "instant" : "smooth" });
+    if (view === "filmstrip") track.scrollTo({ left, behavior: reducedMotion.matches ? "instant" : "smooth" });
     if (focusPhoto) photos[index].link.focus({ preventScroll: true });
   }
 
   function syncScroll() {
+    if (view === "grid") return;
     const left = track.scrollLeft;
     if (pending !== null) {
       if (Math.abs(position(pending) - left) > 2) return;
@@ -111,21 +149,21 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     viewer.stage.style.setProperty("--photo-reveal", reveal + "%");
     viewer.range.value = String(reveal);
     const amount = Math.round(reveal);
-    viewer.range.setAttribute("aria-valuetext", `${amount}% original, ${100 - amount}% edited photo`);
+    viewer.range.setAttribute("aria-valuetext", `${amount}% before edit, ${100 - amount}% edited photo`);
     viewer.amount.textContent = amount + "%";
     viewer.labels.children[0].hidden = reveal === 0;
     viewer.labels.children[1].hidden = reveal === 100;
-    const whollyOriginal = showOriginal || (comparing && reveal === 100);
-    viewer.compare.setAttribute("aria-pressed", String(whollyOriginal));
-    viewer.compare.textContent = whollyOriginal ? "Show edited photo" : "Show original";
+    viewer.compare.setAttribute("aria-pressed", String(showOriginal));
+    viewer.compare.textContent = showOriginal ? "Show edited photo" : "Show original";
     viewer.editLabel.hidden = !photos[active].link.dataset.photoOriginal?.trim() || showOriginal || (comparing && reveal === 100);
   }
 
   function showPhoto() {
     const photo = photos[active];
     const original = photo.link.dataset.photoOriginal?.trim();
-    if (!original) showOriginal = comparing = false;
-    if (originalUnavailable) comparing = false;
+    const aligned = photo.link.dataset.photoComparison?.trim();
+    if (!original) showOriginal = false;
+    if (!aligned || comparisonUnavailable) comparing = false;
     const originalAlt = photo.link.dataset.photoOriginalAlt || "Original photograph: " + photo.title;
     const originalWidth = photo.link.dataset.photoOriginalWidth;
     const originalHeight = photo.link.dataset.photoOriginalHeight;
@@ -134,20 +172,21 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
       showOriginal ? originalAlt : photo.image.alt,
       showOriginal ? originalWidth : photo.image.getAttribute("width"),
       showOriginal ? originalHeight : photo.image.getAttribute("height"));
-    if (comparing) setImage(viewer.originalImage, original, originalAlt, originalWidth, originalHeight);
+    if (comparing) setImage(viewer.originalImage, aligned, photo.link.dataset.photoComparisonAlt || "Before editing: " + photo.title,
+      photo.image.getAttribute("width"), photo.image.getAttribute("height"));
     viewer.originalImage.hidden = viewer.labels.hidden = viewer.divider.hidden = !comparing;
     viewer.stage.classList.toggle("is-comparing", comparing);
     viewer.viewLabel.hidden = comparing;
     viewer.viewLabel.textContent = original ? (showOriginal ? "Original" : "Edited photo") : "Photograph";
     viewer.compare.hidden = viewer.compare.disabled = !original;
-    viewer.compareMode.hidden = !original;
-    viewer.compareMode.disabled = !original || originalUnavailable;
+    viewer.compareMode.hidden = !aligned;
+    viewer.compareMode.disabled = !aligned || comparisonUnavailable;
     viewer.compareMode.setAttribute("aria-pressed", String(comparing));
-    viewer.compareMode.textContent = originalUnavailable ? "Comparison unavailable" : comparing ? "Close comparison" : "Compare";
+    viewer.compareMode.textContent = comparisonUnavailable ? "Comparison unavailable" : comparing ? "Close comparison" : "Compare";
     viewer.revealControls.hidden = viewer.range.disabled = !comparing;
     setReveal(reveal);
     if ((!original && document.activeElement === viewer.compare)
-      || ((!original || originalUnavailable) && document.activeElement === viewer.compareMode)
+      || ((!aligned || comparisonUnavailable) && document.activeElement === viewer.compareMode)
       || (!comparing && document.activeElement === viewer.range)) viewer.title.focus({ preventScroll: true });
     viewer.count.textContent = (active + 1) + " of " + slides.length;
     setBoundaries(viewer.back, viewer.forward);
@@ -167,13 +206,13 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         <img class="photo-lightbox-image" alt="" draggable="false">
         <img class="photo-lightbox-original" alt="" draggable="false" hidden>
         <span class="photo-view-label" aria-hidden="true"></span>
-        <div class="photo-reveal-labels" aria-hidden="true" hidden><span>Original</span><span>Edited photo</span></div>
+        <div class="photo-reveal-labels" aria-hidden="true" hidden><span>Before edit</span><span>Edited photo</span></div>
         <div class="photo-reveal-divider" aria-hidden="true" hidden><span></span></div>
       </div>
       <div class="photo-reveal-controls" hidden>
-        <label class="photo-reveal-label">Original reveal <output class="photo-reveal-amount">50%</output></label>
-        <input class="photo-reveal-range" type="range" min="0" max="100" step="1" value="50" aria-label="Original reveal amount">
-        <p>Drag across the photograph or use the slider. Each version fits the viewer; original and edited framing may differ.</p>
+        <label class="photo-reveal-label">Before edit <output class="photo-reveal-amount">50%</output></label>
+        <input class="photo-reveal-range" type="range" min="0" max="100" step="1" value="50" aria-label="Before edit reveal amount">
+        <p>Drag to compare the same framing before and after editing. Show original opens the full photograph.</p>
       </div>
       <div class="photo-lightbox-comparison">
         <p class="photo-lightbox-edit-label" hidden>Edited photo</p>
@@ -220,13 +259,12 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     forward.addEventListener("click", () => go(active + 1));
     compare.addEventListener("click", () => {
       if (!photos[active].link.dataset.photoOriginal?.trim()) return;
-      const whollyOriginal = showOriginal || (comparing && reveal === 100);
       comparing = false;
-      showOriginal = !whollyOriginal;
+      showOriginal = !showOriginal;
       showPhoto();
     });
     compareMode.addEventListener("click", () => {
-      if (!photos[active].link.dataset.photoOriginal?.trim() || originalUnavailable) return;
+      if (!photos[active].link.dataset.photoComparison?.trim() || comparisonUnavailable) return;
       comparing = !comparing;
       showOriginal = false;
       showPhoto();
@@ -270,23 +308,26 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     }
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(event, endDrag);
     stage.addEventListener("dragstart", (event) => { if (comparing) event.preventDefault(); });
-    function originalFailed(failedImage) {
-      const original = photos[active].link.dataset.photoOriginal?.trim();
-      if (!original || failedImage.getAttribute("src") !== original) return;
-      originalUnavailable = true;
-      comparing = showOriginal = false;
+    function comparisonFailed(failedImage) {
+      const aligned = photos[active].link.dataset.photoComparison?.trim();
+      if (!aligned || failedImage.getAttribute("src") !== aligned) return;
+      comparisonUnavailable = true;
+      comparing = false;
       showPhoto();
-      status.textContent = "The original couldn’t load. The edited photo is still available; use Show original to try again.";
+      status.textContent = "The comparison couldn’t load. You can still view the edited photo and the full original.";
     }
-    originalImage.addEventListener("error", () => originalFailed(originalImage));
+    originalImage.addEventListener("error", () => comparisonFailed(originalImage));
     image.addEventListener("error", () => {
-      if (showOriginal) originalFailed(image);
-      else status.textContent = "This image couldn’t load. Close it and open the photograph again to retry.";
+      if (showOriginal) {
+        showOriginal = false;
+        showPhoto();
+        status.textContent = "The original couldn’t load. The edited photo is still available; use Show original to try again.";
+      } else status.textContent = "This image couldn’t load. Close it and open the photograph again to retry.";
     });
     for (const candidate of [image, originalImage]) candidate.addEventListener("load", () => {
-      const original = photos[active].link.dataset.photoOriginal?.trim();
-      if (originalUnavailable && original && candidate.getAttribute("src") === original) {
-        originalUnavailable = false;
+      const aligned = photos[active].link.dataset.photoComparison?.trim();
+      if (comparisonUnavailable && aligned && candidate.getAttribute("src") === aligned) {
+        comparisonUnavailable = false;
         status.textContent = "";
         showPhoto();
       }
@@ -298,12 +339,15 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
     });
     dialog.addEventListener("close", () => {
+      openPhotoViewers.delete(dialog);
+      if (!openPhotoViewers.size) document.body.classList.remove("photo-viewer-open");
       image.removeAttribute("src");
       originalImage.removeAttribute("src");
       drag = null;
       stage.classList.remove("is-revealing");
       status.textContent = "";
       photos[active].link.focus({ preventScroll: true });
+      if (view === "grid") photos[active].link.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
     });
     gallery.append(dialog);
     return { dialog, title, image, originalImage, stage, viewLabel, labels, divider, range, revealControls,
@@ -320,6 +364,8 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         go(index);
         showPhoto();
         viewer.dialog.showModal();
+        openPhotoViewers.add(viewer.dialog);
+        document.body.classList.add("photo-viewer-open");
       });
     });
   }
@@ -329,6 +375,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
 
   gallery.addEventListener("keydown", (event) => {
     if (event.target === viewer?.range) return;
+    if (view === "grid" && !viewer?.dialog.open) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const destinations = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: slides.length - 1 };
     if (!Object.hasOwn(destinations, event.key)) return;
@@ -351,8 +398,10 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   gallery.setAttribute("aria-label", "ChicagoShots photos");
   track.after(sheet);
   select(0);
+  applyView();
   navigation.hidden = false;
   new ResizeObserver(() => {
+    if (view === "grid") return;
     pending = null;
     track.scrollTo({ left: position(active), behavior: "instant" });
   }).observe(track);

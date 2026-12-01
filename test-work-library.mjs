@@ -5,10 +5,14 @@ import vm from 'node:vm';
 // Isolated event fixtures only. There is no browser, network or media download.
 const code = fs.readFileSync(new URL('./work-library.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+const sportsHtml = fs.readFileSync(new URL('./sports/index.html', import.meta.url), 'utf8');
 const markup = html.match(/<section class="work-library"[\s\S]*?<\/section>/)?.[0];
 assert.ok(markup, 'The work library must be present in the page');
 const cardMarkup = [...markup.matchAll(/<article\b[^>]*data-work-card[^>]*>[\s\S]*?<\/article>/g)].map(match => match[0]);
 const filterNames = [...markup.matchAll(/data-work-filter="([^"]+)"/g)].map(match => match[1]);
+const scopeNames = [...markup.matchAll(/data-work-scope="([^"]+)"/g)].map(match => match[1]);
+const decode = value => String(value).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const attribute = (markup, name) => decode(markup.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"'))?.[1] || '');
 let checks = 0;
 function equal(actual, expected, message) { assert.equal(actual, expected, message); checks++; }
 function check(value, message) { assert.ok(value, message); checks++; }
@@ -16,7 +20,7 @@ function check(value, message) { assert.ok(value, message); checks++; }
 class Element {
   constructor() {
     this.handlers = new Map(); this.attributes = new Map(); this.dataset = {}; this.hidden = false;
-    this.textContent = ''; this.classes = new Set();
+    this.textContent = ''; this.value = ''; this.focuses = 0; this.classes = new Set();
     this.classList = { add: name => this.classes.add(name), remove: name => this.classes.delete(name), contains: name => this.classes.has(name) };
   }
   addEventListener(name, handler) { if (!this.handlers.has(name)) this.handlers.set(name, []); this.handlers.get(name).push(handler); }
@@ -24,17 +28,26 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   hasAttribute(name) { return this.attributes.has(name); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
+  focus() { this.focuses++; }
 }
 
-function fixture({ reduced = false, saveData = false, effectiveType = '4g', hover = true } = {}) {
+function fixture({ reduced = false, saveData = false, effectiveType = '4g', hover = true, hash = '' } = {}) {
   const filters = new Element(); filters.hidden = true;
   const wall = new Element(), result = new Element(), viewer = new Element(); viewer.hidden = true;
-  result.textContent = '8 projects';
+  const browser = new Element(), search = new Element(), empty = new Element(), reset = new Element(); browser.hidden = empty.hidden = true;
+  result.textContent = '18 projects · 17 films';
   const buttons = Object.fromEntries(filterNames.map(name => { const button = new Element(); button.dataset.workFilter = name; button.setAttribute('aria-pressed', String(name === 'all')); return [name, button]; }));
+  const scopes = Object.fromEntries(scopeNames.map(name => { const button = new Element(); button.dataset.workScope = name; button.setAttribute('aria-pressed', String(name === 'featured')); return [name, button]; }));
   filters.querySelectorAll = () => Object.values(buttons);
   const cards = cardMarkup.map((markup, index) => {
-    const card = new Element(); card.dataset.category = markup.match(/data-category="([^"]+)"/)[1];
-    const link = new Element();
+    const opening = markup.match(/<article\b[^>]*>/)[0];
+    const card = new Element(); card.dataset.category = attribute(opening, 'data-category');
+    card.dataset.workKind = attribute(opening, 'data-work-kind'); card.dataset.searchText = attribute(opening, 'data-search-text');
+    if (/\sdata-featured(?:\s|>)/.test(opening)) card.setAttribute('data-featured', '');
+    const linkMarkup = markup.match(/<a\b[^>]*class="project-link"[^>]*>/)[0];
+    const link = new Element(); link.id = attribute(linkMarkup, 'id'); link.href = attribute(linkMarkup, 'href');
+    card.title = decode(markup.match(/<h3>([\s\S]*?)<\/h3>/)[1]);
+    card.textContent = decode(markup.replace(/<[^>]*>/g, ' '));
     let preview = null;
     if (markup.includes('data-card-preview')) {
       preview = new Element(); preview.dataset.src = markup.match(/data-src="([^"]+)"/)[1];
@@ -44,12 +57,12 @@ function fixture({ reduced = false, saveData = false, effectiveType = '4g', hove
       preview.pause = () => { preview.pauses++; preview.paused = true; };
       preview.load = () => { preview.loads++; };
     }
-    card.querySelector = () => preview;
+    card.querySelector = selector => selector === '.project-link' ? link : selector === '[data-card-preview]' ? preview : null;
     card.contains = element => element === card || element === link || element === preview;
     card.link = link; card.preview = preview; card.index = index;
     return card;
   });
-  const library = { querySelectorAll: () => cards, querySelector: selector => ({ '[data-work-filters]': filters, '[data-project-wall]': wall, '[data-work-result]': result })[selector] };
+  const library = { querySelectorAll: selector => selector === '[data-work-card]' ? cards : Object.values(scopes), querySelector: selector => ({ '[data-work-filters]': filters, '[data-project-wall]': wall, '[data-work-result]': result, '[data-work-browser]': browser, '[data-work-search]': search, '[data-work-empty]': empty, '[data-work-reset]': reset })[selector] };
   const motion = new Element(); motion.matches = reduced;
   const pointer = new Element(); pointer.matches = hover;
   const connection = new Element(); connection.saveData = saveData; connection.effectiveType = effectiveType;
@@ -57,16 +70,40 @@ function fixture({ reduced = false, saveData = false, effectiveType = '4g', hove
   const observers = [], mutations = [];
   class IntersectionObserver { constructor(callback) { observers.push(callback); } observe() {} }
   class MutationObserver { constructor(callback) { mutations.push(callback); } observe() {} }
-  vm.runInNewContext(code, { document, navigator: { connection }, window: { IntersectionObserver }, IntersectionObserver, MutationObserver, matchMedia: query => query.includes('reduced-motion') ? motion : pointer });
-  return { cards, buttons, filters, wall, result, viewer, document, motion, connection,
+  const window = new Element(); window.IntersectionObserver = IntersectionObserver;
+  const location = { hash };
+  vm.runInNewContext(code, { document, navigator: { connection }, window, location, IntersectionObserver, MutationObserver, matchMedia: query => query.includes('reduced-motion') ? motion : pointer });
+  return { cards, buttons, scopes, filters, wall, result, viewer, document, motion, connection, browser, search, empty,
     filter: name => buttons[name].emit('click'),
+    scope: name => scopes[name].emit('click'),
+    find: query => { search.value = query; search.emit('input'); },
+    reset: () => reset.emit('click'),
+    hash: value => { location.hash = value; window.emit('hashchange'); },
     intersection: (card, isIntersecting) => observers[0]([{ target: card, isIntersecting }]),
     modal: open => { viewer.hidden = !open; mutations.forEach(callback => callback()); },
   };
 }
 
-equal(cardMarkup.length, 8, 'The library retains all eight project choices');
+equal(cardMarkup.length, 18, 'The library contains 17 unique films and one photography overview');
+equal(cardMarkup.filter(card => /\sdata-featured(?:\s|>)/.test(card)).length, 8, 'The eight curated projects remain featured');
+const filmCards = cardMarkup.filter(card => /data-work-kind="film"/.test(card));
+const filmSources = filmCards.map(card => attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src'));
+equal(filmSources.length, 17); equal(new Set(filmSources).size, 17, 'A film cannot be counted twice under different project cards');
+const expectedFilms = new Set([
+  ...[...sportsHtml.matchAll(/<a\b[^>]*href="\.\.\/([^"]+)"[^>]*data-reel-id=/g)].map(match => match[1]),
+  ...[...sportsHtml.matchAll(/<source\b[^>]*src="\.\.\/([^"]+)"/g)].map(match => match[1]),
+  'assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4', 'assets/podcast-feature/strength-training.mp4',
+]);
+equal(expectedFilms.size, 17, 'Reference inventory is 12 reels, three complete sports films, wedding and podcast');
+check(filmSources.every(source => expectedFilms.has(source)) && [...expectedFilms].every(source => filmSources.includes(source)), 'The main collection exposes every existing film without replacing its source');
+for (const source of filmSources) check(fs.existsSync(new URL(source, import.meta.url)), 'Film link exists: ' + source);
+for (const [, poster] of markup.matchAll(/data-film-poster="([^"]+)"/g)) check(fs.existsSync(new URL(poster, import.meta.url)), 'Cinema poster exists: ' + poster);
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+equal(new Set(ids).size, ids.length, 'Project additions do not introduce duplicate document IDs');
+for (const id of ['project-ultimate-fourth-of-july', 'project-ultimate-twenty-and-under']) check(ids.includes(id), 'Legacy campaign deep link remains present: ' + id);
 check(/data-work-filters\s+hidden/.test(markup), 'Filters are hidden until their behavior is initialized');
+check(/data-work-browser\s+hidden/.test(markup), 'Search and scopes are hidden until their behavior is initialized');
+check(/<label\b[^>]*>[\s\S]*?<span>Find a film<\/span>[\s\S]*?<input\b[^>]*type="search"[^>]*data-work-search/.test(markup), 'The film search has a visible label');
 check(/data-work-result[^>]*aria-live="polite"[^>]*aria-atomic="true"|aria-live="polite"[^>]*aria-atomic="true"[^>]*data-work-result/.test(markup), 'Result changes are announced as a complete phrase');
 for (const card of cardMarkup) {
   check(!/<article\b[^>]*\bhidden\b/.test(card), 'Without JavaScript every project remains discoverable');
@@ -82,13 +119,22 @@ for (const card of cardMarkup) {
 {
   const f = fixture();
   equal(f.filters.hidden, false, 'Filters become available after initialization');
+  equal(f.browser.hidden, false, 'Search and scopes become available after initialization');
+  equal(f.cards.filter(card => !card.hidden).length, 8); equal(f.result.textContent, '8 selected projects');
+  equal(f.cards.filter(card => !card.hidden && card.dataset.workKind === 'film').length, 7);
+  equal(f.cards.filter(card => !card.hidden && card.dataset.workKind === 'photography').length, 1);
+  equal(f.scopes.featured.getAttribute('aria-pressed'), 'true'); equal(f.empty.hidden, true);
   for (const { preview } of f.cards) if (preview) { equal(preview.hasAttribute('src'), false); equal(preview.plays, 0); equal(preview.loads, 0); }
-  for (const [name, expected] of [['sports', 5], ['weddings', 1], ['brands', 1], ['podcasts', 1], ['photography', 1], ['all', 8]]) {
+  for (const [name, expected] of [['sports', 11], ['weddings', 1], ['brands', 4], ['podcasts', 1], ['all', 17]]) {
+    f.scope('featured');
     f.filter(name);
     equal(f.cards.filter(card => !card.hidden).length, expected, `${name} shows the correct project set`);
-    equal(f.result.textContent, `${expected} ${expected === 1 ? 'project' : 'projects'}`);
+    equal(f.result.textContent, `${expected} ${expected === 1 ? 'film' : 'films'}`);
     equal(f.wall.dataset.count, String(expected));
     equal(f.wall.dataset.filtered, String(name !== 'all'));
+    equal(f.wall.dataset.scope, 'films', 'Genre selection always searches the full film collection');
+    equal(f.scopes.films.getAttribute('aria-pressed'), 'true');
+    check(f.cards.filter(card => !card.hidden).every(card => card.dataset.workKind === 'film'), 'Genre filters do not count the photo overview as a film');
     equal(Object.values(f.buttons).filter(button => button.getAttribute('aria-pressed') === 'true').length, 1);
     equal(f.buttons[name].getAttribute('aria-pressed'), 'true');
   }
@@ -96,6 +142,41 @@ for (const card of cardMarkup) {
   // from rendering, sequential keyboard focus and the accessibility tree.
   f.filter('weddings'); check(f.cards.every(card => card.hidden === !card.dataset.category.split(' ').includes('weddings')));
   f.cards[0].emit('focusin'); equal(f.cards[0].preview.plays, 0, 'Hidden cards cannot begin a preview');
+}
+
+{
+  const f = fixture(); f.scope('films');
+  equal(f.cards.filter(card => !card.hidden).length, 17, 'All films exposes every existing MP4');
+  check(f.cards.find(card => card.dataset.workKind === 'photography').hidden, 'The photo overview has its own entry point outside All films');
+  for (const card of f.cards.filter(card => card.dataset.workKind === 'film')) {
+    f.scope('featured'); f.find(card.title);
+    equal(card.hidden, false, 'A title search reaches the film from the featured default: ' + card.title);
+    equal(f.wall.dataset.scope, 'films');
+    check(f.cards.filter(candidate => !candidate.hidden).every(candidate => candidate.dataset.workKind === 'film'));
+  }
+  f.scope('featured'); f.find('  ULTIMATE   fourth JULY  ');
+  equal(f.cards.filter(card => !card.hidden).length, 1); equal(f.cards.find(card => !card.hidden).link.id, 'project-fourth-of-july', 'Search uses all normalized terms independent of order and whitespace');
+  f.find('BóLÍNGBRÓÓK'); equal(f.cards.filter(card => !card.hidden).length, 1); equal(f.cards.find(card => !card.hidden).link.id, 'project-bolingbrook', 'Search is case and diacritic insensitive');
+  f.find('Jamiere Moore'); equal(f.cards.find(card => card.link.id === 'project-elgin-larkin').hidden, false, 'Athlete metadata is searchable');
+  f.find('Mount Carmel');
+  for (const id of ['project-training', 'project-leroy-prothro']) equal(f.cards.find(card => card.link.id === id).hidden, false, 'Team search reaches its existing athlete films: ' + id);
+  f.find('ultimate'); f.filter('sports'); equal(f.cards.filter(card => !card.hidden).length, 0); equal(f.empty.hidden, false); equal(f.result.textContent, '0 films', 'Search and genre combine instead of showing unrelated results');
+  equal(f.search.value, 'ultimate', 'Genre selection preserves the typed search');
+  f.reset(); equal(f.search.value, ''); equal(f.search.focuses, 1); equal(f.cards.filter(card => !card.hidden).length, 17); equal(f.empty.hidden, true); equal(f.wall.dataset.filtered, 'false'); equal(f.buttons.all.getAttribute('aria-pressed'), 'true');
+  f.find('This title does not exist'); equal(f.empty.hidden, false);
+  f.scope('featured'); equal(f.search.value, ''); equal(f.cards.filter(card => !card.hidden).length, 8); equal(f.empty.hidden, true); equal(f.buttons.all.getAttribute('aria-pressed'), 'true', 'Featured resets the previous category and query');
+  f.filter('brands'); f.find('Holiday'); f.scope('films'); equal(f.search.value, ''); equal(f.cards.filter(card => !card.hidden).length, 17); equal(f.buttons.all.getAttribute('aria-pressed'), 'true', 'All films resets the previous category and query');
+}
+
+{
+  const f = fixture({ hash: '#project-bolingbrook' });
+  equal(f.wall.dataset.scope, 'films'); equal(f.cards.find(card => card.link.id === 'project-bolingbrook').hidden, false, 'Initial deep links reveal a nonfeatured film');
+  f.filter('weddings'); f.find('does not exist'); f.hash('#project-fourth-of-july');
+  equal(f.cards.find(card => card.link.id === 'project-fourth-of-july').hidden, false); equal(f.search.value, ''); equal(f.buttons.all.getAttribute('aria-pressed'), 'true'); equal(f.cards.filter(card => !card.hidden).length, 17, 'A project deep link clears any incompatible filter and search');
+  const photo = f.cards.find(card => card.dataset.workKind === 'photography'); f.hash('#' + photo.link.id);
+  equal(f.wall.dataset.scope, 'featured'); equal(photo.hidden, false); equal(f.cards.filter(card => !card.hidden).length, 8, 'The photography overview deep link returns to the curated collection');
+  f.hash('#%E0%A4%A'); equal(f.cards.filter(card => !card.hidden).length, 8, 'A malformed hash is ignored without breaking discovery');
+  f.hash('#contact'); equal(f.wall.dataset.scope, 'featured', 'Unrelated page anchors leave collection state intact');
 }
 
 {

@@ -38,6 +38,9 @@ menu?.addEventListener("click", () => {
 });
 
 nav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+header?.addEventListener("focusout", (event) => {
+  if (menu?.getAttribute("aria-expanded") === "true" && (!event.relatedTarget || !header.contains(event.relatedTarget))) closeMenu();
+});
 window.addEventListener("scroll", syncHeader, { passive: true });
 window.matchMedia?.("(min-width: 681px)").addEventListener("change", (event) => {
   if (event.matches) closeMenu();

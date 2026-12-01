@@ -46,13 +46,15 @@
     if (!url) return null;
     let film = filmByUrl.get(url);
     if (!film) {
-      film = { url, title: link.dataset.filmTitle || link.dataset.stagePlay || 'ChicagoShots film', poster: link.dataset.filmPoster || '', contextId: link.dataset.filmId || metadata.project || '', ...metadata };
+      film = { url, title: link.dataset.filmTitle || link.dataset.stagePlay || 'ChicagoShots film', poster: link.dataset.filmPoster || '', contextId: link.dataset.filmId || metadata.project || '', service: link.dataset.filmService?.trim() || '', note: link.dataset.filmNote?.trim() || '', ...metadata };
       films.push(film);
       filmByUrl.set(url, film);
     } else {
       if (!film.poster && link.dataset.filmPoster) film.poster = link.dataset.filmPoster;
       if (!film.anchorId && link.id) film.anchorId = link.id;
       if (!film.contextId && link.dataset.filmId) film.contextId = link.dataset.filmId;
+      if (!film.service && link.dataset.filmService) film.service = link.dataset.filmService.trim();
+      if (!film.note && link.dataset.filmNote) film.note = link.dataset.filmNote.trim();
     }
     return film;
   }
@@ -101,7 +103,9 @@
   function contextFor(film) {
     const basename = new URL(film.url).pathname.split('/').pop().replace(/\.[^.]+$/, '');
     const key = ['fourth-of-july', 'twenty-and-under'].includes(basename) ? basename : film.contextId || film.project;
-    const facts = projectFacts[key] || { service: 'other', color: '#b1ccff', note: '' };
+    const facts = Object.hasOwn(projectFacts, key) ? projectFacts[key] : {
+      service: Object.hasOwn(services, film.service) ? film.service : 'other', color: '#b1ccff', note: film.note || '',
+    };
     return { ...facts, ...services[facts.service] };
   }
   function nextFilm() {
@@ -386,7 +390,8 @@
     dialog.dataset.playback = 'closed';
     document.body.classList.remove('cinema-open');
     currentFilm = null;
-    const restore = opener;
+    const restore = [opener, featureOpen, buttons.find(button => button.getAttribute('aria-pressed') === 'true')].find(item =>
+      item && !item.disabled && !item.hidden && item.isConnected !== false && !item.closest('[hidden]') && !item.closest('[inert]'));
     opener = null;
     restore?.focus({ preventScroll: true });
     syncBackdrop();
@@ -494,9 +499,22 @@
       duration.hidden = false;
     }
   });
-  player.addEventListener('playing', () => { if (dialog.open) setStatus('', 'playing'); });
-  player.addEventListener('waiting', () => { if (dialog.open && player.hasAttribute('src')) setStatus('Buffering film…', 'buffering'); });
-  player.addEventListener('stalled', () => { if (dialog.open && player.hasAttribute('src')) setStatus('The film is buffering. Try again or open the video if it does not resume.', 'stalled'); });
+  function mayBuffer() {
+    return dialog.open && player.hasAttribute('src') && !player.paused && !player.ended && !player.error && dialog.dataset.playback !== 'error';
+  }
+  player.addEventListener('playing', () => { if (mayBuffer()) setStatus('', 'playing'); });
+  player.addEventListener('waiting', () => { if (mayBuffer()) setStatus('Buffering film…', 'buffering'); });
+  player.addEventListener('stalled', () => {
+    if (mayBuffer() && player.readyState < 3) setStatus('The film is buffering. Try again or open the video if it does not resume.', 'stalled');
+  });
+  player.addEventListener('pause', () => {
+    // Queued pauses from a previous load must not erase the next film's state.
+    if (!dialog.open || !player.hasAttribute('src') || !player.paused || player.ended || player.error || ['error', 'ended'].includes(dialog.dataset.playback)) return;
+    setStatus('', 'paused');
+  });
+  player.addEventListener('canplay', () => {
+    if (dialog.open && player.hasAttribute('src') && !player.error && ['buffering', 'stalled'].includes(dialog.dataset.playback)) setStatus('', player.paused ? 'paused' : 'ready');
+  });
   player.addEventListener('ended', () => {
     if (!dialog.open || !currentFilm) return;
     setStatus('Film complete. Replay it, choose the next film, or plan your own shoot.', 'ended');
@@ -550,7 +568,11 @@
   function readDeepLink() {
     const requested = new URLSearchParams(location.search).get('work');
     const hashFilm = films.find(film => '#' + film.anchorId === location.hash);
-    const key = panels.some(panel => panel.dataset.stagePanel === requested) ? requested : hashFilm?.project || 'wedding';
+    // A film may also have an older link inside a featured scene. Keep that
+    // alias working when its canonical playlist entry comes from the collection.
+    const stageLink = [...showcase.querySelectorAll('[data-stage-play]')].find(link => link.id && '#' + link.id === location.hash);
+    const hashProject = stageLink?.closest('[data-stage-panel]')?.dataset.stagePanel || hashFilm?.project;
+    const key = panels.some(panel => panel.dataset.stagePanel === requested) ? requested : hashProject || 'wedding';
     selectProject(key, { writeHistory: false, animate: false, source: 'deeplink' });
   }
   window.addEventListener('popstate', readDeepLink);

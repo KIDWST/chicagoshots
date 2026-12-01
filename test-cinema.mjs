@@ -45,6 +45,7 @@ class Node {
   set src(value) { this.setAttribute('src', value); } get src() { return this.getAttribute('src') || ''; }
   set href(value) { this.setAttribute('href', value); } get href() { return this.getAttribute('href') || ''; }
   matches(selector) {
+    if (selector === '[hidden]') return this.hidden;
     if (selector.startsWith('[')) return this.hasAttribute(selector.slice(1, -1));
     if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
     if (selector.startsWith('#')) return this.id === selector.slice(1);
@@ -73,7 +74,7 @@ class Node {
   animate() { this.animations = (this.animations || 0) + 1; }
 }
 
-function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false } = {}) {
+function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false } = {}) {
   const document = new Node('document'); document.document = document; document.body = new Node('body', {}, document); document.append(document.body);
   const add = (parent, tag, attrs) => { const node = new Node(tag, attrs, document); parent.append(node); return node; };
   document.createElement = tag => new Node(tag, {}, document);
@@ -109,6 +110,22 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   const score = add(document.body, 'audio', { 'data-site-score': '' });
   const library = {};
   for (const key of [...Object.keys(sources), 'hawks', 'soldier-field']) library[key] = add(document.body, 'a', { id: 'project-' + key, href: sources[key] || 'assets/' + key + '.mp4', 'data-film-src': sources[key] || 'assets/' + key + '.mp4', 'data-film-title': key + ' library film', 'data-film-id': key, 'data-film-poster': 'assets/' + key + '-poster.webp' });
+  if (catalogCampaigns) {
+    extra.setAttribute('id', 'project-ultimate-fourth-of-july');
+    extraUnder.setAttribute('id', 'project-ultimate-twenty-and-under');
+    for (const id of ['fourth-of-july', 'twenty-and-under']) library[id] = add(document.body, 'a', {
+      id: 'project-' + id, href: 'assets/' + id + '.mp4', 'data-film-src': 'assets/' + id + '.mp4',
+      'data-film-title': id + ' library film', 'data-film-id': id,
+    });
+  }
+  if (knownOverride) {
+    library[knownOverride.id].setAttribute('data-film-service', knownOverride.service);
+    library[knownOverride.id].setAttribute('data-film-note', knownOverride.note);
+  }
+  const custom = customFilm ? add(document.body, 'a', {
+    id: 'project-custom', href: 'assets/custom-reel.mp4', 'data-film-src': 'assets/custom-reel.mp4',
+    'data-film-id': customFilm.id, 'data-film-title': 'An additional reel', 'data-film-service': customFilm.service, 'data-film-note': customFilm.note,
+  }) : null;
   const podcastService = add(document.body, 'a', { href: sources.podcast, 'data-show-project': 'podcast' });
   const unknown = unknownFilm ? add(document.body, 'a', { href: 'assets/unknown.mp4', 'data-film-src': 'assets/unknown.mp4', 'data-film-id': 'unknown', 'data-film-title': 'An unclassified film' }) : null;
   const draft = { project_type: { value: 'Other production' }, name: { value: 'A draft client' }, email: { value: 'draft@example.com' }, message: { value: 'Please preserve my existing inquiry details.' } };
@@ -131,7 +148,7 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   window.IntersectionObserver = IntersectionObserver;
   const context = { document, window, navigator, location, history, URL, URLSearchParams, console, Map, CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } }, localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) }, IntersectionObserver };
   vm.runInNewContext(code, context);
-  return { document, showcase, picker, buttons, panels, links, images, extra, extraUnder, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
+  return { document, showcase, picker, buttons, panels, links, images, extra, extraUnder, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, custom, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
 }
 
 {
@@ -154,6 +171,23 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   equal(f.document.activeElement, f.buttons.ultimate, 'keyboard navigation moves focus to the selected thumbnail');
   const nativeSeek = await f.picker.fire('keydown', { target: f.player, key: 'ArrowRight' });
   check(!nativeSeek.defaultPrevented, 'native media seek keys remain untouched');
+}
+{
+  for (const id of ['fourth-of-july', 'twenty-and-under']) {
+    const f = fixture({ hash: '#project-ultimate-' + id, catalogCampaigns: true });
+    equal(f.showcase.dataset.currentProject, 'ultimate', 'The bare legacy campaign hash still reveals its stage after catalog deduplication: ' + id);
+    equal(f.panels.ultimate.hidden, false);
+    check(!f.dialog.open && !f.player.src && f.player.playCalls === 0, 'Legacy campaign links never autoplay a film');
+    equal(f.historyCalls.length, 0, 'Opening a legacy hash does not rewrite it');
+    await f.buttons.training.fire('click');
+    f.location.hash = '#project-ultimate-' + id;
+    f.location.search = '';
+    await f.window.fire('hashchange');
+    equal(f.panels.ultimate.hidden, false, 'Changing to a bare legacy hash also restores the campaign panel');
+    const requested = fixture({ search: '?work=podcast', hash: '#project-ultimate-' + id, catalogCampaigns: true });
+    equal(requested.showcase.dataset.currentProject, 'podcast', 'An explicit valid work query keeps priority over a legacy campaign hash');
+    equal(requested.panels.podcast.hidden, false);
+  }
 }
 {
   const f = fixture(); f.intersect(.9);
@@ -375,5 +409,77 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   equal(f.dialog.querySelector('.cinema-category').textContent, 'Film production', 'unclassified media uses a neutral category');
   check(f.dialog.querySelector('.cinema-project-note').hidden, 'unclassified media never receives invented project facts');
   equal(f.dialog.querySelector('[data-cinema-inquiry]').dataset.projectType, 'Other production', 'unclassified media uses an existing neutral inquiry option');
+}
+{
+  const f = fixture();
+  await f.links.wedding.fire('click');
+  await f.dialog.querySelector('[data-cinema-next]').fire('click');
+  check(f.panels.wedding.hidden, 'Playlist navigation can hide the original stage opener');
+  f.dialog.close();
+  equal(f.document.activeElement, f.feature, 'Closing a different film restores a visible main watch control instead of a hidden panel link');
+  check(!f.document.activeElement.closest('[hidden]'), 'Restored focus is outside hidden ancestors');
+}
+{
+  const f = fixture();
+  await f.links.wedding.fire('click');
+  await f.dialog.querySelector('[data-cinema-next]').fire('click');
+  f.feature.hidden = true;
+  f.dialog.close();
+  equal(f.document.activeElement, f.buttons.training, 'If the watch control is unavailable, the current visible project button receives focus');
+}
+{
+  const f = fixture();
+  await f.links.wedding.fire('click');
+  await f.player.fire('waiting');
+  equal(f.dialog.dataset.playback, 'buffering', 'A running film can enter buffering');
+  f.player.paused = true; await f.player.fire('pause');
+  equal(f.dialog.dataset.playback, 'paused', 'A native pause ends buffering presentation');
+  equal(f.status.textContent, '', 'Paused films do not keep a buffering warning');
+  await f.player.fire('waiting'); await f.player.fire('stalled');
+  equal(f.dialog.dataset.playback, 'paused', 'Paused media ignores late network-wait events');
+  f.player.paused = false; f.player.readyState = 4;
+  await f.player.fire('stalled');
+  equal(f.status.textContent, '', 'An already-buffered stream never claims to be stalled');
+  f.player.readyState = 2; await f.player.fire('stalled');
+  equal(f.dialog.dataset.playback, 'stalled', 'A real low-buffer stall still exposes recovery');
+  await f.player.fire('canplay');
+  equal(f.status.textContent, '', 'Buffer recovery clears the stall warning');
+  await f.player.fire('waiting');
+  await f.player.fire('pause');
+  equal(f.dialog.dataset.playback, 'buffering', 'A queued pause from a previous load cannot override an actively playing request');
+  f.player.error = { code: 2 }; await f.player.fire('error');
+  f.player.paused = true; await f.player.fire('pause');
+  await f.player.fire('waiting'); await f.player.fire('stalled'); await f.player.fire('canplay');
+  equal(f.dialog.dataset.playback, 'error', 'Pause and network events preserve real error recovery');
+  check(!f.dialog.querySelector('[data-cinema-retry]').hidden, 'A paused failed film retains its retry control');
+  f.player.error = null; f.player.ended = true; await f.player.fire('ended');
+  await f.player.fire('pause');
+  equal(f.dialog.dataset.playback, 'ended', 'The native final pause preserves the end-of-film presentation');
+}
+{
+  const note = '<img src=x onerror=alert(1)> Team promo';
+  const f = fixture({ customFilm: { id: 'new-team-reel', service: 'sports', note } });
+  await f.custom.fire('click');
+  equal(f.dialog.querySelector('.cinema-category').textContent, 'Sports & athletes', 'An explicitly classified additional reel receives its real service category');
+  equal(f.dialog.querySelector('[data-cinema-inquiry]').getAttribute('href'), '/?project=sports#contact', 'Additional sports reels hand off to a sports inquiry');
+  equal(f.dialog.querySelector('.cinema-project-note').textContent, note, 'Markup-like caption content is rendered as text');
+  equal(f.dialog.querySelector('.cinema-project-note').children.length, 0, 'Caption metadata cannot create HTML elements');
+}
+{
+  const f = fixture({ customFilm: { id: 'new-retail-reel', service: 'brand', note: 'Retail campaign' } });
+  await f.custom.fire('click');
+  equal(f.dialog.querySelector('[data-cinema-inquiry]').getAttribute('href'), '/?project=brand#contact', 'Explicit brand reels retain the brand inquiry path');
+}
+for (const service of ['constructor', '__proto__', 'unlisted-service']) {
+  const f = fixture({ customFilm: { id: '__proto__', service, note: 'A real source caption' } });
+  await f.custom.fire('click');
+  equal(f.dialog.querySelector('.cinema-category').textContent, 'Film production', 'Unknown and inherited service keys use a safe generic category');
+  equal(f.dialog.querySelector('[data-cinema-inquiry]').getAttribute('href'), '/?project=other#contact', 'An unknown service cannot select an unintended inquiry type');
+}
+{
+  const f = fixture({ knownOverride: { id: 'training', service: 'brand', note: 'Incorrect duplicate caption' } });
+  await f.library.training.fire('click');
+  equal(f.dialog.querySelector('.cinema-category').textContent, 'Sports & athletes', 'Verified project facts outrank explicit duplicate-card metadata');
+  check(f.dialog.querySelector('.cinema-project-note').textContent.includes('Mount Carmel'), 'Known project notes remain authoritative');
 }
 console.log(`PASS ${assertions} cinema checks: lazy selection, native modal lifecycle, real project context, deliberate replay/next film, draft-preserving inquiry handoff, media recovery, exact sharing, and motion/data preferences`);

@@ -487,6 +487,12 @@ if (reelPlayer) {
   }
 
   reel.addEventListener("error", showReelFailure);
+  reel.addEventListener("play", () => { if (!reelPlayer.hidden && !reelFailed) reelRequested = true; });
+  reel.addEventListener("pause", () => {
+    if (reelPlayer.hidden || !reel.paused) return;
+    reelRequested = false;
+    if (!reelFailed && !reel.error && !reel.ended) setReelState("paused");
+  });
   reel.addEventListener("playing", () => {
     if (reelPlayer.hidden || reel.paused) return;
     reelFailed = false;

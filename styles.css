@@ -40,7 +40,7 @@ p { max-width: 60ch; }
 }
 .skip-link {
   position: fixed;
-  z-index: 10;
+  z-index: 100;
   top: .75rem;
   left: .75rem;
   background: var(--paper);

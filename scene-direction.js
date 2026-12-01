@@ -27,25 +27,24 @@
   function showPoster(key, token) {
     const image = images.find(item => item.dataset.stageImage === key);
     if (!image) return;
-    for (const other of images) other.classList.remove('is-lingering');
-    const ready = image.complete && image.naturalWidth > 0;
-    if (ready) {
-      displayed = image;
-      if (loading) loading.hidden = true;
-      return;
-    }
-    // Keep the last complete photograph visible while the next poster downloads.
-    if (displayed && displayed !== image) displayed.classList.add('is-lingering');
-    if (loading) { loading.hidden = false; loading.textContent = 'Loading scene…'; }
     function finish(failed) {
       if (token !== generation) return;
       for (const other of images) other.classList.remove('is-lingering');
-      if (!failed) displayed = image;
+      if (failed) {
+        // A failed poster must not retire the last complete photograph.
+        if (displayed && displayed !== image) displayed.classList.add('is-lingering');
+      } else displayed = image;
       if (loading) {
         loading.hidden = !failed;
         loading.textContent = failed ? 'Preview unavailable. Explore the project below.' : '';
       }
     }
+    // Cached failures may already be complete before listeners can be attached.
+    if (image.complete) { finish(image.naturalWidth === 0); return; }
+    for (const other of images) other.classList.remove('is-lingering');
+    // Keep the last complete photograph visible while the next poster downloads.
+    if (displayed && displayed !== image) displayed.classList.add('is-lingering');
+    if (loading) { loading.hidden = false; loading.textContent = 'Loading scene…'; }
     image.addEventListener('load', () => finish(false), { once: true });
     image.addEventListener('error', () => finish(true), { once: true });
   }

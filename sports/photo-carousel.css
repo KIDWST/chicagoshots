@@ -160,6 +160,27 @@
 }
 
 .photo-carousel-navigation[hidden] { display: none; }
+.photo-carousel-navigation { flex-wrap: wrap; row-gap: .6rem; }
+.photo-view-switch { display: flex; gap: .2rem; margin-right: auto; padding: .2rem; border: 1px solid var(--photo-line); }
+.photo-carousel-navigation .photo-view-switch button { min-width: 4rem; padding: .45rem .7rem; border: 0; border-radius: 0; background: transparent; font-size: .875rem; font-weight: 700; }
+.photo-carousel-navigation .photo-view-switch button[aria-pressed="true"] { background: var(--photo-blue); color: var(--photo-ink); }
+.photo-carousel-navigation .photo-view-switch button:hover { transform: none; }
+.photo-carousel.is-enhanced[data-photo-view="grid"] .photo-carousel-track {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.5rem);
+  overflow: visible; scroll-snap-type: none; padding: 0; align-items: start;
+}
+.photo-carousel.is-enhanced[data-photo-view="grid"] .photo-carousel-track::after { display: none; }
+.photo-carousel.is-enhanced[data-photo-view="grid"] figure { opacity: 1; transform: none; }
+.photo-carousel.is-enhanced[data-photo-view="grid"] figure img { height: auto; max-height: none; aspect-ratio: auto; object-fit: contain; }
+.photo-carousel.is-enhanced[data-photo-view="grid"] figure a { scroll-margin-block: 6rem; }
+.photo-carousel.is-enhanced[data-photo-view="grid"] figcaption { font-size: .875rem; }
+@media (max-width: 800px) {
+  .photo-carousel.is-enhanced[data-photo-view="grid"] .photo-carousel-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .photo-view-switch { flex: 1 1 100%; margin-right: 0; }
+  .photo-carousel-navigation .photo-view-switch button { flex: 1; }
+}
 
 .photo-carousel-navigation span {
   min-width: 3.7rem;
@@ -240,6 +261,7 @@
   outline-offset: 2px;
 }
 
+body.photo-viewer-open { overflow: hidden; }
 .photo-lightbox {
   width: min(72rem, calc(100% - 2rem));
   max-width: none;
@@ -248,6 +270,7 @@
   margin: auto;
   padding: clamp(.58rem, 2vw, 1.25rem);
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid #a9c3ff80;
   background: #0b1423;
   color: #f2f5ff;
@@ -366,7 +389,7 @@
   }
 
   .photo-carousel .photo-carousel-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .photo-carousel figcaption { font-size: .78rem; }
+  .photo-carousel figcaption { font-size: .875rem; }
   .photo-contact-strip { grid-auto-columns: minmax(0, 1fr); }
   .photo-lightbox { width: calc(100% - 1.2rem); }
   .photo-lightbox-image { max-height: min(60svh, 32rem); }

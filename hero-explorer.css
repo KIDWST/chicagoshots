@@ -21,6 +21,9 @@
 .hero-chapter-progress i.is-complete { background: #b1ccff88; }
 .hero-chapter-progress i.is-current { background: #eaf3ff; box-shadow: 0 0 12px #b1ccff66; }
 .hero-scroll-track .stage-caption { padding-top: .15rem; }
+/* One playback action; retain the panel links as the no-script fallback. */
+[data-hero-explorer][data-current-project] .stage-panel > [data-stage-play] { display: none; }
+.hero-scroll-track .hero-watch[data-kind="photo"] .play-mark { display: none; }
 @media (max-width: 1000px) { .hero-scroll-track .hero-copy { max-width: 80%; } }
 @media (max-width: 680px) {
   .hero-scroll-track { --hero-top: 4.4rem; }
@@ -33,7 +36,7 @@
   .home .hero-scroll-track .hero-watch { background: #d1e1ff; color: #07090c; }
   .hero-scroll-track .hero-actions > .text-link:last-child { display: none; }
   .hero-scroll-track .stage-picker button { min-height: 3.8rem; flex-basis: 7rem; padding: .5rem .65rem; font-size: .8125rem; }
-  .hero-scroll-track .stage-panel { min-height: 5.2rem; gap: .45rem; }
+  .hero-scroll-track .stage-panel { min-height: 2.8rem; gap: .45rem; }
   .hero-scroll-track .stage-heading strong { font-size: 1.55rem; }
   .hero-scroll-track .stage-heading > span { font-size: .8125rem; }
   .hero-scroll-track .stage-dock { gap: .3rem; }
@@ -46,6 +49,15 @@
   [data-hero-scroll-hint] { display: none; }
   .hero-swipe-hint { display: inline; }
   .hero-explore-guide a { white-space: nowrap; }
+  /* The complete wedding frame occupies the top band; its copy sits below. */
+  .hero-scroll-track [data-current-project="wedding"] .hero-inner { padding-top: calc(56.25vw + 1rem); grid-template-rows: 1fr auto; }
+  .hero-scroll-track [data-current-project="wedding"] .hero-topline { display: none; }
+  .hero-scroll-track [data-current-project="wedding"] .hero-copy { margin-block: .8rem 1rem; }
+  .home .hero-scroll-track [data-current-project="wedding"] h1 { font-size: clamp(2rem,7.8vw,3rem); line-height: 1.1; }
+  .hero-scroll-track [data-current-project="wedding"] h1 :is(span,em) { display: inline; }
+  .hero-scroll-track [data-current-project="wedding"] [data-scene-summary],.hero-scroll-track [data-current-project="wedding"] .hero-description br { display: none; }
+  .hero-scroll-track [data-current-project="wedding"] .hero-description { min-height: 0; max-width: 32ch; margin-top: .75rem; font-size: 1rem; }
+  .hero-scroll-track .hero-actions .text-link,.home .hero-scroll-track .hero-watch,.hero-scroll-track .stage-picker button { font-size: .875rem; }
 }
 @media (max-height: 800px) and (min-width: 681px) {
   .hero-scroll-track .hero-inner { min-height: 34rem; height: max(34rem,calc(100svh - var(--hero-top))); grid-template-rows: 1fr auto; padding-block: .8rem; }
