@@ -17,6 +17,21 @@
   transform: scale(calc(1 + var(--scene-drift,0) * .022)) translate3d(0,calc(var(--scene-drift,0) * -5px),0);
   transition: opacity .65s,transform .3s linear;
 }
+/* Preserve the complete wedding frame instead of cropping it to the hero. */
+.hero-scroll-track .showcase-cover[data-stage-image="wedding"],
+.hero-scroll-track .showcase-preview[data-stage-project="wedding"] {
+  object-fit: contain;
+  object-position: 50% 0%;
+  transform: none;
+  transition: opacity .65s;
+}
+.project-link#project-wedding .project-art { aspect-ratio: 16 / 9; }
+.project-link#project-wedding .project-art > :is(img,.project-preview) {
+  object-fit: contain;
+  object-position: 50% 0%;
+  transform: none;
+}
+.service-card--wedding .service-still { object-position: 50% 0%; }
 .scene-loading { position: absolute; top: 1.2rem; right: 3rem; padding: .5rem .75rem; background: #070b13d9; border: 1px solid #d5e5ff55; color: #e7efff; font-size: .8125rem; pointer-events: none; }
 @media (max-width: 680px) {
   .home .hero-scroll-track [data-scene-line] { letter-spacing: -.075em; }
