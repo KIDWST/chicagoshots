@@ -71,11 +71,18 @@ class Node {
   focus() { this.document.activeElement = this; }
   scrollTo(options) { this.lastScroll = options; }
   scrollIntoView(options) { this.lastScrollIntoView = options; }
-  animate() { this.animations = (this.animations || 0) + 1; }
+  animate() {
+    this.animations = (this.animations || 0) + 1;
+    const animation = { cancelled: 0, cancel() { this.cancelled++; } };
+    (this.animationHandles ??= []).push(animation);
+    return animation;
+  }
 }
 
-function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false } = {}) {
+function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false, pageMotion } = {}) {
   const document = new Node('document'); document.document = document; document.body = new Node('body', {}, document); document.append(document.body);
+  document.documentElement = new Node('html', {}, document);
+  if (pageMotion !== undefined) document.documentElement.dataset.pageMotion = pageMotion;
   const add = (parent, tag, attrs) => { const node = new Node(tag, attrs, document); parent.append(node); return node; };
   document.createElement = tag => new Node(tag, {}, document);
   const showcase = add(document.body, 'section', { class: 'showcase' });
@@ -259,6 +266,51 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   f.document.hidden = false; await f.document.fire('visibilitychange');
   check(!f.preview.paused, 'visible tab resumes allowed backdrop playback');
   f.intersect(.1); check(f.preview.paused, 'offscreen backdrop pauses');
+}
+{
+  const f = fixture({ pageMotion: 'off' }); f.intersect(.9);
+  equal(f.preview.src, '', 'The persisted page-effects pause prevents initial backdrop loading');
+  equal(f.preview.playCalls, 0); equal(f.motion.hidden, true);
+  await f.buttons.training.fire('click'); equal(f.preview.src, '', 'Changing scenes cannot bypass the page-effects pause');
+  await f.feature.fire('click');
+  check(f.dialog.open && !f.player.paused && f.player.src.includes('training.mp4'), 'Visitors can deliberately play a real film while page effects are paused');
+  equal(f.media.animations || 0, 0); equal(f.dialog.querySelector('.cinema-context-copy').animations || 0, 0, 'Paused page effects suppress cinema entrances');
+  const pauses = f.player.pauseCalls, plays = f.player.playCalls;
+  f.document.documentElement.dataset.pageMotion = 'on';
+  await f.document.fire('chicagoshots:motion-change', { detail: { enabled: true } });
+  equal(f.preview.src, '', 'An open real film continues to suppress its decorative backdrop');
+  equal(f.player.pauseCalls, pauses); equal(f.player.playCalls, plays, 'The effects switch does not restart native playback');
+  f.dialog.close(); check(f.preview.src.includes('training-preview.mp4') && !f.preview.paused, 'Closing a film resumes an allowed backdrop');
+  f.preview.classList.add('is-ready');
+  f.document.documentElement.dataset.pageMotion = 'off';
+  await f.document.fire('chicagoshots:motion-change', { detail: { enabled: false } });
+  equal(f.preview.src, ''); check(f.preview.paused && !f.preview.classList.contains('is-ready'), 'Turning effects off releases the decorative video and its ready state');
+  equal(f.storage.has('chicagoshots-backdrop'), false, 'The page-effects switch does not overwrite the independent backdrop preference');
+  f.document.documentElement.dataset.pageMotion = 'on';
+  await f.document.fire('chicagoshots:motion-change', { detail: { enabled: true } });
+  check(!!f.preview.src && !f.preview.paused, 'Turning effects on restores allowed in-view motion');
+}
+{
+  const f = fixture({ pageMotion: 'on', storedPause: true }); f.intersect(.9);
+  for (const state of ['off', 'on']) {
+    f.document.documentElement.dataset.pageMotion = state;
+    await f.document.fire('chicagoshots:motion-change', { detail: { enabled: state === 'on' } });
+  }
+  equal(f.preview.src, '', 'Reenabling page effects preserves a separately paused backdrop');
+  equal(f.storage.get('chicagoshots-backdrop'), 'paused');
+  await f.motion.fire('click'); check(!!f.preview.src && !f.preview.paused, 'The independent backdrop control remains usable');
+  const reduced = fixture({ pageMotion: 'on', reduced: true }); reduced.intersect(.9);
+  equal(reduced.preview.src, '', 'The page-effects switch cannot override reduced motion');
+}
+{
+  const f = fixture({ pageMotion: 'on' }); await f.feature.fire('click');
+  const handles = [...f.media.animationHandles, ...f.dialog.querySelector('.cinema-context-copy').animationHandles];
+  equal(handles.length, 2);
+  const pauses = f.player.pauseCalls;
+  f.document.documentElement.dataset.pageMotion = 'off';
+  await f.document.fire('chicagoshots:motion-change', { detail: { enabled: false } });
+  check(handles.every(animation => animation.cancelled === 1), 'Disabling page effects cancels active cinema decoration immediately');
+  equal(f.player.pauseCalls, pauses); equal(f.player.paused, false, 'Cancelling decoration leaves the real film playing');
 }
 {
   const f = fixture({ dialogSupport: false });

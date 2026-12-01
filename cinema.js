@@ -32,7 +32,16 @@
   let generation = 0;
   let inView = !('IntersectionObserver' in window);
   let motionPaused = false;
+  let contextAnimations = [];
   try { motionPaused = localStorage.getItem('chicagoshots-backdrop') === 'paused'; } catch {}
+
+  function pageMotionAllowed() {
+    return document.documentElement?.dataset?.pageMotion !== 'off';
+  }
+  function stopContextMotion() {
+    for (const animation of contextAnimations) animation?.cancel();
+    contextAnimations = [];
+  }
 
   function resolvedSource(source) {
     try {
@@ -224,9 +233,10 @@
     watchNext.setAttribute('aria-label', 'Watch next film: ' + upcoming.title);
     afterFilm.hidden = true;
     syncCinemaArt();
-    if (!reducedMotion?.matches && decorationAllowed()) {
-      contextCopy.animate?.([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
-      media?.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+    stopContextMotion();
+    if (pageMotionAllowed() && !document.hidden && !reducedMotion?.matches && decorationAllowed()) {
+      contextAnimations.push(contextCopy.animate?.([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }));
+      contextAnimations.push(media?.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }));
     }
   }
 
@@ -239,7 +249,7 @@
   function syncBackdrop() {
     const image = images.find(item => item.dataset.stageImage === project);
     const source = image?.dataset.stageMotion;
-    const motionAllowed = !reducedMotion?.matches && !connection?.saveData && !['2g', 'slow-2g'].includes(connection?.effectiveType);
+    const motionAllowed = pageMotionAllowed() && !reducedMotion?.matches && !connection?.saveData && !['2g', 'slow-2g'].includes(connection?.effectiveType);
     motionButton.hidden = !source || !motionAllowed || dialog.open;
     motionButton.dataset.paused = String(motionPaused);
     const label = motionPaused ? 'Play backdrop motion' : 'Pause backdrop motion';
@@ -376,6 +386,7 @@
 
   function releaseFilm() {
     ++generation;
+    stopContextMotion();
     player.pause();
     player.removeAttribute('src');
     player.removeAttribute('poster');
@@ -558,10 +569,15 @@
     try { localStorage.setItem('chicagoshots-backdrop', motionPaused ? 'paused' : 'playing'); } catch {}
     syncBackdrop();
   });
-  reducedMotion?.addEventListener('change', syncBackdrop);
+  function syncMotion() {
+    if (!pageMotionAllowed() || reducedMotion?.matches || document.hidden) stopContextMotion();
+    syncBackdrop();
+  }
+  reducedMotion?.addEventListener('change', syncMotion);
   connection?.addEventListener?.('change', syncBackdrop);
   connection?.addEventListener?.('change', syncCinemaArt);
-  document.addEventListener('visibilitychange', syncBackdrop);
+  document.addEventListener('visibilitychange', syncMotion);
+  document.addEventListener('chicagoshots:motion-change', syncMotion);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => { inView = entry.intersectionRatio >= .23; syncBackdrop(); }, { threshold: .23 }).observe(showcase);
   }

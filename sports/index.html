@@ -14,9 +14,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=20261201-browse">
+    <link rel="stylesheet" href="../styles.css?v=20261201-magic">
     <link rel="stylesheet" href="portfolio.css?v=20261130-natural-v2">
     <link rel="stylesheet" href="photo-carousel.css?v=20261201-browse">
+    <link rel="stylesheet" href="../magic-motion.css?v=20261201-magic">
+    <link rel="stylesheet" href="../magic-interactions.css?v=20261201-magic">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -39,12 +41,13 @@
       <section class="sports-opening" aria-labelledby="sports-heading">
         <div class="sports-opening-copy">
           <p class="sports-kicker">ChicagoShots / Sports films &amp; photography</p>
-          <h1 id="sports-heading">For the love<br><em>of the game.</em></h1>
+          <h1 id="sports-heading" data-magic-hero>For the love<br><em>of the game.</em></h1>
           <p class="sports-intro">Game action, athlete portraits, team promos, and documentary films from the Chicago area.</p>
           <div class="sports-opening-actions">
             <a class="button sports-book" href="#sports-reels"><span class="sports-play-mark" aria-hidden="true"></span>Explore the reel deck</a>
             <a class="sports-opening-link" href="#sports-films">Watch the full films</a>
             <a class="sports-opening-link" href="#sports-photos">Explore photos</a>
+            <button class="title-replay" type="button" data-replay-title hidden>Replay title</button>
           </div>
         </div>
         <figure class="sports-opening-photo">
@@ -56,7 +59,7 @@
 
       <section class="shell sports-section" id="sports-films" aria-labelledby="sports-films-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">In the moment</p><h2 id="sports-films-heading">The full story.</h2></div>
+          <div><p class="sports-kicker">In the moment</p><h2 id="sports-films-heading" data-magic-title>The full story.</h2></div>
           <p>Watch the full edits from Soldier Field, the Hawks documentary, and the Bolingbrook football promo.</p>
         </div>
         <div class="sports-film-grid">
@@ -136,7 +139,7 @@
 
       <section class="shell sports-section" id="sports-reels" aria-labelledby="sports-reels-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">Short cuts. Lasting impact.</p><h2 id="sports-reels-heading">The reel deck.</h2></div>
+          <div><p class="sports-kicker">Short cuts. Lasting impact.</p><h2 id="sports-reels-heading" data-magic-title>The reel deck.</h2></div>
           <p>Game-day highlights, athlete profiles, and short campaigns. Spin through the deck or open the wall to see every cut.</p>
         </div>
         <section class="sports-native-reel" id="sports-reel-player" data-sports-reel-player aria-labelledby="sports-reel-title" hidden>
@@ -250,7 +253,7 @@
 
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">Elite sports photography</p><h2 id="sports-photos-heading">A split second.<br>A whole story.</h2></div>
+          <div><p class="sports-kicker">Elite sports photography</p><h2 id="sports-photos-heading" data-magic-title>A split second.<br>A whole story.</h2></div>
           <p>Football, basketball, and flag football. Tight action crops and clean, natural detail from real game days.</p>
         </div>
         <div class="photo-carousel" data-photo-carousel>
@@ -316,7 +319,7 @@
       <section class="shell sports-booking" aria-labelledby="sports-booking-heading">
         <div>
           <p class="sports-kicker">Let’s make your next highlight</p>
-          <h2 id="sports-booking-heading">Your game.<br>Our lens.</h2>
+          <h2 id="sports-booking-heading" data-magic-title>Your game.<br>Our lens.</h2>
           <p>Share your team, venue, and schedule to check availability.</p>
         </div>
         <a class="button sports-book" href="../?project=sports#contact">Start a sports inquiry</a>
@@ -329,11 +332,14 @@
           <img class="brand-logo" src="../assets/chicagoshots-facebook-logo.jpg" alt="" width="1080" height="1080">
           <span class="brand-name">Chicago<span>Shots</span></span>
         </a>
-        <nav aria-label="Footer"><a href="../#selected-work">More work</a><a href="../reviews/">Reviews</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
+        <nav aria-label="Footer"><a href="../#selected-work">More work</a><a href="../reviews/">Feedback</a><a href="https://www.instagram.com/officialchicagoshots/">Instagram</a></nav>
+        <button class="motion-setting" type="button" data-page-motion-toggle aria-pressed="true" hidden>Effects on</button>
       </div>
     </footer>
+    <script src="../magic-motion.js?v=20261201-magic" defer></script>
     <script src="media.js?v=20261201-browse" defer></script>
     <script src="photo-carousel.js?v=20261201-browse" defer></script>
     <script src="photo-details.js?v=20261130-immersive" defer></script>
+    <script src="../magic-interactions.js?v=20261201-magic" defer></script>
   </body>
 </html>

@@ -63,7 +63,9 @@
     detail.textContent = ' ' + scene.detail;
     if (inquiry) { inquiry.textContent = scene.action; inquiry.dataset.projectType = scene.service; }
     showPoster(key, token);
-    if (previous && source !== 'deeplink' && !reduced?.matches) {
+    if (stage.dataset.magicReady === 'true') {
+      stage.dispatchEvent(new CustomEvent('chicagoshots:scene-text', { detail: { project: key, source, initial: !previous } }));
+    } else if (previous && source !== 'deeplink' && !reduced?.matches) {
       const direction = stage.dataset.sceneDirection === 'backward' ? -1 : 1;
       lines.forEach((line, index) => {
         animations.push(line.animate?.([

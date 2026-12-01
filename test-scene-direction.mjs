@@ -23,9 +23,11 @@ class Element {
       listener.handler({ type: name, target: this, ...event });
     }
   }
+  dispatchEvent(event) { this.emit(event.type, event); return true; }
 }
-function fixture({ reduced = false, initialized = true, cachedFailed = [] } = {}) {
+function fixture({ reduced = false, initialized = true, cachedFailed = [], magicReady = false } = {}) {
   const stage = new Element(); if (initialized) stage.dataset.currentProject = 'wedding';
+  if (magicReady) stage.dataset.magicReady = 'true';
   const line1 = new Element(), line2 = new Element(), kicker = new Element(), summary = new Element(), detail = new Element(), inquiry = new Element(), loading = new Element();
   const description = new Element(); summary.parentElement = description;
   inquiry.href = '#contact'; loading.hidden = true;
@@ -42,11 +44,13 @@ function fixture({ reduced = false, initialized = true, cachedFailed = [] } = {}
   stage.querySelectorAll = selector => selector === '[data-scene-line]' ? [line1, line2] : Object.values(images);
   stage.querySelector = selector => ({ '[data-scene-kicker]': kicker, '[data-scene-summary]': summary, '[data-scene-detail]': detail, '[data-scene-inquiry]': inquiry, '[data-scene-loading]': loading })[selector];
   const motion = new Element(); motion.matches = reduced;
+  const sceneTexts = [];
+  stage.addEventListener('chicagoshots:scene-text', event => sceneTexts.push({ detail: event.detail, lines: [line1.textContent, line2.textContent], summary: summary.textContent, inquiry: inquiry.textContent }));
   let created = 0, requests = 0;
   const document = { querySelector: () => stage, createElement() { created++; throw new Error('Scene direction must not create another media element'); } };
   const before = Object.values(images).map(image => image.src);
-  vm.runInNewContext(code, { document, window: { matchMedia: () => motion }, fetch() { requests++; throw new Error('Scene direction must not request another asset'); } });
-  return { stage, lines: [line1, line2], kicker, summary, detail, inquiry, loading, images, animations, motion,
+  vm.runInNewContext(code, { document, window: { matchMedia: () => motion }, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }, fetch() { requests++; throw new Error('Scene direction must not request another asset'); } });
+  return { stage, lines: [line1, line2], kicker, summary, detail, inquiry, loading, images, animations, motion, sceneTexts,
     get created() { return created; }, get requests() { return requests; },
     unchangedSources: () => Object.values(images).every((image, index) => image.src === before[index]),
     select(project, source = 'manual') {
@@ -138,6 +142,26 @@ const identities = {
   check(running.every(animation => animation.cancelled === 1), 'Enabling reduced motion cancels ongoing transitions');
   const count = f.animations.length; f.select('flag', 'scroll'); equal(f.animations.length, count); equal(f.lines[0].textContent, 'All heart.');
   f.motion.matches = false; f.select('ultimate', 'deeplink'); equal(f.animations.length, count, 'Deep-link restoration changes content without entrance motion');
+}
+{
+  const f = fixture({ magicReady: true });
+  equal(f.sceneTexts.length, 1, 'A ready typography owner receives the initial text update');
+  equal(f.sceneTexts[0].detail.project, 'wedding'); equal(f.sceneTexts[0].detail.source, 'deeplink'); equal(f.sceneTexts[0].detail.initial, true);
+  equal(f.sceneTexts[0].lines.join(' '), 'Made to be felt.', 'The event is dispatched after the headline copy is updated');
+  equal(f.animations.length, 0, 'Delegated lettering does not create a duplicate whole-line animation owner');
+  f.select('training', 'swipe'); equal(f.sceneTexts.length, 2);
+  equal(f.sceneTexts[1].detail.initial, false); equal(f.sceneTexts[1].detail.source, 'swipe');
+  equal(f.sceneTexts[1].lines.join(' '), 'Built to rise.'); equal(f.sceneTexts[1].summary, 'Training Day. Mount Carmel football.'); equal(f.sceneTexts[1].inquiry, 'Plan an athlete film');
+  equal(f.animations.length, 0);
+  f.select('training'); f.select('unknown'); equal(f.sceneTexts.length, 2, 'Repeated and unknown selections cannot queue duplicate lettering performances');
+  f.motion.matches = true; f.select('podcast'); equal(f.sceneTexts.length, 3, 'Reduced motion still refreshes readable headline content');
+  equal(f.sceneTexts[2].lines.join(' '), 'Real voices.'); equal(f.animations.length, 0);
+  const fallback = fixture(); fallback.select('training'); const previous = [...fallback.animations];
+  fallback.stage.dataset.magicReady = 'true'; fallback.select('flag');
+  check(previous.every(animation => animation.cancelled === 1), 'Delegation cancels any in-flight fallback animation first');
+  equal(fallback.animations.length, 3, 'Switching to the typography owner does not create more fallback movement');
+  equal(fallback.sceneTexts.length, 1); equal(fallback.sceneTexts[0].lines.join(' '), 'All heart. All game.');
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources(), 'Delegation preserves media ownership and poster sources');
 }
 {
   const f = fixture({ reduced: true }); f.select('training'); equal(f.animations.length, 0); equal(f.inquiry.dataset.projectType, 'Sports or athlete');

@@ -98,20 +98,35 @@ if (siteScore?.dataset.src && scoreToggle) {
 }
 
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const revealAnimations = new Set();
+function stopReveals() {
+  for (const animation of revealAnimations) animation.cancel();
+  revealAnimations.clear();
+}
+document.addEventListener("chicagoshots:motion-change", (event) => { if (!event.detail?.enabled) stopReveals(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopReveals(); });
+reducedMotion?.addEventListener?.("change", () => { if (reducedMotion.matches) stopReveals(); });
 
 if ("IntersectionObserver" in window && !reducedMotion?.matches) {
   const reveals = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       observer.unobserve(entry.target);
-      if (reducedMotion?.matches) continue;
+      if (reducedMotion?.matches || document.documentElement?.dataset?.pageMotion === "off") continue;
       entry.target.classList.add("has-entered");
-      entry.target.animate([{ opacity: .42, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], {
+      const animation = entry.target.animate?.([{ opacity: .42, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], {
         duration: 530, easing: "cubic-bezier(.19,.75,.2,1)",
       });
+      if (animation) {
+        revealAnimations.add(animation);
+        for (const event of ["finish", "cancel"]) animation.addEventListener?.(event, () => revealAnimations.delete(animation), { once: true });
+      }
     }
   }, { threshold: .16 });
-  for (const target of document.querySelectorAll("[data-reveal]")) reveals.observe(target);
+  for (const target of document.querySelectorAll("[data-reveal]")) {
+    // Letter choreography owns these headings and their adjacent copy.
+    if (!target.matches?.("[data-magic-title]") && !target.querySelector?.("[data-magic-title]")) reveals.observe(target);
+  }
 }
 
 function inquiryId() {

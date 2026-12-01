@@ -20,6 +20,7 @@
   const pause = card => { card.querySelector('[data-card-preview]')?.pause(); card.classList.remove('is-previewing'); };
   const pauseAll = () => cards.forEach(pause);
   function apply() {
+    if (typeof CustomEvent === 'function') library.dispatchEvent(new CustomEvent('chicagoshots:collection-before', { bubbles: true }));
     const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
     let count = 0;
     cards.forEach(card => {
@@ -38,6 +39,7 @@
     wall.dataset.filtered = String(category !== 'all' || terms.length > 0);
     result.textContent = scope === 'featured' ? `${count} selected projects` : `${count} ${count === 1 ? 'film' : 'films'}`;
     if (empty) empty.hidden = count > 0;
+    if (typeof CustomEvent === 'function') library.dispatchEvent(new CustomEvent('chicagoshots:collection-change', { bubbles: true }));
   }
   function allFilms() { scope='films'; category='all'; query=''; if(search) search.value=''; apply(); }
   for (const button of scopes) button.addEventListener('click',() => {
@@ -62,7 +64,7 @@
   filters.hidden=false;
   if(browser) browser.hidden=false;
   function allowed() {
-    return !motion.matches && !connection?.saveData && !['2g','slow-2g'].includes(connection?.effectiveType) && !document.hidden && (!viewer || viewer.hidden);
+    return document.documentElement?.dataset?.pageMotion !== 'off' && !motion.matches && !connection?.saveData && !['2g','slow-2g'].includes(connection?.effectiveType) && !document.hidden && (!viewer || viewer.hidden);
   }
   cards.forEach(card => {
     const preview=card.querySelector('[data-card-preview]');
@@ -86,6 +88,7 @@
   }
   if(viewer) new MutationObserver(() => { if(!viewer.hidden) pauseAll(); }).observe(viewer,{attributes:true,attributeFilter:['hidden','open']});
   document.addEventListener('visibilitychange',pauseAll);
+  document.addEventListener('chicagoshots:motion-change',pauseAll);
   motion.addEventListener('change',pauseAll);
   connection?.addEventListener?.('change',pauseAll);
 })();
