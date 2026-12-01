@@ -79,13 +79,14 @@ class Node {
   }
 }
 
-function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false, pageMotion } = {}) {
+function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false, pageMotion, storyReady = false } = {}) {
   const document = new Node('document'); document.document = document; document.body = new Node('body', {}, document); document.append(document.body);
   document.documentElement = new Node('html', {}, document);
   if (pageMotion !== undefined) document.documentElement.dataset.pageMotion = pageMotion;
   const add = (parent, tag, attrs) => { const node = new Node(tag, attrs, document); parent.append(node); return node; };
   document.createElement = tag => new Node(tag, {}, document);
   const showcase = add(document.body, 'section', { class: 'showcase' });
+  if (storyReady) showcase.dataset.storyReady = 'true';
   const picker = add(showcase, 'div', { 'data-stage-picker': '' });
   const order = ['wedding', 'training', 'podcast', 'sports', 'flag', 'ultimate'];
   const sources = { wedding: 'assets/wedding.mp4', training: 'assets/training.mp4', flag: 'assets/flag.mp4', podcast: 'assets/podcast.mp4', ultimate: 'assets/ultimate.mp4' };
@@ -154,10 +155,43 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   class IntersectionObserver { constructor(callback) { this.callback = callback; observers.push(this); } observe(target) { this.target = target; } }
   window.IntersectionObserver = IntersectionObserver;
   const context = { document, window, navigator, location, history, URL, URLSearchParams, console, Map, CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } }, localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) }, IntersectionObserver };
+  const changes = [];
+  showcase.addEventListener('chicagoshots:project-change', event => changes.push({ ...event.detail, current: showcase.dataset.currentProject, visible: !panels[event.detail.project].hidden }));
   vm.runInNewContext(code, context);
-  return { document, showcase, picker, buttons, panels, links, images, extra, extraUnder, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, custom, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
+  return { document, showcase, picker, buttons, panels, links, images, extra, extraUnder, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, custom, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, changes, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
 }
 
+{
+  const f = fixture({ storyReady: true });
+  equal(f.changes[0].previous, 'wedding'); equal(f.changes[0].direction, 'none'); equal(f.changes[0].changed, false, 'Initial unchanged selection is explicit');
+  f.showcase.dataset.sceneDirection = 'backward'; await f.buttons.training.fire('click');
+  equal(f.changes.at(-1).previous, 'wedding'); equal(f.changes.at(-1).direction, 'forward'); equal(f.changes.at(-1).changed, true);
+  equal(f.showcase.dataset.sceneDirection, 'forward', 'Picker clicks replace a stale swipe direction');
+  check(f.changes.at(-1).visible && f.changes.at(-1).current === 'training', 'Project events describe already-committed visible state');
+  await f.buttons.wedding.fire('click'); equal(f.changes.at(-1).direction, 'backward'); equal(f.changes.at(-1).previous, 'training');
+  await f.buttons.wedding.fire('click'); equal(f.changes.at(-1).direction, 'none'); equal(f.changes.at(-1).changed, false); equal(f.showcase.dataset.sceneDirection, 'none', 'Repeated selection cannot reuse old movement');
+  await f.backProject.fire('click'); equal(f.changes.at(-1).project, 'ultimate'); equal(f.changes.at(-1).direction, 'backward', 'Previous preserves backward intent across the first/last wrap');
+  await f.nextProject.fire('click'); equal(f.changes.at(-1).project, 'wedding'); equal(f.changes.at(-1).direction, 'forward', 'Next preserves forward intent across the last/first wrap');
+  await f.picker.fire('keydown', { target: f.buttons.wedding, key: 'ArrowLeft' }); equal(f.changes.at(-1).direction, 'backward');
+  await f.picker.fire('keydown', { target: f.buttons.ultimate, key: 'ArrowRight' }); equal(f.changes.at(-1).direction, 'forward');
+  f.showcase.dispatchEvent({ type: 'chicagoshots:select-project', detail: { project: 'podcast', source: 'swipe' } });
+  equal(f.changes.at(-1).source, 'swipe'); equal(f.changes.at(-1).previous, 'wedding'); equal(f.changes.at(-1).direction, 'forward');
+  f.showcase.dispatchEvent({ type: 'chicagoshots:select-project', detail: { project: 'training', source: 'scroll' } });
+  equal(f.changes.at(-1).source, 'scroll'); equal(f.changes.at(-1).direction, 'backward');
+  f.location.search = '?work=ultimate'; await f.window.fire('popstate'); equal(f.changes.at(-1).direction, 'forward'); equal(f.changes.at(-1).source, 'deeplink');
+  check(Object.values(f.panels).every(panel => !panel.animations), 'The story owner suppresses every legacy panel animation');
+}
+{
+  const f = fixture(); await f.buttons.training.fire('click');
+  const first = f.panels.training.animationHandles[0]; check(first, 'Browsers without the story module retain the panel entrance');
+  await f.buttons.podcast.fire('click'); equal(first.cancelled, 1, 'Rapid fallback selections cancel the previous panel entrance');
+  const second = f.panels.podcast.animationHandles[0];
+  f.document.documentElement.dataset.pageMotion = 'off'; await f.document.fire('chicagoshots:motion-change', { detail: { enabled: false } });
+  equal(second.cancelled, 1, 'The shared pause cancels an active fallback panel entrance');
+  await f.buttons.training.fire('click'); equal(f.panels.training.animations, 1, 'Paused effects cannot restart panel movement');
+  f.document.documentElement.dataset.pageMotion = 'on'; f.showcase.dataset.storyReady = 'true'; await f.buttons.flag.fire('click');
+  equal(f.panels.flag.animations || 0, 0, 'A story owner taking over does not receive duplicate panel movement');
+}
 {
   const f = fixture({ search: '?work=training' });
   equal(f.buttons.training.getAttribute('aria-pressed'), 'true', 'deep link selects the requested project');

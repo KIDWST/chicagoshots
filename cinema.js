@@ -33,6 +33,7 @@
   let inView = !('IntersectionObserver' in window);
   let motionPaused = false;
   let contextAnimations = [];
+  let panelAnimation = null;
   try { motionPaused = localStorage.getItem('chicagoshots-backdrop') === 'paused'; } catch {}
 
   function pageMotionAllowed() {
@@ -41,6 +42,10 @@
   function stopContextMotion() {
     for (const animation of contextAnimations) animation?.cancel();
     contextAnimations = [];
+  }
+  function stopPanelMotion() {
+    panelAnimation?.cancel();
+    panelAnimation = null;
   }
 
   function resolvedSource(source) {
@@ -276,11 +281,17 @@
     return films.find(film => film.primary && film.project === key);
   }
 
-  function selectProject(key, { writeHistory = true, animate = true, source = 'manual' } = {}) {
+  function selectProject(key, { writeHistory = true, animate = true, source = 'manual', direction: intent } = {}) {
     const panel = panels.find(item => item.dataset.stagePanel === key);
     if (!panel) return null;
-    const changed = key !== project;
+    const previous = project;
+    const changed = key !== previous;
+    const previousIndex = buttons.findIndex(button => button.dataset.stageSelect === previous);
+    const nextIndex = buttons.findIndex(button => button.dataset.stageSelect === key);
+    const direction = !changed ? 'none' : ['forward', 'backward'].includes(intent) ? intent : nextIndex < previousIndex ? 'backward' : 'forward';
+    stopPanelMotion();
     project = key;
+    showcase.dataset.sceneDirection = direction;
     for (const item of panels) item.hidden = item !== panel;
     for (const image of images) {
       const selected = image.dataset.stageImage === key;
@@ -299,8 +310,8 @@
       featureOpen.setAttribute('aria-label', film ? 'Play ' + film.title : 'Browse sports photographs');
       if (featureLabel) featureLabel.textContent = film ? 'Play film' : 'View photos';
     }
-    if (changed && animate && !reducedMotion?.matches) {
-      panel.animate?.([{ opacity: .3, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 330, easing: 'cubic-bezier(.2,.65,.2,1)' });
+    if (changed && animate && showcase.dataset.storyReady !== 'true' && pageMotionAllowed() && !document.hidden && !reducedMotion?.matches) {
+      panelAnimation = panel.animate?.([{ opacity: .3, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 330, easing: 'cubic-bezier(.2,.65,.2,1)' });
     }
     if (writeHistory) {
       const url = new URL(location.href);
@@ -308,14 +319,15 @@
       url.hash = 'top';
       history.replaceState(history.state, '', url.href);
     }
-    showcase.dispatchEvent(new CustomEvent('chicagoshots:project-change', { bubbles: true, detail: { project: key, source } }));
+    showcase.dispatchEvent(new CustomEvent('chicagoshots:project-change', { bubbles: true, detail: { project: key, previous, direction, changed, source } }));
     syncBackdrop();
     return panel;
   }
 
   function focusProject(index, moveFocus = false) {
     const button = buttons[(index + buttons.length) % buttons.length];
-    selectProject(button.dataset.stageSelect);
+    const currentIndex = buttons.findIndex(item => item.dataset.stageSelect === project);
+    selectProject(button.dataset.stageSelect, { direction: index < currentIndex ? 'backward' : 'forward' });
     picker?.scrollTo({ left: button.offsetLeft - (picker.clientWidth - button.offsetWidth) / 2, behavior: reducedMotion?.matches ? 'instant' : 'smooth' });
     if (moveFocus) button.focus({ preventScroll: true });
   }
@@ -387,6 +399,7 @@
   function releaseFilm() {
     ++generation;
     stopContextMotion();
+    stopPanelMotion();
     player.pause();
     player.removeAttribute('src');
     player.removeAttribute('poster');
@@ -570,7 +583,7 @@
     syncBackdrop();
   });
   function syncMotion() {
-    if (!pageMotionAllowed() || reducedMotion?.matches || document.hidden) stopContextMotion();
+    if (!pageMotionAllowed() || reducedMotion?.matches || document.hidden) { stopContextMotion(); stopPanelMotion(); }
     syncBackdrop();
   }
   reducedMotion?.addEventListener('change', syncMotion);

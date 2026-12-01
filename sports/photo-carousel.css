@@ -7,7 +7,7 @@
   --photo-height: clamp(14rem, 46vw, 31rem);
   --photo-gap: clamp(.65rem, 1.5vw, 1.16rem);
   --photo-wide: min(88%, 56rem);
-  --photo-action: min(90%, calc(var(--photo-height) * 1.178));
+  --photo-action: min(84%, calc(var(--photo-height) * .8));
   --photo-portrait: min(76%, calc(var(--photo-height) * .72));
   --photo-square: min(82%, calc(var(--photo-height) * 1.02));
   min-width: 0;
@@ -41,8 +41,8 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .photo-carousel figcaption {

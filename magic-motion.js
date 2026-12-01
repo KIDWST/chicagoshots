@@ -109,15 +109,15 @@
       glyphAnimations.get(letter)?.cancel();
       const turn = leading ? direction * (soft ? -4 : (index % 2 ? 5 : -5)) : -2;
       const frames = [
-        { opacity: 0, transform: `translate3d(${leading ? direction * 5 : 0}px,${leading ? '.66' : '.38'}em,0) rotate(${turn}deg) scale(.96,1.04)`, offset: 0 },
-        { opacity: .35, transform: `translate3d(0,${leading ? '.7' : '.4'}em,0) rotate(${turn}deg) scale(.98,1.02)`, offset: .16 },
-        { opacity: 1, transform: `translate3d(0,${leading ? '-.065' : '-.025'}em,0) rotate(${turn * -.18}deg) scale(1.015,.985)`, offset: .7 },
+        { opacity: 0, transform: `translate3d(${leading ? direction * (index % 2 ? 18 : -10) : 0}px,${leading ? '.95' : '.38'}em,${leading ? '-100px' : '0'}) rotateX(${leading ? 65 : 0}deg) rotate(${turn}deg) scale(.9,1.1)`, offset: 0 },
+        { opacity: .3, transform: `translate3d(0,${leading ? '1.02' : '.4'}em,0) rotateX(${leading ? 35 : 0}deg) rotate(${turn}deg) scale(.96,1.06)`, offset: .16 },
+        { opacity: 1, transform: `translate3d(0,${leading ? '-.13' : '-.025'}em,0) rotate(${turn * -.18}deg) scale(1.035,.965)`, offset: .7 },
         { opacity: 1, transform: 'translate3d(0,.012em,0) rotate(0deg) scale(1)', offset: .88 },
         { opacity: 1, transform: 'none', offset: 1 },
       ];
       const animation = animate(letter, frames, {
-        duration: leading ? (soft ? 1100 : 920) : 780,
-        delay: delay + Math.min(index * (leading ? 28 : 18), leading ? 420 : 380),
+        duration: leading ? (soft ? 1250 : 1100) : 780,
+        delay: delay + Math.min(index * (leading ? 35 : 18), leading ? 480 : 380),
         easing: 'cubic-bezier(.22,.68,.22,1)', fill: 'backwards',
       }, leading ? heroAnimations : collection);
       if (animation) glyphAnimations.set(letter, animation);
@@ -143,11 +143,18 @@
     if (bounds && (bounds.bottom <= 0 || bounds.top >= window.innerHeight)) return;
     stop(heroAnimations);
     const groups = prepareHero();
-    heroBusyUntil = performance.now() + 1800;
-    groups.forEach((letters, index) => enterLetters(letters, {
-      hero: true, delay: index * 150, project: stage?.dataset.currentProject,
-      direction: stage?.dataset.sceneDirection === 'backward' ? -1 : 1,
-    }));
+    heroBusyUntil = performance.now() + 2500;
+    const lines = [...hero.querySelectorAll('[data-scene-line]')];
+    const direction = stage?.dataset.sceneDirection === 'backward' ? -1 : 1;
+    groups.forEach((letters, index) => {
+      const plane = lines[index];
+      if (plane && stage?.dataset.storyReady === 'true') animate(plane, [
+        { opacity: 0, transform: `translate3d(${direction * (index ? 105 : -70)}px,${index ? 25 : -15}px,-100px) rotateY(${direction * (index ? -16 : 12)}deg)` },
+        { opacity: 1, transform: `translate3d(${direction * (index ? -5 : 4)}px,0,0) rotateY(0deg)`, offset: .8 },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 1350, delay: index * 200, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }, heroAnimations);
+      enterLetters(letters, { hero: true, delay: 120 + index * 240, project: stage?.dataset.currentProject, direction });
+    });
     for (const [index, item] of [...document.querySelectorAll('.hero-kicker, .hero-description, .hero-actions, .sports-intro, .sports-opening-actions')].entries()) {
       animate(item, [{ opacity: .2, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
         { duration: 850, delay: 180 + index * 110, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }, heroAnimations);

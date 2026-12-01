@@ -25,9 +25,11 @@ class Element {
   }
   dispatchEvent(event) { this.emit(event.type, event); return true; }
 }
-function fixture({ reduced = false, initialized = true, cachedFailed = [], magicReady = false } = {}) {
+function fixture({ reduced = false, initialized = true, cachedFailed = [], magicReady = false, storyReady = false } = {}) {
   const stage = new Element(); if (initialized) stage.dataset.currentProject = 'wedding';
+  stage.dataset.sceneDirection = 'none';
   if (magicReady) stage.dataset.magicReady = 'true';
+  if (storyReady) stage.dataset.storyReady = 'true';
   const line1 = new Element(), line2 = new Element(), kicker = new Element(), summary = new Element(), detail = new Element(), inquiry = new Element(), loading = new Element();
   const description = new Element(); summary.parentElement = description;
   inquiry.href = '#contact'; loading.hidden = true;
@@ -44,16 +46,19 @@ function fixture({ reduced = false, initialized = true, cachedFailed = [], magic
   stage.querySelectorAll = selector => selector === '[data-scene-line]' ? [line1, line2] : Object.values(images);
   stage.querySelector = selector => ({ '[data-scene-kicker]': kicker, '[data-scene-summary]': summary, '[data-scene-detail]': detail, '[data-scene-inquiry]': inquiry, '[data-scene-loading]': loading })[selector];
   const motion = new Element(); motion.matches = reduced;
-  const sceneTexts = [];
-  stage.addEventListener('chicagoshots:scene-text', event => sceneTexts.push({ detail: event.detail, lines: [line1.textContent, line2.textContent], summary: summary.textContent, inquiry: inquiry.textContent }));
+  const sceneTexts = [], willChanges = [], order = [];
+  const snapshot = event => ({ detail: event.detail, lines: [line1.textContent, line2.textContent], summary: summary.textContent, inquiry: inquiry.textContent });
+  stage.addEventListener('chicagoshots:scene-will-change', event => { willChanges.push(snapshot(event)); order.push('before'); });
+  stage.addEventListener('chicagoshots:scene-text', event => { sceneTexts.push(snapshot(event)); order.push('after'); });
   let created = 0, requests = 0;
   const document = { querySelector: () => stage, createElement() { created++; throw new Error('Scene direction must not create another media element'); } };
   const before = Object.values(images).map(image => image.src);
   vm.runInNewContext(code, { document, window: { matchMedia: () => motion }, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }, fetch() { requests++; throw new Error('Scene direction must not request another asset'); } });
-  return { stage, lines: [line1, line2], kicker, summary, detail, inquiry, loading, images, animations, motion, sceneTexts,
+  return { stage, lines: [line1, line2], kicker, summary, detail, inquiry, loading, images, animations, motion, sceneTexts, willChanges, order,
     get created() { return created; }, get requests() { return requests; },
     unchangedSources: () => Object.values(images).every((image, index) => image.src === before[index]),
-    select(project, source = 'manual') {
+    select(project, source = 'manual', direction) {
+      if (direction) stage.dataset.sceneDirection = direction;
       stage.dataset.currentProject = project;
       Object.entries(images).forEach(([key, image]) => image.classList.toggle('is-current', key === project));
       stage.emit('chicagoshots:project-change', { detail: { project, source } });
@@ -162,6 +167,23 @@ const identities = {
   equal(fallback.animations.length, 3, 'Switching to the typography owner does not create more fallback movement');
   equal(fallback.sceneTexts.length, 1); equal(fallback.sceneTexts[0].lines.join(' '), 'All heart. All game.');
   equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources(), 'Delegation preserves media ownership and poster sources');
+}
+{
+  const f = fixture({ magicReady: true, storyReady: true });
+  equal(f.willChanges.length, 1); equal(f.sceneTexts.length, 1); equal(f.order.join(','), 'before,after');
+  equal(f.willChanges[0].detail.previous, ''); equal(f.sceneTexts[0].detail.previous, ''); equal(f.sceneTexts[0].detail.direction, 'none'); equal(f.sceneTexts[0].detail.initial, true);
+  f.select('training', 'swipe', 'forward');
+  equal(f.order.join(','), 'before,after,before,after', 'Every changed scene has one ordered before/after pair');
+  equal(f.willChanges[1].lines.join(' '), 'Made to be felt.', 'The outgoing-title event exposes old copy before text is replaced');
+  equal(f.willChanges[1].summary, 'The big day. The next play. Your story.'); equal(f.willChanges[1].inquiry, 'Plan a wedding film');
+  equal(f.willChanges[1].detail.previous, 'wedding'); equal(f.willChanges[1].detail.project, 'training'); equal(f.willChanges[1].detail.direction, 'forward'); equal(f.willChanges[1].detail.source, 'swipe');
+  equal(f.sceneTexts[1].lines.join(' '), 'Built to rise.'); equal(f.sceneTexts[1].detail.previous, 'wedding'); equal(f.sceneTexts[1].detail.direction, 'forward'); equal(f.sceneTexts[1].detail.initial, false);
+  f.select('wedding', 'scroll', 'backward'); equal(f.willChanges[2].lines.join(' '), 'Built to rise.'); equal(f.sceneTexts[2].lines.join(' '), 'Made to be felt.'); equal(f.sceneTexts[2].detail.direction, 'backward'); equal(f.sceneTexts[2].detail.previous, 'training');
+  const count = f.order.length; f.select('wedding'); f.select('unknown'); equal(f.order.length, count, 'Unchanged and unknown scenes cannot create an orphan before/after event');
+  f.select('podcast', 'cinema', 'forward'); equal(f.willChanges.at(-1).detail.source, 'cinema'); equal(f.sceneTexts.at(-1).detail.source, 'cinema', 'Cinema source metadata reaches both choreography boundaries');
+  equal(f.animations.length, 0, 'Stage and typography ownership create no duplicate line animations');
+  const withoutStage = fixture({ magicReady: true }); withoutStage.select('training'); equal(withoutStage.willChanges.length, 0, 'Without the stage module no outgoing-title work is requested');
+  equal(f.created, 0); equal(f.requests, 0); check(f.unchangedSources());
 }
 {
   const f = fixture({ reduced: true }); f.select('training'); equal(f.animations.length, 0); equal(f.inquiry.dataset.projectType, 'Sports or athlete');

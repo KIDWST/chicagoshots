@@ -57,6 +57,9 @@
     const token = ++generation;
     for (const animation of animations) animation?.cancel();
     animations = [];
+    if (stage.dataset.storyReady === 'true') {
+      stage.dispatchEvent(new CustomEvent('chicagoshots:scene-will-change', { detail: { previous, project: key, source, direction: stage.dataset.sceneDirection } }));
+    }
     kicker.textContent = scene.kicker;
     lines.forEach((line, index) => { line.textContent = scene.lines[index]; });
     summary.textContent = scene.summary;
@@ -64,7 +67,7 @@
     if (inquiry) { inquiry.textContent = scene.action; inquiry.dataset.projectType = scene.service; }
     showPoster(key, token);
     if (stage.dataset.magicReady === 'true') {
-      stage.dispatchEvent(new CustomEvent('chicagoshots:scene-text', { detail: { project: key, source, initial: !previous } }));
+      stage.dispatchEvent(new CustomEvent('chicagoshots:scene-text', { detail: { project: key, previous, source, direction: stage.dataset.sceneDirection, initial: !previous } }));
     } else if (previous && source !== 'deeplink' && !reduced?.matches) {
       const direction = stage.dataset.sceneDirection === 'backward' ? -1 : 1;
       lines.forEach((line, index) => {
