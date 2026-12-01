@@ -6,11 +6,6 @@
 .hero-scroll-track [data-hero-explorer] h1 [data-scene-line] .magic-word,
 .hero-scroll-track [data-hero-explorer] h1 [data-scene-line] .magic-letter { display: inline-block; animation: none; }
 .hero-scroll-track [data-hero-explorer][data-magic-ready="true"] :is([data-scene-line],.hero-kicker,.hero-description,.hero-actions) { animation: none; }
-.magic-arc { position: absolute; z-index: -1; pointer-events: none; overflow: visible; width: 119%; height: auto; left: -9%; top: -25%; color: var(--scene-accent,#b1ccff); }
-[data-current-project="wedding"] .magic-arc { color: #f5d6a0; }
-.magic-light-trail { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
-.magic-light-tip { fill: none; stroke: #fff3da; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: .015 .985; stroke-dashoffset: 1.02; opacity: 0; }
-.magic-star { fill: #fff0cf; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .hero-explore-guide { flex-wrap: wrap; }
 .hero-effects { display: flex; flex-wrap: wrap; gap: .6rem 1.1rem; }
 .motion-setting,.title-replay { min-height: 2.75rem; padding: .3rem 0; color: inherit; background: none; border: 0; font: 600 .875rem/1.3 var(--body); text-underline-offset: .3em; }
@@ -21,7 +16,6 @@
 .footer .motion-setting { flex-shrink: 0; }
 .sports-opening-actions .motion-setting { flex-basis: 100%; text-align: left; }
 .sports-portfolio .sports-opening-copy,.sports-portfolio .sports-opening-photo img { animation: none; }
-[data-page-motion="off"] .magic-arc { visibility: hidden; }
 [data-page-motion="off"] .hero-scroll-track .showcase-cover.is-current,
 [data-page-motion="off"] .hero-scroll-track .showcase-preview.is-ready { transform: none; transition: none; }
 [data-page-motion="off"] :is(.hero-kicker,.hero-description,.hero-actions,.hero h1 > span,.hero h1 > em) { animation: none; }
@@ -30,9 +24,7 @@
   .hero-effects { gap: .5rem 1rem; }
   .hero-explore-guide p { max-width: 22ch; }
   .hero-explore-guide .title-replay,.hero-explore-guide .motion-setting { font-size: .875rem; }
-  .magic-arc { top: -40%; width: 110%; left: -5%; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .magic-arc { display: none; }
   .magic-title .magic-letter { transform: none !important; opacity: 1 !important; }
 }

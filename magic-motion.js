@@ -124,32 +124,6 @@
     });
   }
 
-  function addArc(heading) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 1000 260');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    svg.classList.add('magic-arc');
-    svg.innerHTML = '<path class="magic-light-trail" pathLength="1" d="M24 228 C180 12 650 -40 976 125"/><path class="magic-light-tip" pathLength="1" d="M24 228 C180 12 650 -40 976 125"/><g transform="translate(218 70)"><path class="magic-star" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z"/></g><g transform="translate(563 22)"><path class="magic-star" d="M0-5 1.3-1.3 5 0 1.3 1.3 0 5-1.3 1.3-5 0-1.3-1.3Z"/></g><g transform="translate(884 88)"><path class="magic-star" d="M0-7 1.7-1.7 7 0 1.7 1.7 0 7-1.7 1.7-7 0-1.7-1.7Z"/></g>';
-    heading.append(svg);
-    return svg;
-  }
-  const arc = hero ? addArc(hero) : null;
-  function sweep() {
-    if (!arc) return;
-    animate(arc.querySelector('.magic-light-trail'), [
-      { strokeDashoffset: 1, opacity: 0, offset: 0 }, { strokeDashoffset: .98, opacity: .55, offset: .1 },
-      { strokeDashoffset: 0, opacity: .5, offset: .7 }, { strokeDashoffset: 0, opacity: 0, offset: 1 },
-    ], { duration: 2100, delay: 180, easing: 'cubic-bezier(.25,.55,.3,1)', fill: 'backwards' }, heroAnimations);
-    animate(arc.querySelector('.magic-light-tip'), [
-      { strokeDashoffset: 1.02, opacity: 0, offset: 0 }, { strokeDashoffset: .98, opacity: 1, offset: .08 },
-      { strokeDashoffset: 0, opacity: 1, offset: .85 }, { strokeDashoffset: -.03, opacity: 0, offset: 1 },
-    ], { duration: 1500, delay: 220, easing: 'cubic-bezier(.25,.55,.3,1)', fill: 'backwards' }, heroAnimations);
-    arc.querySelectorAll('.magic-star').forEach((star, index) => animate(star, [
-      { opacity: 0, transform: 'scale(.1) rotate(-35deg)' }, { opacity: .85, transform: 'scale(1) rotate(0deg)', offset: .4 },
-      { opacity: 0, transform: 'scale(.1) rotate(35deg)' },
-    ], { duration: 650, delay: 450 + index * 400, easing: 'ease-out', fill: 'backwards' }, heroAnimations));
-  }
   function prepareHero() {
     if (!hero) return [];
     const lines = [...hero.querySelectorAll('[data-scene-line]')];
@@ -174,7 +148,6 @@
       hero: true, delay: index * 150, project: stage?.dataset.currentProject,
       direction: stage?.dataset.sceneDirection === 'backward' ? -1 : 1,
     }));
-    sweep();
     for (const [index, item] of [...document.querySelectorAll('.hero-kicker, .hero-description, .hero-actions, .sports-intro, .sports-opening-actions')].entries()) {
       animate(item, [{ opacity: .2, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
         { duration: 850, delay: 180 + index * 110, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }, heroAnimations);
