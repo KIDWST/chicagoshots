@@ -35,9 +35,10 @@ class Element extends Events {
   hasAttribute(name) { return this.attributes.has(name); }
   removeAttribute(name) { this.attributes.delete(name); }
   get textContent() { return this._text + this.children.map(node => node.textContent).join(''); }
+  get parentElement() { return this.parentNode; }
   set textContent(value) { this._text = String(value); for (const node of this.children) node.parentNode = null; this.children = []; }
   append(...nodes) { for (const node of nodes) { node.remove(); node.parentNode = this; this.children.push(node); } }
-  insertBefore(node, reference) { node.remove(); node.parentNode = this; this.children.splice(this.children.indexOf(reference), 0, node); }
+  insertBefore(node, reference) { const index = this.children.indexOf(reference); if (index < 0) throw new Error('insertBefore reference must be a direct child'); node.remove(); node.parentNode = this; this.children.splice(index, 0, node); }
   remove() { if (this.parentNode) this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; }
   matches(selector) {
     if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
@@ -65,20 +66,23 @@ function fixture({ enabled = true, reduced = false, hidden = false, modal = fals
   const root = add(null, 'html'); document.documentElement = root; root.dataset.pageMotion = enabled ? 'on' : 'off';
   const body = add(root, 'body'); document.body = body;
   const stage = add(body, 'section', { 'data-hero-explorer': '' }); if (offscreen) stage.bounds = { ...stage.bounds, top: 1200, bottom: 1900 };
-  const screen = add(stage, 'div', { class: 'showcase-backdrop' });
+  const inner = add(stage, 'div', { class: 'hero-inner' });
+  const topline = add(inner, 'p', { class: 'hero-topline' }, 'Chicago, Illinois');
+  const visual = add(inner, 'div', { class: 'story-visual' });
+  const screen = add(visual, 'div', { class: 'showcase-backdrop' });
   const image = add(screen, 'img', { src: 'original-wedding.webp', 'data-stage-image': 'wedding' });
   const video = add(screen, 'video', { src: 'exact-14-second-wedding.mp4', 'data-stage-preview': '' });
   for (const media of [image, video]) { media.style = { objectFit: 'contain', objectPosition: '50% 0%', transform: 'none' }; media.play = () => { throw new Error('Stage decoration must not start media'); }; }
-  const copy = add(stage, 'div', { class: 'hero-copy' }); copy.bounds = { ...copy.bounds, top: 120, left: 80 };
+  const copy = add(inner, 'div', { class: 'hero-copy' }); copy.bounds = { ...copy.bounds, top: 120, left: 80 };
   const heading = add(copy, 'h1', { id: 'hero-heading', 'data-magic-hero': '', 'aria-label': 'Made to be felt.' }); heading.bounds = { top: 140, bottom: 320, left: 100, right: 400, width: 300, height: 180 };
   const lines = [add(heading, 'span', { id: 'hero-line-one', 'data-scene-line': '' }, 'Made to '), add(heading, 'em', { id: 'hero-line-two', 'data-scene-line': '' }, 'be felt.')];
-  const topline = add(stage, 'p', { class: 'hero-topline' }, 'Chicago, Illinois');
-  const guide = add(stage, 'div', { class: 'hero-explore-guide' }, 'Choose a scene');
-  const picker = add(stage, 'div');
+  const work = add(inner, 'div', { class: 'showcase-work' });
+  const guide = add(work, 'div', { class: 'hero-explore-guide' }, 'Choose a scene');
+  const picker = add(work, 'div');
   const keys = ['wedding', 'training', 'podcast', 'sports', 'flag', 'ultimate'];
   const tiles = keys.map(key => add(picker, 'button', { 'data-stage-select': key }, key));
-  const panels = Object.fromEntries(keys.map(key => { const panel = add(stage, 'div', { 'data-stage-panel': key }, key + ' project'); panel.hidden = key !== 'wedding'; return [key, panel]; }));
-  const replay = add(stage, 'button', { 'data-replay-title': '' }, 'Replay title');
+  const panels = Object.fromEntries(keys.map(key => { const panel = add(work, 'div', { 'data-stage-panel': key }, key + ' project'); panel.hidden = key !== 'wedding'; return [key, panel]; }));
+  const replay = add(guide, 'button', { 'data-replay-title': '' }, 'Replay title');
   const dialog = add(body, 'dialog'); if (modal) dialog.setAttribute('open', '');
   document.querySelector = selector => root.matches(selector) ? root : root.querySelector(selector);
   const reducedQuery = new Events(); reducedQuery.matches = reduced;
@@ -89,7 +93,7 @@ function fixture({ enabled = true, reduced = false, hidden = false, modal = fals
   const mediaState = () => JSON.stringify([image, video].map(media => ({ attrs: [...media.attributes], style: media.style })));
   const originalMedia = mediaState();
   vm.runInNewContext(code, { document, window, IntersectionObserver, location: forbidden, history: forbidden, fetch() { throw new Error('Stage decoration must not request assets'); } });
-  return { document, root, stage, copy, heading, lines, screen, image, video, topline, guide, tiles, panels, replay, dialog, reducedQuery,
+  return { document, root, stage, inner, visual, work, copy, heading, lines, screen, image, video, topline, guide, tiles, panels, replay, dialog, reducedQuery,
     get running() { return document.animations.filter(animation => animation.playState === 'running'); },
     get newElements() { return document.created.slice(before); },
     get echo() { return copy.querySelector('.story-title-echo'); },
@@ -115,6 +119,7 @@ function fixture({ enabled = true, reduced = false, hidden = false, modal = fals
   const f = fixture(); equal(f.stage.dataset.storyReady, 'true', 'The stage takes animation ownership before cinema initializes');
   equal(f.stage.dataset.currentProject, undefined); equal(f.running.length, 0, 'No opening starts before the post-copy event');
   const depth = f.stage.querySelector('.story-screen-depth'); check(depth && depth.getAttribute('aria-hidden') === 'true');
+  equal(depth.parentElement, f.visual, 'The depth plane shares the existing media wrapper'); equal(f.screen.parentElement, f.visual, 'Stage initialization never reparents the actual media');
   f.initial(); check(f.running.length > 0);
   check(f.tiles.every(tile => f.running.some(animation => animation.element === tile)), 'The opening choreographs all six project controls');
   const entrances = f.running.filter(animation => f.tiles.includes(animation.element));

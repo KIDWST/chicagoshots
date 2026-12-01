@@ -1,11 +1,17 @@
-/* A premiere: the complete picture has its own stage, with type in the margin. */
+/* Media and navigation occupy separate flow rows; each frame keeps its format. */
 .home .showcase {
-  --screen-left: 42%; --screen-right: 3rem; --screen-top: 3.75rem; --screen-bottom: 15.5rem;
+  --scene-aspect: 1.7777777778; --visual-max-height: clamp(19rem,52svh,43rem);
   background: radial-gradient(ellipse at 68% 28%,color-mix(in srgb,var(--scene-accent) 15%,transparent),transparent 62%),#080b12;
   perspective: 1400px;
 }
+.home .showcase[data-current-project="sports"] { --scene-aspect: .7998046875; }
+.home .showcase[data-current-project="flag"] { --scene-aspect: 1.3333333333; }
+.home .hero-scroll-track .story-visual {
+  grid-area: visual; align-self: center; justify-self: center; position: relative; isolation: isolate;
+  width: min(100%,calc(var(--visual-max-height) * var(--scene-aspect))); aspect-ratio: var(--scene-aspect);
+}
 .home .hero-scroll-track .showcase-backdrop {
-  left: var(--screen-left); right: var(--screen-right); top: var(--screen-top); bottom: var(--screen-bottom);
+  position: absolute; inset: 0; width: 100%; height: 100%;
   background: #020409; border-radius: .8rem; overflow: hidden;
   box-shadow: 0 22px 65px #000b,0 0 0 1px #e8efff29;
 }
@@ -16,18 +22,25 @@
 /* Wedding remains top-aligned and complete in both poster and moving preview. */
 .home .hero-scroll-track .showcase-backdrop :is([data-stage-image="wedding"],[data-stage-project="wedding"]) { object-fit: contain; object-position: 50% 0%; transform: none; }
 .story-screen-depth {
-  position: absolute; pointer-events: none; left: calc(var(--screen-left) + 16px); right: calc(var(--screen-right) - 13px);
-  top: calc(var(--screen-top) + 14px); bottom: calc(var(--screen-bottom) - 13px); border-radius: 1rem;
+  position: absolute; pointer-events: none; inset: 10px -10px -10px 10px; border-radius: 1rem;
   background: linear-gradient(135deg,color-mix(in srgb,var(--scene-accent) 24%,#111827),#090e18 75%);
   box-shadow: 0 24px 70px #0009;
 }
+.home .showcase[data-current-project="sports"] .story-screen-depth { display: none; }
+.home .showcase[data-current-project="sports"] .showcase-backdrop { background: transparent; box-shadow: none; border-radius: .4rem; }
 .home .hero-scroll-track .showcase-frame { display: none; }
-.home .hero-scroll-track .hero-inner { min-height: max(43rem,calc(100svh - var(--hero-top))); padding-block: 1.15rem 1rem; }
-.home .hero-scroll-track .hero-copy { position: relative; perspective: 1000px; max-width: 37%; margin-block: 1rem 2rem; }
+.home .hero-scroll-track .hero-inner {
+  grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr);
+  grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-areas: "topline topline" "copy visual" "navigator navigator";
+  gap: 1.2rem clamp(1.5rem,3vw,3rem); height: auto;
+  min-height: max(43rem,calc(100svh - var(--hero-top))); padding-block: 1.15rem 1rem;
+}
+.home .hero-scroll-track .hero-copy { grid-area: copy; min-width: 0; position: relative; perspective: 1000px; max-width: none; margin-block: 1rem; }
 .home .hero-scroll-track h1 { font-size: clamp(4rem,5.75vw,7.5rem); line-height: .96; letter-spacing: -.075em; }
 .home .hero-scroll-track h1 > em {
-  font-family: "Iowan Old Style","Palatino Linotype",Georgia,serif; font-size: 1.18em; font-weight: 400;
-  font-style: italic; line-height: .93; letter-spacing: -.065em; color: var(--scene-accent);
+  font-family: var(--display); font-size: 1em; font-weight: 700;
+  font-style: normal; line-height: inherit; letter-spacing: inherit; color: var(--scene-accent);
 }
 .home .hero-scroll-track [data-scene-line] { min-height: 1em; perspective: 900px; }
 .home .hero-scroll-track .hero-kicker { font-size: .875rem; letter-spacing: .08em; }
@@ -36,7 +49,9 @@
 .home .hero-scroll-track .hero-watch { border-radius: 99rem; padding: 1rem 1.4rem; box-shadow: 0 8px 26px #0005; }
 .story-title-echo { position: absolute; pointer-events: none; z-index: 3; transform-origin: 50% 50%; }
 .story-title-echo > h1 { margin: 0; }
-.home .showcase-work { position: relative; z-index: 2; gap: .35rem; }
+.home .showcase-work { grid-area: navigator; min-width: 0; position: relative; z-index: 2; gap: .35rem; }
+.home [data-current-project] .stage-panel[data-stage-panel="sports"] { min-height: 0; padding-bottom: 0; }
+.home [data-current-project] .stage-panel[data-stage-panel="sports"] > .stage-action { display: none; }
 .home .stage-dock { border: 0; gap: .65rem; }
 .home .stage-picker { perspective: 1000px; overflow-y: visible; padding: .5rem .3rem .6rem; margin-inline: -.3rem; }
 .home .stage-picker button {
@@ -52,7 +67,7 @@
 .home .stage-heading strong { font-size: clamp(1.4rem,2vw,2rem); }
 .home .hero-explore-guide { color: #b8c5d8; }
 .home .hero-chapter-progress { opacity: .7; }
-.home .hero-topline { color: #b4c0d3; }
+.home .hero-scroll-track .hero-topline { grid-area: topline; display: flex; position: static; color: #b4c0d3; }
 
 /* A light print gallery gives the photographs a distinct room of their own. */
 .home .photo-portfolio { background: #eef1f5; color: #121b2c; }
@@ -74,16 +89,17 @@
 
 @media (min-width:1101px) and (max-height:800px) {
   .home .hero-scroll-track .hero-inner { height: auto; min-height: max(40rem,calc(100svh - var(--hero-top))); }
-  .home .showcase { --screen-top:3rem; --screen-bottom:15rem; }
   .home .hero-scroll-track h1 { font-size: clamp(3.6rem,5.2vw,5.7rem); }
   .home .hero-scroll-track .hero-copy { margin-block: .6rem 1.2rem; }
 }
 @media (max-width:1100px) {
-  .home .showcase { --screen-left:1.125rem; --screen-right:1.125rem; --screen-top:3rem; --screen-bottom:auto; }
-  .home .hero-scroll-track .showcase-backdrop { height: auto; aspect-ratio:16/9; }
-  .story-screen-depth { height: calc((100vw - 2.25rem) * .5625); bottom: auto; }
-  .home .hero-scroll-track .hero-inner { height:auto; min-height:0; padding-top:calc((100vw - 2.25rem) * .5625 + 4.5rem); }
-  .home .hero-scroll-track .hero-topline { position:absolute; top:1rem; left:1.125rem; right:1.125rem; font-size:.75rem; }
+  .home .showcase { --visual-max-height: clamp(16rem,52svh,36rem); }
+  .home .hero-scroll-track .hero-inner {
+    grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(4,auto);
+    grid-template-areas: "topline" "visual" "copy" "navigator";
+    height: auto; min-height: 0; padding-block: 1rem; gap: 1.25rem;
+  }
+  .home .hero-scroll-track .hero-topline { font-size: .75rem; }
   .home .hero-scroll-track .hero-copy { max-width:100%; margin:0 0 1.5rem; }
   .home .hero-scroll-track h1 { font-size:clamp(3.5rem,8vw,6rem); line-height:1; }
   .home .hero-scroll-track h1 > :is(span,em) { display:inline; }
@@ -92,13 +108,13 @@
   .home .stage-picker button { min-height:5rem; }
 }
 @media (max-width:680px) {
-  .home .hero-scroll-track [data-current-project="wedding"] .hero-inner { padding-top:calc((100vw - 2.25rem) * .5625 + 4.5rem); grid-template-rows:auto auto; }
+  .home .hero-scroll-track [data-current-project="wedding"] .hero-inner { padding-top: 1rem; grid-template-rows: repeat(4,auto); }
   .home .hero-scroll-track [data-current-project="wedding"] .hero-topline { display:flex; }
   .home .hero-scroll-track [data-current-project="wedding"] .hero-copy { margin:0 0 1.25rem; }
   .home .hero-scroll-track [data-current-project="wedding"] h1,
   .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] h1,
   .home .hero-scroll-track h1 { font-size:clamp(2.6rem,10vw,4rem); line-height:1.06; }
-  .home .hero-scroll-track h1 > em { font-size:1.15em; }
+  .home .hero-scroll-track h1 > em { font-size:1em; }
   .home .hero-scroll-track .hero-description { margin-top:.8rem; font-size:1rem; }
   .home .hero-scroll-track .hero-kicker { font-size:.875rem; margin-bottom:.65rem; }
   .home .hero-scroll-track .hero-actions { margin-top:1rem; gap:.6rem 1rem; }

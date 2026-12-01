@@ -11,7 +11,7 @@
   const depth = document.createElement('div');
   depth.className = 'story-screen-depth';
   depth.setAttribute('aria-hidden', 'true');
-  stage.insertBefore(depth, screen);
+  screen.parentElement.insertBefore(depth, screen);
   stage.dataset.storyReady = 'true';
   let echo = null, inView = true;
   const allowed = () => document.documentElement.dataset.pageMotion === 'on' && !reduced.matches
