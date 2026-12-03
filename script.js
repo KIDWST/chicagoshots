@@ -141,7 +141,7 @@ function setStatus(message, isError = false) {
 }
 
 function attributionFields() {
-  return window.chicagoShotsEntry?.() || {};
+  return window.ChicagoShotsMeasurement?.attributionFields() || {};
 }
 
 function inquiryPayloadSignature(payload) {
@@ -209,33 +209,12 @@ form?.addEventListener("submit", async (event) => {
   }
 });
 
-// First-party, allowlisted counters. Never transmit form fields, full referrers, or query strings.
-function analyticsSource(entry) {
-  const platforms = ["instagram", "facebook", "tiktok", "youtube", "linkedin", "google"];
-  const allowed = [...platforms, "email", "direct", "referral", "other"];
-  const source = entry.utm_source?.toLowerCase();
-  if (source) return allowed.includes(source) ? source : "other";
-  if (!entry.referrer_url) return "direct";
-  const hostname = new URL(entry.referrer_url).hostname;
-  return platforms.find(platform => hostname === platform + ".com" || hostname.endsWith("." + platform + ".com")) || "referral";
-}
 function trackWebsiteEvent(event) {
-  if (!isLiveSite) return;
-  if(navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;
-  let visit;
-  try{visit=sessionStorage.getItem("chicagoshots-visit");if(!visit){visit=inquiryId();sessionStorage.setItem("chicagoshots-visit",visit);}}catch{return;}
-  const entry = attributionFields();
-  const campaign = entry.campaign_tag || entry.utm_campaign || "";
-  const pages=["/","/sports","/events","/podcasts","/weddings"];
-  const payload={id:inquiryId(),session:visit,event,page:pages.includes(location.pathname)?location.pathname:"/",source:analyticsSource(entry),campaign};
-  void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events",{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+  window.ChicagoShotsMeasurement?.track(event);
 }
-trackWebsiteEvent("page_view");
 document.addEventListener("click",event=>{
   const link=event.target.closest?.("a");if(!link)return;
-  const href=link.getAttribute("href")||"";
   const projectType = link.dataset.projectType;
   if (projectType && form) form.elements.namedItem("project_type").value = projectType;
-  if(href==="#contact"||href.startsWith("mailto:booking@chicagoshots.com")||href.startsWith("https://calendar.app.google/"))trackWebsiteEvent("cta_click");
 });
 form?.addEventListener("input",()=>{if(!inquiryStarted){inquiryStarted=true;trackWebsiteEvent("inquiry_start");}});
