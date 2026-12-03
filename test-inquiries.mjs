@@ -5,8 +5,10 @@ import { randomUUID } from 'node:crypto';
 
 // Every request and timer is intercepted. No real inquiry or analytics is sent.
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
-function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.com', search = '?utm_source=instagram&utm_campaign=private@example.com', projectType = 'Sports or athlete' } = {}) {
-  const calls = [], listeners = {}, classes = new Set(), values = new Map(), timers = new Map();
+const measurement = fs.readFileSync(new URL('./website-analytics.js', import.meta.url), 'utf8');
+function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false } = {}) {
+  const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
+  let storageAccesses = 0;
   let mode = 'failure', nextTimer = 0, resets = 0;
   const inputs = Object.fromEntries(Object.entries({
     name: 'Private Client', email: 'private@example.com', message: 'A project description for this isolated fixture.',
@@ -23,7 +25,7 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     reset() { resets++; for (const input of Object.values(inputs)) input.value = ''; },
   };
   const status = { textContent: '', classList: { toggle() {} } };
-  const location = { search, pathname: '/', origin };
+  const location = { search, pathname, origin };
   const scoreHandlers = {}, toggleHandlers = {};
   const soundtrack = {
     dataset: { src: 'assets/chicagoshots-score.mp3' }, paused: true, source: false, plays: 0,
@@ -45,8 +47,11 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
     URL, URLSearchParams, Date, Math, console, crypto: { randomUUID }, location, AbortController,
     setTimeout(callback, delay) { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
     clearTimeout(id) { timers.delete(id); },
-    navigator: { doNotTrack: dnt ? '1' : '0' },
-    sessionStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
+    navigator: { doNotTrack: dnt ? '1' : '0', globalPrivacyControl: gpc },
+    sessionStorage: {
+      getItem(key) { storageAccesses++; if (blockedStorage) throw new Error('Storage blocked'); return values.get(key) ?? null; },
+      setItem(key, value) { storageAccesses++; if (blockedStorage) throw new Error('Storage blocked'); values.set(key, value); },
+    },
     FormData: class { entries() { return Object.values(inputs).filter(input => !input.disabled).map(input => [input.name, input.value]); } },
     fetch(url, options) {
       const call = { url, payload: JSON.parse(options.body), options }; calls.push(call);
@@ -60,23 +65,32 @@ function fixture({ dnt = false, score = false, origin = 'https://chicagoshots.co
       return Promise.resolve({ ok, json: async () => ({ ok }) });
     },
     document: {
-      referrer: 'https://instagram.com/secret?token=private', body: { classList: { remove() {} } },
+      referrer, body: { classList: { remove() {} } },
       querySelector: selector => nodes[selector] || null,
       querySelectorAll: selector => selector.startsWith('video')
         ? [film, backdrop, cardPreview].filter(player => ![...selector.matchAll(/:not\(\[([^\]]+)\]\)/g)].some(([, attribute]) => player.hasAttribute(attribute))) : [],
-      addEventListener: (key, handler) => { listeners['document-' + key] = handler; },
+      addEventListener: (key, handler) => {
+        (documentListeners[key] ||= []).push(handler);
+        listeners['document-' + key] = event => documentListeners[key].forEach(listener => listener(event));
+      },
     },
     window: { location, scrollY: 0, addEventListener() {} },
   };
-  vm.runInNewContext(script, context);
+  const sandbox = vm.createContext(context);
+  vm.runInContext(measurement, sandbox);
+  if (!measurementOnly) vm.runInContext(script, sandbox);
   return {
     calls, classes, values, timers, status, soundtrack, film, backdrop, cardPreview, scoreStatus, inputs, controls, submitButton, location,
     get resets() { return resets; },
+    get storageAccesses() { return storageAccesses; },
     setMode(value) { mode = value; },
     edit(name, value) { if (inputs[name].disabled) return false; inputs[name].value = value; return true; },
     submit: () => listeners.submit({ preventDefault() {} }),
     toggleScore: () => toggleHandlers.click(),
     playEvent: target => listeners['document-play']({ target }),
+    click(href) { listeners['document-click']({ target: { closest: () => ({ getAttribute: () => href, dataset: {} }) } }); },
+    fields: () => context.window.ChicagoShotsMeasurement.attributionFields(),
+    track: event => context.window.ChicagoShotsMeasurement.track(event),
   };
 }
 
@@ -204,4 +218,92 @@ for (const dnt of [false, true]) {
   assert.equal(f.soundtrack.paused, true, 'Starting a film pauses the score');
 }
 
-console.log('PASS inquiry content-aware retry, locked controls and edit preservation, timeout recovery, success-only conversion, attribution privacy, Do Not Track, local preview, and score audio coordination');
+{
+  const sharedValues = new Map();
+  const landing = fixture({ sharedValues, search: '?utm_source=instagram&utm_medium=social&utm_campaign=december_sports&work=sports', referrer: 'https://l.instagram.com/?secret=private' });
+  const sports = fixture({ sharedValues, measurementOnly: true, pathname: '/sports/', search: '', referrer: 'https://chicagoshots.com/' });
+  assert.equal(sports.calls[0].payload.page, '/sports', 'Trailing slash sports URL uses the server page enum');
+  assert.equal(sports.calls[0].payload.source, 'instagram');
+  assert.equal(sports.calls[0].payload.campaign, 'december_sports');
+  assert.equal(sports.calls[0].payload.session, landing.calls[0].payload.session, 'The same tab retains its visit identity');
+  sports.click('#sports-reels');
+  assert.equal(sports.calls.length, 1, 'Exploring reels is not counted as booking intent');
+  sports.click('../?project=sports#contact');
+  assert.equal(sports.calls[1].payload.event, 'cta_click', 'Cross-page booking links count on the sports page');
+  const booking = fixture({ sharedValues, search: '?project=sports', referrer: 'https://chicagoshots.com/sports/', projectType: '' });
+  assert.equal(booking.inputs.project_type.value, 'Sports or athlete');
+  booking.setMode('success'); await booking.submit();
+  const inquiry = booking.calls.find(call => call.url.endsWith('/inquiries')).payload;
+  assert.equal(inquiry.utm_source, 'instagram');
+  assert.equal(inquiry.utm_medium, 'social');
+  assert.equal(inquiry.utm_campaign, 'december_sports');
+  assert.equal(inquiry.landing_url, 'https://chicagoshots.com/');
+  assert.equal(inquiry.referrer_url, 'https://l.instagram.com', 'Only the external referrer origin is retained');
+  assert.equal(booking.calls.at(-1).payload.event, 'inquiry_submit');
+  for (const f of [landing, sports, booking]) {
+    for (const call of f.calls.filter(call => call.url.endsWith('/website-events'))) {
+      assert.deepEqual(Object.keys(call.payload).sort(), ['campaign', 'event', 'id', 'page', 'session', 'source'], 'Counters retain the strict server contract');
+      assert(!JSON.stringify(call.payload).includes('private'));
+    }
+  }
+  assert(![...sharedValues.values()].join('').includes('secret'), 'No full referrer/query or form details enter attribution storage');
+  const renewed = fixture({ sharedValues, search: '?utm_source=facebook&utm_campaign=new_release', referrer: 'https://chicagoshots.com/sports/' });
+  assert.equal(renewed.fields().utm_source, 'facebook', 'An explicit new campaign replaces the previous touch');
+  assert.equal(renewed.fields().utm_medium, '', 'Missing new campaign fields do not inherit old labels');
+  for (const privacy of [{ dnt: true }, { gpc: true }]) {
+    const f = fixture({ ...privacy, sharedValues, search: '', referrer: '' });
+    assert.equal(f.storageAccesses, 0, 'Privacy preferences suppress reading existing attribution as well as writing it');
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.fields().utm_source, '', 'Private visits never recover old tracking labels');
+    assert.equal(f.storageAccesses, 0);
+  }
+}
+
+for (const [referrer, source] of [
+  ['https://youtu.be/example', 'youtube'], ['https://l.facebook.com/l.php?private=value', 'facebook'],
+  ['https://instagram.com.attacker.example/', 'referral'], ['https://chicagoshots.com/sports/', 'direct'], ['', 'direct'],
+]) {
+  const f = fixture({ search: '', referrer });
+  assert.equal(f.calls[0].payload.source, source);
+}
+for (const href of ['https://attacker.example/#contact', '#sports-reels', 'mailto:elsewhere@example.com', 'https://calendar.app.google.attacker.example/book']) {
+  const f = fixture(); f.click(href);
+  assert.equal(f.calls.length, 1, 'Unrelated links are not booking conversions');
+}
+for (const href of ['#contact', '/?project=sports#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
+  const f = fixture(); f.click(href);
+  assert.equal(f.calls.at(-1).payload.event, 'cta_click');
+}
+{
+  const f = fixture({ search: '?utm_source=private%40example.com&utm_campaign=' + 'x'.repeat(81) + '&pf_campaign=%3Cscript%3E', referrer: '' });
+  assert.equal(f.fields().utm_source, ''); assert.equal(f.fields().utm_campaign, ''); assert.equal(f.fields().campaign_tag, '');
+  assert.equal(f.calls[0].payload.source, 'direct'); assert.equal(f.calls[0].payload.campaign, '');
+  assert(![...f.values.values()].join('').includes('private'));
+  f.track('invented_event'); assert.equal(f.calls.length, 1, 'Unapproved event names are suppressed');
+}
+{
+  const f = fixture({ blockedStorage: true }); f.setMode('success'); await f.submit();
+  assert.equal(f.calls.length, 1, 'Blocked storage disables counters without breaking inquiry submission');
+  assert.equal(f.calls[0].payload.utm_source, 'instagram');
+  assert.equal(f.resets, 1);
+}
+for (const corrupt of ['not-json', '{}', JSON.stringify({ version: 1, updated: Date.now() + 100000, source: 'instagram' })]) {
+  const f = fixture({ sharedValues: new Map([['chicagoshots-attribution-v1', corrupt]]), search: '', referrer: '' });
+  assert.equal(f.calls[0].payload.source, 'direct', 'Malformed storage safely starts a fresh visit');
+}
+{
+  const f = fixture({ search: '?utm_source=facebook', referrer: '' });
+  const saved = JSON.parse(f.values.get('chicagoshots-attribution-v1'));
+  saved.updated = Date.now() - 31 * 60 * 1000;
+  f.values.set('chicagoshots-attribution-v1', JSON.stringify(saved));
+  const expired = fixture({ sharedValues: f.values, search: '', referrer: '' });
+  assert.equal(expired.calls[0].payload.source, 'direct', 'An expired campaign is not silently carried into a later visit');
+}
+{
+  const f = fixture({ pathname: '/reviews/', measurementOnly: true, search: '', referrer: '' });
+  assert.equal(f.calls.length, 0, 'Unsupported pages never masquerade as homepage views');
+  const preview = fixture({ origin: 'http://localhost:8765' });
+  assert.equal(preview.storageAccesses, 0, 'Preview does not store campaign analytics');
+}
+
+console.log('PASS inquiry retry/timeout/controls, success-only conversion, cross-page social attribution, sports visits and booking intent, strict counters, campaign replacement/expiry, referrer privacy, corrupt/blocked storage, DNT/GPC, local preview, and audio coordination');
