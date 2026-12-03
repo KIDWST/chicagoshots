@@ -1,0 +1,14 @@
+/* The same wordmark signs the four studio pages. */
+.studio-mark {
+  display: inline-flex;
+  align-items: baseline;
+  color: inherit;
+  font: 700 clamp(1.55rem, 2.15vw, 2.05rem)/1 system-ui, sans-serif;
+  letter-spacing: -.085em;
+  white-space: nowrap;
+}
+.studio-mark em {
+  font: italic 500 1.15em/.85 "Studio Editorial", Georgia, serif;
+  letter-spacing: -.08em;
+  margin-left: .045em;
+}

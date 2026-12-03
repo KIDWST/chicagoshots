@@ -7,7 +7,8 @@
   const buttons = [...stage.querySelectorAll('[data-stage-select]')];
   if (buttons.length < 2) return;
   const header = document.querySelector('[data-header]');
-  const dialog = stage.querySelector('[data-stage-screen]');
+  const dialog = document.querySelector('[data-stage-screen]');
+  const archive = track.closest('[data-studio-archive]');
   const menu = document.querySelector('[data-menu]');
   const inner = stage.querySelector('.hero-inner');
   const work = stage.querySelector('.showcase-work');
@@ -85,12 +86,12 @@
     const available = window.innerHeight - top;
     // Include overflowing content when a compact viewport gives the inner grid a
     // fixed height. An expanded project panel must not be pinned below the fold.
-    const height = Math.max(stage.getBoundingClientRect().height, inner?.scrollHeight || 0);
+    const height = archive && !archive.open ? 0 : Math.max(stage.getBoundingClientRect().height, inner?.scrollHeight || 0);
     const motionReduced = Boolean(reduced?.matches);
     if (lastLayout && Math.abs(lastLayout.top - top) <= .5 && Math.abs(lastLayout.height - height) <= .5 && Math.abs(lastLayout.available - available) <= .5 && lastLayout.motionReduced === motionReduced) return;
     lastLayout = { top, height, available, motionReduced };
     // Short viewports and reduced motion keep a normal, unpinned hero with swipes.
-    enabled = !motionReduced && available >= height - 2;
+    enabled = height > 0 && !motionReduced && available >= height - 2;
     step = Math.max(230, Math.min(430, available * .55));
     travel = enabled ? step * (buttons.length - .2) : 0;
     track.style.setProperty('--hero-travel', travel + 'px');
@@ -109,6 +110,7 @@
     measurePending = true;
     requestAnimationFrame(() => { measurePending = false; measure(); });
   }
+  archive?.addEventListener('toggle', scheduleMeasure);
 
   stage.addEventListener('chicagoshots:project-change', event => {
     const next = buttons.findIndex(button => button.dataset.stageSelect === event.detail?.project);

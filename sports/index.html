@@ -17,18 +17,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261203">
     <link rel="stylesheet" href="../studio-cover.css?v=20261203">
-    <link rel="stylesheet" href="portfolio.css?v=20261203-sportsfolio">
+    <link rel="stylesheet" href="portfolio.css?v=20261203-field">
     <link rel="stylesheet" href="photo-carousel.css?v=20261201-context">
     <link rel="stylesheet" href="../magic-motion.css?v=20261201-lettering">
     <link rel="stylesheet" href="../magic-interactions.css?v=20261201-magic">
+    <link rel="stylesheet" href="../studio-mark.css">
   </head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="header-inner shell sports-header">
         <a class="brand" href="../" aria-label="ChicagoShots home">
-          <img class="brand-logo" src="../assets/chicagoshots-facebook-logo.jpg" alt="" width="1080" height="1080">
-          <span class="brand-name">Chicago<span>Shots</span></span>
+          <span class="studio-mark">Chicago<em>Shots</em></span>
         </a>
         <nav class="sports-nav" aria-label="Main navigation">
           <a href="../portfolio/">Portfolio</a>
@@ -40,28 +40,28 @@
 
     <main id="main" tabindex="-1">
       <section class="sports-opening" aria-labelledby="sports-heading">
-        <div class="sports-opening-copy">
-          <p class="sports-kicker">Sportsfolio</p>
-          <h1 id="sports-heading" data-magic-hero>For the love<br><em>of the game.</em></h1>
-          <p class="sports-intro">Game action, athlete portraits, team promos, and documentary films for Chicago athletes, teams, and coaches.</p>
-          <div class="sports-opening-actions">
-            <a class="button sports-book" href="#sports-reels"><span class="sports-play-mark" aria-hidden="true"></span>Explore the reel deck</a>
-            <a class="sports-opening-link" href="#sports-films">Watch the full films</a>
-            <a class="sports-opening-link" href="#sports-photos">Explore photos</a>
-            <button class="title-replay" type="button" data-replay-title hidden>Replay intro</button>
-          </div>
-        </div>
         <figure class="sports-opening-photo">
-          <img src="../assets/sports-photos/elgin-quarterback-v2-960.webp" srcset="../assets/sports-photos/elgin-quarterback-v2-480.webp 480w, ../assets/sports-photos/elgin-quarterback-v2-960.webp 960w, ../assets/sports-photos/elgin-quarterback-v2.webp 1080w" sizes="(max-width: 680px) 88vw, 56rem" alt="The real Elgin quarterback holding the football and looking downfield during the night game, with his original face, hands and uniform." width="1080" height="1080" fetchpriority="high">
-          <figcaption><span>From the ChicagoShots archive</span><strong>Elgin football</strong></figcaption>
+          <picture>
+            <source media="(max-width: 690px)" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w" sizes="100vw" width="1638" height="2048">
+            <img src="../assets/elite-sports-football.webp" width="2000" height="1125" fetchpriority="high" alt="An Elgin receiver rises between two defenders for a catch under the stadium lights.">
+          </picture>
+          <figcaption>Elgin football</figcaption>
         </figure>
-        <div class="sports-opening-meta" aria-label="Sports production services"><span>Game-day films</span><span>Athlete portraits</span><span>Team stories</span></div>
+        <div class="sports-opening-copy">
+          <h1 id="sports-heading">Sportsfolio</h1>
+          <p class="sports-intro">Chicago sports films and photography, from the training room to Soldier Field.</p>
+        </div>
+        <nav class="sports-opening-actions" aria-label="Browse the Sportsfolio">
+          <a href="#sports-films">Films</a>
+          <a href="#sports-reels">Athlete &amp; team reels</a>
+          <a href="#sports-photos">Photography</a>
+        </nav>
       </section>
 
       <section class="shell sports-section" id="sports-films" aria-labelledby="sports-films-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">From the field</p><h2 id="sports-films-heading" data-magic-title>Featured films.</h2></div>
-          <p>Watch the full edits from Soldier Field, the Hawks documentary, and the Bolingbrook football promo.</p>
+          <h2 id="sports-films-heading">Featured films</h2>
+          <p>Girls’ flag football at Soldier Field, a season with the Hawks, and Bolingbrook’s team film.</p>
         </div>
         <div class="sports-film-grid">
           <article class="sports-film sports-film-lead" id="soldier-field-film" aria-labelledby="film-soldier-field">
@@ -105,7 +105,7 @@
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
             </div>
             <div class="sports-film-moments" data-film-moments hidden>
-              <div class="sports-moments-heading"><p>Inside the film</p><span>Pick a frame. Keep watching.</span></div>
+              <div class="sports-moments-heading"><p>Jump to a moment</p></div>
               <div class="sports-moment-track" role="group" aria-label="Jump to a moment in Hawks 2025 Mix">
                 <button type="button" data-film-seek="30" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 0:30"><img src="../assets/football/hawks-moments/moment-030.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT30S">0:30</time></button>
                 <button type="button" data-film-seek="105" aria-controls="hawks-player" aria-label="Play Hawks 2025 Mix from 1:45"><img src="../assets/football/hawks-moments/moment-105.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><time datetime="PT1M45S">1:45</time></button>
@@ -140,8 +140,8 @@
 
       <section class="shell sports-section" id="sports-reels" aria-labelledby="sports-reels-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">Sports reels</p><h2 id="sports-reels-heading" data-magic-title>The reel deck.</h2></div>
-          <p>Game-day highlights, athlete profiles, and team promos. Spin through the deck or open the wall to see every cut.</p>
+          <h2 id="sports-reels-heading">Athlete &amp; team reels</h2>
+          <p>Mount Carmel training sessions, Tri-City team intros, and the Elgin–Larkin rivalry.</p>
         </div>
         <section class="sports-native-reel" id="sports-reel-player" data-sports-reel-player aria-labelledby="sports-reel-title" hidden>
           <header class="sports-reel-header">
@@ -230,8 +230,8 @@
 
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
         <div class="sports-section-heading">
-          <div><p class="sports-kicker">Elite sports photography</p><h2 id="sports-photos-heading" data-magic-title>A split second.<br>A whole story.</h2></div>
-          <p>Football, basketball, and flag football. Tight action crops and clean, natural detail from real game days.</p>
+          <h2 id="sports-photos-heading">Sideline photography</h2>
+          <p>Six photographs from Elgin football, Shepard basketball, and the flag football field.</p>
         </div>
         <div class="photo-carousel" data-photo-carousel>
           <div class="photo-carousel-navigation" role="group" aria-label="Browse photos" data-photo-navigation hidden>
@@ -243,7 +243,7 @@
             <li data-photo-slide data-photo-shape="action">
               <figure>
                 <a href="../assets/sports-photos/contested-catch-context-v3.webp" data-photo-comparison="../assets/sports-photos/before-contested-catch-context-v3.webp" data-photo-original="../assets/elite-sports-football.webp" data-photo-original-width="2000" data-photo-original-height="1125" aria-label="View contested catch full size">
-                  <img src="../assets/sports-photos/contested-catch-context-v3-960.webp" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w, ../assets/sports-photos/contested-catch-context-v3.webp 1638w" sizes="(max-width: 680px) 88vw, 56rem" alt="The real Elgin receiver catches the football above two defenders, with both defenders’ reaching arms and legs visible and the players framed from gloves to cleats." width="1638" height="2048" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/contested-catch-context-v3-960.webp" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w, ../assets/sports-photos/contested-catch-context-v3.webp 1638w" sizes="(max-width: 680px) 88vw, 56rem" alt="An Elgin receiver reaches above two defenders for the ball." width="1638" height="2048" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Contested catch</strong><span>Football</span></figcaption>
               </figure>
@@ -251,7 +251,7 @@
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
                 <a href="../assets/sports-photos/sideline-profile-v2.webp" data-photo-comparison="../assets/sports-photos/before-sideline-profile-v2.webp" data-photo-original="../assets/football/white-helmet-profile.webp" data-photo-original-width="1600" data-photo-original-height="1068" aria-label="View sideline portrait full size">
-                  <img src="../assets/sports-photos/sideline-profile-v2-960.webp" srcset="../assets/sports-photos/sideline-profile-v2-480.webp 480w, ../assets/sports-photos/sideline-profile-v2-960.webp 960w, ../assets/sports-photos/sideline-profile-v2-1280.webp 1280w, ../assets/sports-photos/sideline-profile-v2.webp 1380w" sizes="(max-width: 680px) 88vw, 56rem" alt="A close portrait of the real football athlete in a white helmet and MC jersey, with natural afternoon light and maroon uniforms behind him." width="1380" height="1725" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/sideline-profile-v2-960.webp" srcset="../assets/sports-photos/sideline-profile-v2-480.webp 480w, ../assets/sports-photos/sideline-profile-v2-960.webp 960w, ../assets/sports-photos/sideline-profile-v2-1280.webp 1280w, ../assets/sports-photos/sideline-profile-v2.webp 1380w" sizes="(max-width: 680px) 88vw, 56rem" alt="A helmeted Mount Carmel player watches from the sideline." width="1380" height="1725" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Sideline portrait</strong><span>Football</span></figcaption>
               </figure>
@@ -259,7 +259,7 @@
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
                 <a href="../assets/sports-photos/helmet-detail-v2.webp" data-photo-comparison="../assets/sports-photos/before-helmet-detail-v2.webp" data-photo-original="../assets/football/helmet-detail.webp" data-photo-original-width="1600" data-photo-original-height="2397" aria-label="View helmet detail full size">
-                  <img src="../assets/sports-photos/helmet-detail-v2-960.webp" srcset="../assets/sports-photos/helmet-detail-v2-480.webp 480w, ../assets/sports-photos/helmet-detail-v2-960.webp 960w, ../assets/sports-photos/helmet-detail-v2-1280.webp 1280w, ../assets/sports-photos/helmet-detail-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A hand rests on the real white football helmet with its lime and blue wing decal, with the original facemask hardware and scuffs." width="1365" height="2048" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/helmet-detail-v2-960.webp" srcset="../assets/sports-photos/helmet-detail-v2-480.webp 480w, ../assets/sports-photos/helmet-detail-v2-960.webp 960w, ../assets/sports-photos/helmet-detail-v2-1280.webp 1280w, ../assets/sports-photos/helmet-detail-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A player’s hand rests on a scuffed white helmet with a lime and blue wing." width="1365" height="2048" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Helmet detail</strong><span>Football</span></figcaption>
               </figure>
@@ -267,7 +267,7 @@
             <li data-photo-slide data-photo-shape="square">
               <figure>
                 <a href="../assets/sports-photos/elgin-quarterback-v2.webp" data-photo-comparison="../assets/sports-photos/before-elgin-quarterback-v2.webp" data-photo-original="../assets/football/elgin-quarterback.webp" data-photo-original-width="1080" data-photo-original-height="1080" aria-label="View Elgin quarterback full size">
-                  <img src="../assets/sports-photos/elgin-quarterback-v2-960.webp" srcset="../assets/sports-photos/elgin-quarterback-v2-480.webp 480w, ../assets/sports-photos/elgin-quarterback-v2-960.webp 960w, ../assets/sports-photos/elgin-quarterback-v2.webp 1080w" sizes="(max-width: 680px) 88vw, 56rem" alt="The real Elgin quarterback holding the football and looking downfield during the night game, with his original face, hands and uniform." width="1080" height="1080" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/elgin-quarterback-v2-960.webp" srcset="../assets/sports-photos/elgin-quarterback-v2-480.webp 480w, ../assets/sports-photos/elgin-quarterback-v2-960.webp 960w, ../assets/sports-photos/elgin-quarterback-v2.webp 1080w" sizes="(max-width: 680px) 88vw, 56rem" alt="The Elgin quarterback holds the ball at his chest and scans downfield." width="1080" height="1080" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Elgin quarterback</strong><span>Football</span></figcaption>
               </figure>
@@ -275,7 +275,7 @@
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
                 <a href="../assets/sports-photos/basketball-action-v2.webp" data-photo-comparison="../assets/sports-photos/before-basketball-action-v2.webp" data-photo-original="../assets/sports-basketball.webp" data-photo-original-width="1133" data-photo-original-height="1700" aria-label="View at the rim full size">
-                  <img src="../assets/sports-photos/basketball-action-v2-960.webp" srcset="../assets/sports-photos/basketball-action-v2-480.webp 480w, ../assets/sports-photos/basketball-action-v2-960.webp 960w, ../assets/sports-photos/basketball-action-v2-1280.webp 1280w, ../assets/sports-photos/basketball-action-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="The real Shepard basketball athlete airborne beneath the hoop with the ball and orange shoes visible in the original gym." width="1365" height="2048" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/basketball-action-v2-960.webp" srcset="../assets/sports-photos/basketball-action-v2-480.webp 480w, ../assets/sports-photos/basketball-action-v2-960.webp 960w, ../assets/sports-photos/basketball-action-v2-1280.webp 1280w, ../assets/sports-photos/basketball-action-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A Shepard player rises beneath the rim with the ball in one hand." width="1365" height="2048" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>At the rim</strong><span>Basketball</span></figcaption>
               </figure>
@@ -283,7 +283,7 @@
             <li data-photo-slide data-photo-shape="wide">
               <figure>
                 <a href="../assets/sports-photos/flag-football-action-v2.webp" data-photo-comparison="../assets/sports-photos/before-flag-football-action-v2.webp" data-photo-original="../assets/sports-flag-football.webp" data-photo-original-width="1700" data-photo-original-height="1133" aria-label="View field level full size">
-                  <img src="../assets/sports-photos/flag-football-action-v2-960.webp" srcset="../assets/sports-photos/flag-football-action-v2-480.webp 480w, ../assets/sports-photos/flag-football-action-v2-960.webp 960w, ../assets/sports-photos/flag-football-action-v2.webp 1000w" sizes="(max-width: 680px) 88vw, 56rem" alt="A tighter crop of the real flag football contest as defenders reach toward the ball carrier on the original outdoor field." width="1000" height="720" loading="lazy" decoding="async">
+                  <img src="../assets/sports-photos/flag-football-action-v2-960.webp" srcset="../assets/sports-photos/flag-football-action-v2-480.webp 480w, ../assets/sports-photos/flag-football-action-v2-960.webp 960w, ../assets/sports-photos/flag-football-action-v2.webp 1000w" sizes="(max-width: 680px) 88vw, 56rem" alt="Two defenders close in on a flag football ball carrier." width="1000" height="720" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Field level</strong><span>Flag football</span></figcaption>
               </figure>
@@ -295,11 +295,10 @@
 
       <section class="shell sports-booking" aria-labelledby="sports-booking-heading">
         <div>
-          <p class="sports-kicker">Let’s make your next highlight</p>
-          <h2 id="sports-booking-heading" data-magic-title>Your game.<br>Our lens.</h2>
+          <h2 id="sports-booking-heading">Book game-day coverage</h2>
           <p>Share your team, venue, and schedule to check availability.</p>
         </div>
-        <a class="button sports-book" href="../?project=sports#contact">Start a sports inquiry</a>
+        <a class="button sports-book" href="../?project=sports#contact">Check availability</a>
       </section>
     </main>
 

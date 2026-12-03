@@ -41,38 +41,50 @@
 .home .site-header .score-toggle { color: #dfded7; }
 .home .site-header :focus-visible, .studio-cover :focus-visible { outline-color: var(--studio-red); }
 
-.studio-cover { background: var(--studio-black); color: var(--studio-white); }
+.studio-cover { position: relative; background: var(--studio-black); color: var(--studio-white); }
 .studio-cover:not([data-cover-ready]) #flag-football:not(:target),
 .studio-cover:not([data-cover-ready]):has(#flag-football:target) #wedding-film { display: none; }
 .studio-cover [data-cover-panel] { scroll-margin-top: 3.1rem; }
-.cover-program { background: var(--studio-black); border-bottom: 1px solid var(--studio-rule); }
-.cover-program-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.program-label, .wedding-credit {
+.cover-program {
+  position: absolute;
+  z-index: 2;
+  top: clamp(.85rem, 2.3vw, 2.2rem);
+  right: clamp(1.125rem, 4vw, 5rem);
+}
+.cover-program-inner.shell { width: auto; }
+.wedding-credit {
   font: 500 .8125rem/1.4 var(--studio-mono);
   text-transform: uppercase;
   letter-spacing: .09em;
 }
-.program-label { color: #c7c1b6; }
-.program-links { display: flex; align-items: stretch; gap: clamp(1.1rem, 2.7vw, 2.75rem); }
+.program-links {
+  display: flex;
+  gap: .1rem;
+  padding: .18rem;
+  border: 1px solid #fffcf45e;
+  border-radius: 3rem;
+  background: #171714cc;
+  backdrop-filter: blur(8px);
+}
 .program-links a {
   display: flex;
   align-items: center;
-  min-height: 2.9rem;
-  padding: .45rem .12rem;
-  border-block: 2px solid transparent;
-  color: #d3cec4;
-  font: 650 .9375rem/1.3 var(--body);
+  min-height: 2.5rem;
+  padding: .4rem 1rem;
+  border-radius: 2rem;
+  color: #f7f3e9;
+  font: 600 .875rem/1.3 var(--body);
   text-decoration: none;
 }
 .program-links a:hover { color: #fff; }
-.program-links a[aria-current]:not([aria-current="false"]) { color: var(--studio-white); border-bottom-color: var(--studio-red); }
+.program-links a[aria-current="true"] { color: #1b1a17; background: #fbf7ec; }
 
 .wedding-premiere {
   background: #211b17;
   color: #fff9ed;
 }
 .wedding-project {
-  --cover-nav-height: calc(7.3rem + 2px);
+  --cover-nav-height: calc(4.4rem + 1px);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -122,7 +134,7 @@
   min-height: 2.8rem;
   padding: .6rem 1rem;
   border: 1px solid #f4f0e785;
-  border-radius: 2px;
+  border-radius: 2rem;
   color: var(--studio-white);
   background: #1a1612d9;
   font: 700 .9375rem/1.3 var(--body);
@@ -133,11 +145,11 @@
 .wedding-watch small { font: 500 .8125rem/1.2 var(--studio-mono); }
 
 @media (max-width: 680px) {
-  .cover-program-inner { gap: .75rem; }
-  .program-label { font-size: .75rem; letter-spacing: .05em; }
-  .program-links { gap: .75rem; }
-  .program-links a { font-size: .875rem; }
-  .wedding-project { --cover-nav-height: calc(6.8rem + 2px); }
+  .cover-program { position: static; padding-inline: 1.125rem; border-bottom: 1px solid var(--studio-rule); }
+  .program-links { justify-content: flex-start; gap: 1.35rem; padding: 0; border: 0; background: transparent; }
+  .program-links a { min-height: 2.75rem; padding: .4rem 0; border-radius: 0; }
+  .program-links a[aria-current="true"] { color: white; background: none; text-decoration: underline; text-underline-offset: .45em; }
+  .wedding-project { --cover-nav-height: calc(6.65rem + 2px); }
   .wedding-caption { align-items: start; flex-direction: column; }
   .wedding-credit { margin-bottom: .25rem; }
   #wedding-title { font-size: clamp(2.65rem, 10.25vw, 3.7rem); }

@@ -6,6 +6,7 @@
   const wall = library.querySelector('[data-project-wall]');
   const result = library.querySelector('[data-work-result]');
   const browser = library.querySelector('[data-work-browser]');
+  const index = library.querySelector('[data-film-index]');
   const scopes = [...library.querySelectorAll('[data-work-scope]')];
   const search = library.querySelector('[data-work-search]');
   const empty = library.querySelector('[data-work-empty]');
@@ -55,6 +56,7 @@
     let id;
     try { id=decodeURIComponent(location.hash.slice(1)); } catch { return false; }
     const card=cards.find(item => item.querySelector('.project-link')?.id===id);
+    if (index && (card || id === 'work-browser' || id === 'work-projects')) index.open = true;
     if(!card) return false;
     scope=card.dataset.workKind==='film'?'films':'featured'; category='all'; query='';
     if(search) search.value=''; apply(); return true;

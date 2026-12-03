@@ -3,6 +3,7 @@
   const showcase = document.querySelector('.showcase');
   const dialog = document.querySelector('[data-stage-screen]');
   if (!showcase || !dialog) return;
+  const archive = showcase.closest('[data-studio-archive]');
 
   const buttons = [...showcase.querySelectorAll('[data-stage-select]')];
   const panels = [...showcase.querySelectorAll('[data-stage-panel]')];
@@ -602,8 +603,12 @@
     // A film may also have an older link inside a featured scene. Keep that
     // alias working when its canonical playlist entry comes from the collection.
     const stageLink = [...showcase.querySelectorAll('[data-stage-play]')].find(link => link.id && '#' + link.id === location.hash);
+    const requestedScene = panels.some(panel => panel.dataset.stagePanel === requested);
+    if (archive && (stageLink || (requestedScene && (!location.hash || location.hash === '#top')))) {
+      archive.open = true;
+    }
     const hashProject = stageLink?.closest('[data-stage-panel]')?.dataset.stagePanel || hashFilm?.project;
-    const key = panels.some(panel => panel.dataset.stagePanel === requested) ? requested : hashProject || 'wedding';
+    const key = requestedScene ? requested : hashProject || 'wedding';
     selectProject(key, { writeHistory: false, animate: false, source: 'deeplink' });
   }
   window.addEventListener('popstate', readDeepLink);
