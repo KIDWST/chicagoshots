@@ -12,14 +12,18 @@
     const toggle = panel.querySelector('[data-cover-motion]');
     if (!video || !toggle || !('IntersectionObserver' in window)) return () => {};
 
+    const portrait = video.dataset.portraitSrc && window.matchMedia('(max-aspect-ratio: 4/5)');
     let inView = false;
     let pausedByVisitor = false;
-    let failed = false;
+    let loadedSource;
+    let failedSource;
     let generation = 0;
 
     function sync() {
       const attempt = ++generation;
-      const allowed = !failed && !reduced.matches && !connection?.saveData &&
+      const source = portrait?.matches ? video.dataset.portraitSrc : video.dataset.src;
+      if (source !== loadedSource) video.classList.remove('has-frame');
+      const allowed = source !== failedSource && !reduced.matches && !connection?.saveData &&
         !['2g', 'slow-2g'].includes(connection?.effectiveType) && document.documentElement.dataset.pageMotion !== 'off';
       toggle.hidden = !allowed;
       toggle.classList.toggle('is-paused', pausedByVisitor);
@@ -30,7 +34,12 @@
         video.pause();
         return;
       }
-      if (!video.hasAttribute('src')) video.src = video.dataset.src;
+      if (source !== loadedSource) {
+        const playhead = video.currentTime;
+        loadedSource = source;
+        video.src = source;
+        if (playhead > 0) video.currentTime = playhead;
+      }
       video.play().catch(error => {
         if (attempt !== generation || error.name === 'AbortError') return;
         pausedByVisitor = true;
@@ -39,11 +48,12 @@
     }
     video.addEventListener('playing', () => video.classList.add('has-frame'));
     video.addEventListener('error', () => {
-      failed = true;
+      failedSource = loadedSource;
       video.classList.remove('has-frame');
       sync();
     });
     toggle.addEventListener('click', () => { pausedByVisitor = !pausedByVisitor; sync(); });
+    portrait?.addEventListener('change', sync);
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       sync();

@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="magic-motion.css?v=20261203">
     <link rel="stylesheet" href="magic-interactions.css?v=20261201-magic">
     <link rel="stylesheet" href="collection-edition.css?v=20261203">
-    <link rel="stylesheet" href="studio-cover.css?v=20261203-wedding">
+    <link rel="stylesheet" href="studio-cover.css?v=20261203-immersive">
     <link rel="stylesheet" href="hero-stage.css?v=20261203">
   </head>
   <body class="home">
@@ -83,10 +83,13 @@
           </div>
         </nav>
         <section class="wedding-premiere" id="wedding-film" data-cover-panel="wedding" aria-labelledby="wedding-title">
-          <div class="wedding-project shell">
+          <div class="wedding-project">
             <div class="wedding-frame">
-              <img src="assets/wedding-feature/opening-1440.webp" srcset="assets/wedding-feature/opening-768.webp 768w, assets/wedding-feature/opening-1440.webp 1440w" sizes="(max-width: 800px) 100vw, 80vw" width="1440" height="810" fetchpriority="high" alt="The bride turns toward the camera as her veil catches the evening light.">
-              <video data-cover-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-preview.mp4" muted playsinline loop preload="none" aria-label="A moment from the Reinhofers’ wedding film"></video>
+              <picture>
+                <source media="(max-aspect-ratio: 4/5)" srcset="assets/wedding-feature/opening-portrait.webp" width="720" height="900">
+                <img src="assets/wedding-feature/opening-1440.webp" srcset="assets/wedding-feature/opening-768.webp 768w, assets/wedding-feature/opening-1440.webp 1440w, assets/wedding-feature/opening-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="The bride turns toward the camera as her veil catches the evening light.">
+              </picture>
+              <video data-cover-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-1080-preview.mp4" data-portrait-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-portrait-preview.mp4" muted playsinline loop preload="none" aria-label="A moment from the Reinhofers' wedding film"></video>
             </div>
             <div class="wedding-caption">
               <div><p class="wedding-credit">Wedding film</p><h2 id="wedding-title">The Reinhofers</h2></div>
@@ -577,7 +580,7 @@
     <script src="magic-motion.js?v=20261201-premiere" defer></script>
     <script src="hero-stage.js?v=20261201-framing" defer></script>
     <script src="cinema.js?v=20261203" defer></script>
-    <script src="studio-cover.js?v=20261203-wedding" defer></script>
+    <script src="studio-cover.js?v=20261203-immersive" defer></script>
     <script src="hero-explorer.js?v=20261203" defer></script>
     <script src="scene-direction.js?v=20261201-premiere" defer></script>
     <script src="sports/photo-carousel.js?v=20261201-browse" defer></script>
