@@ -228,12 +228,6 @@ p { max-width: 60ch; }
 }
 .stage-action:hover { color: var(--ink); background: var(--paper); border-color: var(--paper); }
 .play-mark { width: 0; height: 0; border-block: .25rem solid transparent; border-left: .41rem solid currentColor; }
-.stage-clip-links { display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
-.stage-clip-links a {
-  display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .35rem;
-  color: #dce8ff; font-size: .79rem; text-underline-offset: .24em;
-}
-.stage-clip-links a:hover { color: var(--accent); }
 .stage-dock { display: flex; align-items: stretch; min-width: 0; gap: .5rem; border-top: 1px solid #82a4eb6e; }
 .stage-picker {
   position: relative;
@@ -573,8 +567,6 @@ p { max-width: 60ch; }
   .hero-copy { margin-bottom: 1.35rem; }
   .stage-picker button { flex-basis: 7.05rem; }
   .stage-tools .stage-step { display: none; }
-  .stage-clip-links { flex-basis: 100%; }
-  .stage-clip-links a { min-height: 1.85rem; }
   .section-head, .reviews-callout-inner { display: grid; justify-items: start; gap: 1rem; }
   .service-grid, .process-layout, .contact-layout { grid-template-columns: minmax(0, 1fr); }
   .reel-entry-inner { grid-template-columns: minmax(0,1fr); }

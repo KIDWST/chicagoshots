@@ -39,7 +39,6 @@
 .stage-heading strong { font: 500 clamp(1.5rem,2.3vw,2.4rem)/1.1 var(--display); letter-spacing: -.05em; }
 .stage-heading > span { color: #c1ccdc; font-size: .875rem; font-weight: 500; }
 .stage-action { gap: .7rem; min-height: 2.8rem; padding: .65rem 1rem; border: 1px solid #c0d0e966; border-radius: 0; background: #0b101977; font-size: .875rem; font-weight: 700; }
-.stage-clip-links a { min-height: 2.75rem; font-size: .875rem; }
 .stage-dock { gap: .8rem; border-color: #b1ccff66; }
 .stage-picker { gap: .4rem; padding: .65rem 0 .1rem; scrollbar-width: none; }
 .stage-picker::-webkit-scrollbar { display: none; }

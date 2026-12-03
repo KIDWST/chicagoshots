@@ -98,8 +98,8 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
     if (sources[key]) links[key] = add(panels[key], 'a', { href: sources[key], 'data-stage-play': key + ' film' });
     images[key] = add(showcase, 'img', { 'data-stage-image': key, 'data-stage-motion': key === 'sports' ? '' : 'assets/' + key + '-preview.mp4', 'data-stage-src': 'assets/' + key + '.webp', 'data-stage-srcset': 'assets/' + key + '-small.webp 640w', src: key === 'wedding' ? 'assets/wedding.webp' : 'data:image/gif;base64,blank' });
   }
-  const extra = add(panels.ultimate, 'a', { href: 'assets/fourth-of-july.mp4', 'data-stage-play': 'Fourth of July' });
-  const extraUnder = add(panels.ultimate, 'a', { href: 'assets/twenty-and-under.mp4', 'data-stage-play': '$20 & Under' });
+  const extra = add(panels.ultimate, 'a', { href: 'assets/sample-cut-a.mp4', 'data-stage-play': 'Sample cut A' });
+  const extraB = add(panels.ultimate, 'a', { href: 'assets/sample-cut-b.mp4', 'data-stage-play': 'Sample cut B' });
   const preview = add(showcase, 'video', { 'data-stage-preview': '' });
   const tools = add(showcase, 'div', { 'data-stage-tools': '', hidden: '' });
   const backProject = add(tools, 'button', { 'data-stage-previous': '' });
@@ -119,9 +119,9 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   const library = {};
   for (const key of [...Object.keys(sources), 'hawks', 'soldier-field']) library[key] = add(document.body, 'a', { id: 'project-' + key, href: sources[key] || 'assets/' + key + '.mp4', 'data-film-src': sources[key] || 'assets/' + key + '.mp4', 'data-film-title': key + ' library film', 'data-film-id': key, 'data-film-poster': 'assets/' + key + '-poster.webp' });
   if (catalogCampaigns) {
-    extra.setAttribute('id', 'project-ultimate-fourth-of-july');
-    extraUnder.setAttribute('id', 'project-ultimate-twenty-and-under');
-    for (const id of ['fourth-of-july', 'twenty-and-under']) library[id] = add(document.body, 'a', {
+    extra.setAttribute('id', 'project-ultimate-sample-cut-a');
+    extraB.setAttribute('id', 'project-ultimate-sample-cut-b');
+    for (const id of ['sample-cut-a', 'sample-cut-b']) library[id] = add(document.body, 'a', {
       id: 'project-' + id, href: 'assets/' + id + '.mp4', 'data-film-src': 'assets/' + id + '.mp4',
       'data-film-title': id + ' library film', 'data-film-id': id,
     });
@@ -158,7 +158,7 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   const changes = [];
   showcase.addEventListener('chicagoshots:project-change', event => changes.push({ ...event.detail, current: showcase.dataset.currentProject, visible: !panels[event.detail.project].hidden }));
   vm.runInNewContext(code, context);
-  return { document, showcase, picker, buttons, panels, links, images, extra, extraUnder, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, custom, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, changes, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
+  return { document, showcase, picker, buttons, panels, links, images, extra, extraB, preview, backProject, nextProject, motion, feature, featureLabel, dialog, title, close, share, player, media, status, score, library, podcastService, unknown, custom, draft, contact, location, historyCalls, reducedQuery, connection, storage, clipboard, window, changes, intersect: ratio => observers[0].callback([{ intersectionRatio: ratio }]) };
 }
 
 {
@@ -214,7 +214,7 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   check(!nativeSeek.defaultPrevented, 'native media seek keys remain untouched');
 }
 {
-  for (const id of ['fourth-of-july', 'twenty-and-under']) {
+  for (const id of ['sample-cut-a', 'sample-cut-b']) {
     const f = fixture({ hash: '#project-ultimate-' + id, catalogCampaigns: true });
     equal(f.showcase.dataset.currentProject, 'ultimate', 'The bare legacy campaign hash still reveals its stage after catalog deduplication: ' + id);
     equal(f.panels.ultimate.hidden, false);
@@ -275,7 +275,7 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   f.dialog.close();
   equal(f.document.activeElement, f.library.hawks, 'native close/Escape restores the library opener');
   await f.extra.fire('click'); await f.share.fire('click');
-  equal(f.dialog.querySelector('.cinema-share-status').querySelector('a').href, 'https://chicagoshots.com/?work=ultimate#project-ultimate-fourth-of-july', 'alternate campaigns have exact share links rather than the primary spot');
+  equal(f.dialog.querySelector('.cinema-share-status').querySelector('a').href, 'https://chicagoshots.com/?work=ultimate#project-ultimate-sample-cut-a', 'alternate campaigns have exact share links rather than the primary spot');
   f.dialog.close();
 }
 {
@@ -388,8 +388,6 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
     [f.links.ultimate, 'Brand & business content', 'Brand or business content', 'brand', '14-second'],
     [f.library.hawks, 'Sports & athletes', 'Sports or athlete', 'sports', 'Hawks 2025'],
     [f.library['soldier-field'], 'Sports & athletes', 'Sports or athlete', 'sports', 'Soldier Field 2026'],
-    [f.extra, 'Brand & business content', 'Brand or business content', 'brand', 'Fourth of July'],
-    [f.extraUnder, 'Brand & business content', 'Brand or business content', 'brand', '$20 & Under'],
   ];
   const palette = new Set();
   for (const [link, label, value, query, note] of cases) {

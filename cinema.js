@@ -113,12 +113,9 @@
     ultimate: { service: 'brand', color: '#d2b8f5', note: 'A 14-second excerpt from the Ultimate Treasures holiday retail spot.' },
     hawks: { service: 'sports', color: '#b1ccff', note: 'The complete Hawks 2025 football mix.' },
     'soldier-field': { service: 'sports', color: '#9edee5', note: 'The full Soldier Field 2026 football film.' },
-    'fourth-of-july': { service: 'brand', color: '#eab6b6', note: 'The Ultimate Treasures Fourth of July retail campaign.' },
-    'twenty-and-under': { service: 'brand', color: '#e4d59e', note: 'The Ultimate Treasures “$20 & Under” retail campaign.' },
   };
   function contextFor(film) {
-    const basename = new URL(film.url).pathname.split('/').pop().replace(/\.[^.]+$/, '');
-    const key = ['fourth-of-july', 'twenty-and-under'].includes(basename) ? basename : film.contextId || film.project;
+    const key = film.contextId || film.project;
     const facts = Object.hasOwn(projectFacts, key) ? projectFacts[key] : {
       service: Object.hasOwn(services, film.service) ? film.service : 'other', color: '#b1ccff', note: film.note || '',
     };

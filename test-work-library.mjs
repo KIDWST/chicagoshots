@@ -36,7 +36,7 @@ function fixture({ reduced = false, saveData = false, effectiveType = '4g', hove
   const filters = new Element(); filters.hidden = true;
   const wall = new Element(), result = new Element(), viewer = new Element(); viewer.hidden = true;
   const browser = new Element(), search = new Element(), empty = new Element(), reset = new Element(); browser.hidden = empty.hidden = true;
-  result.textContent = '18 projects · 17 films';
+  result.textContent = '16 projects · 15 films';
   const buttons = Object.fromEntries(filterNames.map(name => { const button = new Element(); button.dataset.workFilter = name; button.setAttribute('aria-pressed', String(name === 'all')); return [name, button]; }));
   const scopes = Object.fromEntries(scopeNames.map(name => { const button = new Element(); button.dataset.workScope = name; button.setAttribute('aria-pressed', String(name === 'featured')); return [name, button]; }));
   filters.querySelectorAll = () => Object.values(buttons);
@@ -85,11 +85,11 @@ function fixture({ reduced = false, saveData = false, effectiveType = '4g', hove
   };
 }
 
-equal(cardMarkup.length, 18, 'The library contains 17 unique films and one photography overview');
+equal(cardMarkup.length, 16, 'The library contains 15 unique films and one photography overview');
 equal(cardMarkup.filter(card => /\sdata-featured(?:\s|>)/.test(card)).length, 8, 'The eight curated projects remain featured');
 const filmCards = cardMarkup.filter(card => /data-work-kind="film"/.test(card));
 const filmSources = filmCards.map(card => attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src'));
-equal(filmSources.length, 17); equal(new Set(filmSources).size, 17, 'A film cannot be counted twice under different project cards');
+equal(filmSources.length, 15); equal(new Set(filmSources).size, 15, 'A film cannot be counted twice under different project cards');
 const sportsFilms = new Set([
   ...[...sportsHtml.matchAll(/<a\b[^>]*href="\.\.\/([^"]+)"[^>]*data-reel-id=/g)].map(match => match[1]),
   ...[...sportsHtml.matchAll(/<source\b[^>]*src="\.\.\/([^"]+)"/g)].map(match => match[1]),
@@ -97,7 +97,7 @@ const sportsFilms = new Set([
 const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[^>]*>/g)]
   .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
 equal(sportsFilms.size, 11, 'Sportsfolio contains eight reels and three full sports films');
-equal(generalFilms.size, 6, 'Portfolio contains the wedding, the podcast and four brand films');
+equal(generalFilms.size, 4, 'Portfolio contains the wedding, the podcast and two brand films');
 for (const card of filmCards) {
   const source = attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src');
   const sports = attribute(card, 'data-category').split(' ').includes('sports');
@@ -108,7 +108,10 @@ for (const source of filmSources) check(fs.existsSync(new URL(source, import.met
 for (const [, poster] of markup.matchAll(/data-film-poster="([^"]+)"/g)) check(fs.existsSync(new URL(poster, import.meta.url)), 'Cinema poster exists: ' + poster);
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
 equal(new Set(ids).size, ids.length, 'Project additions do not introduce duplicate document IDs');
-for (const id of ['project-ultimate-fourth-of-july', 'project-ultimate-twenty-and-under']) check(ids.includes(id), 'Legacy campaign deep link remains present: ' + id);
+for (const slug of ['fourth-of-july', 'twenty-and-under']) {
+  for (const page of [html, portfolioHtml, sportsHtml]) check(!page.includes(slug), 'Retired films cannot appear in a public gallery or player: ' + slug);
+  for (const ext of ['mp4', 'webp']) check(!fs.existsSync(new URL('assets/ultimate-treasures/' + slug + '.' + ext, import.meta.url)), 'Retired media is absent from public assets: ' + slug);
+}
 check(/data-work-filters\s+hidden/.test(markup), 'Filters are hidden until their behavior is initialized');
 check(/data-work-browser\s+hidden/.test(markup), 'Search and scopes are hidden until their behavior is initialized');
 check(/<label\b[^>]*>[\s\S]*?<span>Find a film<\/span>[\s\S]*?<input\b[^>]*type="search"[^>]*data-work-search/.test(markup), 'The film search has a visible label');
@@ -133,7 +136,7 @@ for (const card of cardMarkup) {
   equal(f.cards.filter(card => !card.hidden && card.dataset.workKind === 'photography').length, 1);
   equal(f.scopes.featured.getAttribute('aria-pressed'), 'true'); equal(f.empty.hidden, true);
   for (const { preview } of f.cards) if (preview) { equal(preview.hasAttribute('src'), false); equal(preview.plays, 0); equal(preview.loads, 0); }
-  for (const [name, expected] of [['sports', 11], ['weddings', 1], ['brands', 4], ['podcasts', 1], ['all', 17]]) {
+  for (const [name, expected] of [['sports', 11], ['weddings', 1], ['brands', 2], ['podcasts', 1], ['all', 15]]) {
     f.scope('featured');
     f.filter(name);
     equal(f.cards.filter(card => !card.hidden).length, expected, `${name} shows the correct project set`);
@@ -156,7 +159,7 @@ for (const card of cardMarkup) {
 
 {
   const f = fixture(); f.scope('films');
-  equal(f.cards.filter(card => !card.hidden).length, 17, 'All films exposes every existing MP4');
+  equal(f.cards.filter(card => !card.hidden).length, 15, 'All films exposes every existing MP4');
   check(f.cards.find(card => card.dataset.workKind === 'photography').hidden, 'The photo overview has its own entry point outside All films');
   for (const card of f.cards.filter(card => card.dataset.workKind === 'film')) {
     f.scope('featured'); f.find(card.title);
@@ -164,25 +167,25 @@ for (const card of cardMarkup) {
     equal(f.wall.dataset.scope, 'films');
     check(f.cards.filter(candidate => !candidate.hidden).every(candidate => candidate.dataset.workKind === 'film'));
   }
-  f.scope('featured'); f.find('  ULTIMATE   fourth JULY  ');
-  equal(f.cards.filter(card => !card.hidden).length, 1); equal(f.cards.find(card => !card.hidden).link.id, 'project-fourth-of-july', 'Search uses all normalized terms independent of order and whitespace');
+  f.scope('featured'); f.find('  RETAIL   ultimate HOLIDAY  ');
+  equal(f.cards.filter(card => !card.hidden).length, 1); equal(f.cards.find(card => !card.hidden).link.id, 'project-ultimate', 'Search uses all normalized terms independent of order and whitespace');
   f.find('BóLÍNGBRÓÓK'); equal(f.cards.filter(card => !card.hidden).length, 1); equal(f.cards.find(card => !card.hidden).link.id, 'project-bolingbrook', 'Search is case and diacritic insensitive');
   f.find('Jamiere Moore'); equal(f.cards.find(card => card.link.id === 'project-elgin-larkin').hidden, false, 'Athlete metadata is searchable');
   f.find('Mount Carmel');
   for (const id of ['project-training', 'project-leroy-prothro']) equal(f.cards.find(card => card.link.id === id).hidden, false, 'Team search reaches its existing athlete films: ' + id);
   f.find('ultimate'); f.filter('sports'); equal(f.cards.filter(card => !card.hidden).length, 0); equal(f.empty.hidden, false); equal(f.result.textContent, '0 films', 'Search and genre combine instead of showing unrelated results');
   equal(f.search.value, 'ultimate', 'Genre selection preserves the typed search');
-  f.reset(); equal(f.search.value, ''); equal(f.search.focuses, 1); equal(f.cards.filter(card => !card.hidden).length, 17); equal(f.empty.hidden, true); equal(f.wall.dataset.filtered, 'false'); equal(f.buttons.all.getAttribute('aria-pressed'), 'true');
+  f.reset(); equal(f.search.value, ''); equal(f.search.focuses, 1); equal(f.cards.filter(card => !card.hidden).length, 15); equal(f.empty.hidden, true); equal(f.wall.dataset.filtered, 'false'); equal(f.buttons.all.getAttribute('aria-pressed'), 'true');
   f.find('This title does not exist'); equal(f.empty.hidden, false);
   f.scope('featured'); equal(f.search.value, ''); equal(f.cards.filter(card => !card.hidden).length, 8); equal(f.empty.hidden, true); equal(f.buttons.all.getAttribute('aria-pressed'), 'true', 'Featured resets the previous category and query');
-  f.filter('brands'); f.find('Holiday'); f.scope('films'); equal(f.search.value, ''); equal(f.cards.filter(card => !card.hidden).length, 17); equal(f.buttons.all.getAttribute('aria-pressed'), 'true', 'All films resets the previous category and query');
+  f.filter('brands'); f.find('Holiday'); f.scope('films'); equal(f.search.value, ''); equal(f.cards.filter(card => !card.hidden).length, 15); equal(f.buttons.all.getAttribute('aria-pressed'), 'true', 'All films resets the previous category and query');
 }
 
 {
   const f = fixture({ hash: '#project-bolingbrook' });
   equal(f.wall.dataset.scope, 'films'); equal(f.cards.find(card => card.link.id === 'project-bolingbrook').hidden, false, 'Initial deep links reveal a nonfeatured film');
-  f.filter('weddings'); f.find('does not exist'); f.hash('#project-fourth-of-july');
-  equal(f.cards.find(card => card.link.id === 'project-fourth-of-july').hidden, false); equal(f.search.value, ''); equal(f.buttons.all.getAttribute('aria-pressed'), 'true'); equal(f.cards.filter(card => !card.hidden).length, 17, 'A project deep link clears any incompatible filter and search');
+  f.filter('weddings'); f.find('does not exist'); f.hash('#project-ultimate');
+  equal(f.cards.find(card => card.link.id === 'project-ultimate').hidden, false); equal(f.search.value, ''); equal(f.buttons.all.getAttribute('aria-pressed'), 'true'); equal(f.cards.filter(card => !card.hidden).length, 15, 'A project deep link clears any incompatible filter and search');
   const photo = f.cards.find(card => card.dataset.workKind === 'photography'); f.hash('#' + photo.link.id);
   equal(f.wall.dataset.scope, 'featured'); equal(photo.hidden, false); equal(f.cards.filter(card => !card.hidden).length, 8, 'The photography overview deep link returns to the curated collection');
   f.hash('#%E0%A4%A'); equal(f.cards.filter(card => !card.hidden).length, 8, 'A malformed hash is ignored without breaking discovery');

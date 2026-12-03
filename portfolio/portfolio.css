@@ -53,7 +53,7 @@ h1 { font: italic 500 clamp(4.5rem, 8.7vw, 8.25rem)/.98 "Studio Editorial", var(
 .wedding .wedding-wide { object-position: 50% 55%; }
 .wedding .feature-copy { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(14rem, .65fr); align-items: start; gap: 1.25rem 4rem; padding-top: clamp(1.15rem, 2.5vw, 2.4rem); }
 .wedding .feature-copy h2 { margin: .35rem 0 0; font-size: clamp(2.8rem, 5.3vw, 6rem); line-height: 1; letter-spacing: -.057em; }
-.wedding-notes p, .chapter-description { max-width: 39ch; color: var(--muted); }
+.wedding-notes p { max-width: 39ch; color: var(--muted); }
 .watch { position: absolute; inset: auto auto .85rem .85rem; display: inline-flex; align-items: center; gap: .55rem; padding: .43rem .8rem; color: #fffdf7; background: #27251ced; border: 1px solid #f8f4e680; border-radius: 2rem; font-size: .85rem; font-weight: 600; }
 .watch span, .note-play small { padding-left: .5rem; border-left: 1px solid #f8f4e680; font: 500 .78rem/1.3 ui-monospace, monospace; }
 .film-still:hover .watch { background: var(--paper); color: var(--ink); }
@@ -65,17 +65,9 @@ h1 { font: italic 500 clamp(4.5rem, 8.7vw, 8.25rem)/.98 "Studio Editorial", var(
 .text-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; font-size: .94rem; font-weight: 650; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .35em; }
 .feature-copy .text-link { margin-top: .65rem; }
 .chapter { padding-block: clamp(2rem, 4vw, 4rem); border-block: 1px solid var(--rule); }
-.chapter-head, .event, footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
-.chapter-head { align-items: end; margin-bottom: clamp(1.5rem, 2.8vw, 2.8rem); }
-.chapter-head h2 { margin-top: .35rem; }
-.chapter-description { margin-top: .6rem; }
-.chapter-head h2, .event h2 { font-size: clamp(2.6rem, 4.6vw, 4.8rem); line-height: 1.1; letter-spacing: -.055em; }
-.campaigns { display: grid; grid-template-columns: 1.85fr 1fr 1fr; align-items: start; gap: clamp(.8rem, 2.35vw, 2.5rem); }
-.campaigns article { min-width: 0; }
-.campaigns .commercial { aspect-ratio: 16/9; }
-.portrait { aspect-ratio: 1/1.18; }
-.campaigns h3 { margin-top: .85rem; font-size: clamp(1.4rem, 2.15vw, 2.3rem); letter-spacing: -.04em; line-height: 1.14; }
-.project-format { margin-top: .2rem; color: var(--muted); font-size: .9375rem; }
+.event, footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.event h2 { font-size: clamp(2.6rem, 4.6vw, 4.8rem); line-height: 1.1; letter-spacing: -.055em; }
+.retail { grid-template-columns: minmax(0,1.85fr) minmax(0,1fr); padding-block: 0; }
 .studio-note { display: flex; align-items: center; gap: 1.25rem; margin-top: 2.1rem; padding-top: 1.15rem; border-top: 1px solid var(--rule); }
 .studio-note img { width: clamp(4.75rem, 9vw, 9rem); height: auto; }
 .studio-title { display: grid; gap: .15rem; }
@@ -102,15 +94,10 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
   .masthead-inner { min-height: 3.9rem; }
   .wordmark { font-size: 1.15rem; }
   .introduction { gap: .5rem 1.5rem; }
-  .feature, .podcast { grid-template-columns: 1fr; gap: 1.25rem; }
+  .feature { grid-template-columns: 1fr; gap: 1.25rem; }
   .podcast .film-still { grid-row: 1; }
   .feature-copy > h2 { font-size: clamp(2.6rem,8vw,3.65rem); }
   .feature-copy > p:not(.kicker) { max-width: 48ch; }
-  .campaigns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.55rem; }
-  .campaigns article:first-child { grid-column: 1/-1; }
-  .campaigns .commercial { aspect-ratio: 16/9; }
-  .chapter-head { align-items: start; gap: .65rem; }
-  .chapter-head > a { white-space: nowrap; }
   .studio-note { gap: .8rem; }
   .event { align-items: start; flex-direction: column; }
 }
@@ -120,7 +107,6 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
   .wedding .film-still { display: block; aspect-ratio: 1.36; }
   .wedding .wedding-detail { display: none; }
   .wedding .feature-copy { grid-template-columns: 1fr; gap: .7rem; }
-  .chapter-head { flex-direction: column; }
 }
 @media (max-width: 530px) {
   .masthead-inner { flex-wrap: wrap; gap: .25rem; padding-block: .55rem .15rem; }
@@ -130,6 +116,5 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
   .watch { left: .5rem; bottom: .5rem; }
 }
 @media (max-width: 350px) {
-  .chapter-head { align-items: start; gap: 0; flex-direction: column; }
   .studio-note img { width: 3.5rem; }
 }
