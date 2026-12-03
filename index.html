@@ -12,7 +12,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://chicagoshots.com/">
     <meta property="og:site_name" content="ChicagoShots">
-    <meta property="og:image" content="https://chicagoshots.com/assets/studio-reel/soldier-field.webp">
+    <meta property="og:image" content="https://chicagoshots.com/assets/wedding-feature/opening-1440.webp">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://chicagoshots.com/">
     <link rel="icon" href="assets/chicagoshots-facebook-logo.jpg" type="image/jpeg">
@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="magic-motion.css?v=20261203">
     <link rel="stylesheet" href="magic-interactions.css?v=20261201-magic">
     <link rel="stylesheet" href="collection-edition.css?v=20261203">
-    <link rel="stylesheet" href="studio-cover.css?v=20261203">
+    <link rel="stylesheet" href="studio-cover.css?v=20261203-wedding">
     <link rel="stylesheet" href="hero-stage.css?v=20261203">
   </head>
   <body class="home">
@@ -71,48 +71,75 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <section class="studio-cover" aria-labelledby="studio-heading">
-        <div class="studio-poster">
-          <div class="cover-frame">
-            <picture>
-              <source media="(max-width: 700px)" srcset="assets/studio-reel/soldier-field-960.webp">
-              <img src="assets/studio-reel/soldier-field.webp" alt="A field-level view inside a girls’ flag football huddle at Soldier Field." width="1920" height="1080" fetchpriority="high">
-            </picture>
-            <video data-cover-preview data-src="assets/studio-reel/huddle-preview.mp4" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+      <section class="studio-cover" aria-label="Featured films">
+        <h1 class="sr-only">ChicagoShots films and photography</h1>
+        <nav class="cover-program" aria-label="Choose a featured film screen">
+          <div class="shell cover-program-inner">
+            <span class="program-label">Featured films</span>
+            <div class="program-links">
+              <a href="#wedding-film" data-cover-select="wedding" aria-controls="wedding-film">Weddings</a>
+              <a href="#flag-football" data-cover-select="flag" aria-controls="flag-football">Flag Football</a>
+            </div>
           </div>
-          <div class="cover-inside shell">
-            <div class="cover-copy">
-              <p class="cover-credit"><span aria-hidden="true"></span> Independent film &amp; photography</p>
-              <h1 id="studio-heading"><span>Chicago</span> <em>in motion<b>.</b></em></h1>
-              <p class="cover-intro">Sports films, weddings and brand stories from across Chicagoland.</p>
-              <div class="cover-actions">
-                <a id="project-studio-reel" class="cover-play" href="assets/studio-reel/chicagoshots-reel.mp4" data-film-src="assets/studio-reel/chicagoshots-reel.mp4" data-film-title="ChicagoShots Studio Reel" data-film-id="studio-reel" data-film-service="other" data-film-note="A cut from seven ChicagoShots productions." data-film-poster="assets/studio-reel/soldier-field-960.webp" aria-controls="feature-screen"><i aria-hidden="true"></i> Play studio reel <small>0:20</small></a>
-                <a class="cover-browse" href="#selected-work">Explore the work</a>
+        </nav>
+        <section class="wedding-premiere" id="wedding-film" data-cover-panel="wedding" aria-labelledby="wedding-title">
+          <div class="wedding-project shell">
+            <div class="wedding-frame">
+              <img src="assets/wedding-feature/opening-1440.webp" srcset="assets/wedding-feature/opening-768.webp 768w, assets/wedding-feature/opening-1440.webp 1440w" sizes="(max-width: 800px) 100vw, 80vw" width="1440" height="810" fetchpriority="high" alt="The bride turns toward the camera as her veil catches the evening light.">
+              <video data-cover-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-preview.mp4" muted playsinline loop preload="none" aria-label="A moment from the Reinhofers’ wedding film"></video>
+            </div>
+            <div class="wedding-caption">
+              <div><p class="wedding-credit">Wedding film</p><h2 id="wedding-title">The Reinhofers</h2></div>
+              <div class="wedding-actions">
+                <a class="wedding-watch" href="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-show-project="wedding" aria-controls="feature-screen"><span class="play-mark" aria-hidden="true"></span>Watch with sound <small>0:14</small></a>
+                <button class="cover-motion wedding-motion" type="button" data-cover-motion hidden aria-label="Pause cover motion" title="Pause cover motion"><span aria-hidden="true"></span></button>
               </div>
             </div>
-            <div class="cover-tools">
-              <p class="cover-location"><span>On location</span>Soldier Field, Chicago</p>
-              <button class="cover-motion" type="button" data-cover-motion hidden aria-label="Pause cover motion" title="Pause cover motion"><span aria-hidden="true"></span></button>
+          </div>
+        </section>
+        <section id="flag-football" data-cover-panel="flag" aria-labelledby="studio-heading">
+          <div class="studio-poster">
+            <div class="cover-frame">
+              <picture>
+                <source media="(max-width: 700px)" srcset="assets/studio-reel/soldier-field-960.webp">
+                <img src="assets/studio-reel/soldier-field.webp" alt="A field-level view inside a girls’ flag football huddle at Soldier Field." width="1920" height="1080" loading="lazy">
+              </picture>
+              <video data-cover-preview data-src="assets/studio-reel/huddle-preview.mp4" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+            </div>
+            <div class="cover-inside shell">
+              <div class="cover-copy">
+                <p class="cover-credit"><span aria-hidden="true"></span> Independent film &amp; photography</p>
+                <h2 id="studio-heading"><span>Chicago</span> <em>in motion<b>.</b></em></h2>
+                <p class="cover-intro">Sports films, weddings and brand stories from across Chicagoland.</p>
+                <div class="cover-actions">
+                  <a id="project-studio-reel" class="cover-play" href="assets/studio-reel/chicagoshots-reel.mp4" data-film-src="assets/studio-reel/chicagoshots-reel.mp4" data-film-title="ChicagoShots Studio Reel" data-film-id="studio-reel" data-film-service="other" data-film-note="A cut from seven ChicagoShots productions." data-film-poster="assets/studio-reel/soldier-field-960.webp" aria-controls="feature-screen"><i aria-hidden="true"></i> Play studio reel <small>0:20</small></a>
+                  <a class="cover-browse" href="#selected-work">Explore the work</a>
+                </div>
+              </div>
+              <div class="cover-tools">
+                <p class="cover-location"><span>On location</span>Soldier Field, Chicago</p>
+                <button class="cover-motion" type="button" data-cover-motion hidden aria-label="Pause cover motion" title="Pause cover motion"><span aria-hidden="true"></span></button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="reel-credits">
-          <div class="credits-inner shell">
-            <p class="credits-heading">From the reel</p>
-            <a href="assets/reels/DW0FLA-jKeY.mp4" data-show-project="training">
-              <img src="assets/studio-reel/training-day.webp" width="840" height="472" alt="">
-              <span><small>Athlete film</small><strong>Training Day</strong></span>
-            </a>
-            <a href="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-show-project="wedding">
-              <img src="assets/project-posters/wedding-320.webp" width="320" height="180" alt="">
-              <span><small>Wedding film</small><strong>The Reinhofers</strong></span>
-            </a>
-            <a href="assets/podcast-feature/strength-training.mp4" data-show-project="podcast">
-              <img src="assets/project-posters/podcast-320.webp" width="320" height="180" alt="">
-              <span><small>Podcast</small><strong>Hot Flash Docs</strong></span>
-            </a>
+          <div class="reel-credits">
+            <div class="credits-inner shell">
+              <p class="credits-heading">From the reel</p>
+              <a href="assets/reels/DW0FLA-jKeY.mp4" data-show-project="training">
+                <img src="assets/studio-reel/training-day.webp" width="840" height="472" alt="">
+                <span><small>Athlete film</small><strong>Training Day</strong></span>
+              </a>
+              <a href="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-show-project="wedding">
+                <img src="assets/project-posters/wedding-320.webp" width="320" height="180" alt="">
+                <span><small>Wedding film</small><strong>The Reinhofers</strong></span>
+              </a>
+              <a href="assets/podcast-feature/strength-training.mp4" data-show-project="podcast">
+                <img src="assets/project-posters/podcast-320.webp" width="320" height="180" alt="">
+                <span><small>Podcast</small><strong>Hot Flash Docs</strong></span>
+              </a>
+            </div>
           </div>
-        </div>
+        </section>
       </section>
 
       <section class="work-library" id="selected-work" aria-labelledby="work-library-title">
@@ -126,16 +153,16 @@
             <button type="button" data-work-filter="all" aria-pressed="true">All types</button><button type="button" data-work-filter="sports" aria-pressed="false">Sports</button><button type="button" data-work-filter="weddings" aria-pressed="false">Weddings</button><button type="button" data-work-filter="brands" aria-pressed="false">Brands</button><button type="button" data-work-filter="podcasts" aria-pressed="false">Podcasts</button>
           </div><p class="work-result" data-work-result aria-live="polite" aria-atomic="true">18 projects · 17 films</p></div>
           <div class="project-wall" id="work-projects" data-project-wall>
-            <article class="project-card" data-work-card data-featured data-work-kind="film" data-search-text="0:57 Watch film Training Day Football / Athlete film Mount Carmel football" data-category="sports">
-              <a class="project-link" id="project-training" href="assets/reels/DW0FLA-jKeY.mp4" data-film-src="assets/reels/DW0FLA-jKeY.mp4" data-film-title="Training Day" data-film-poster="assets/studio-reel/training-day.webp" data-film-service="sports" data-film-id="training" aria-label="Watch film: Training Day">
-                <div class="project-art"><img src="assets/studio-reel/training-day.webp" alt="A Mount Carmel athlete in the training room, lit in cyan and red." width="840" height="472" loading="lazy" decoding="async"><video class="project-preview" data-card-preview data-src="assets/showcase-motion/training.mp4" muted playsinline loop preload="none" tabindex="-1" aria-hidden="true"></video><span class="project-runtime">0:57</span><span class="project-play" aria-hidden="true"><i></i></span></div>
-                <div class="project-caption"><h3>Training Day</h3><span>Football / Athlete film</span></div>
-              </a>
-            </article>
             <article class="project-card" data-work-card data-featured data-work-kind="film" data-search-text="0:14 Watch film The Reinhofers Wedding / A moment together" data-category="weddings">
               <a class="project-link" id="project-wedding" href="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-film-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-film-title="The Reinhofers" data-film-poster="assets/project-posters/wedding-1280.webp" data-film-service="wedding" data-film-id="wedding" aria-label="Watch film: The Reinhofers">
                 <div class="project-art"><img src="assets/project-posters/wedding-640.webp" srcset="assets/project-posters/wedding-320.webp 320w, assets/project-posters/wedding-640.webp 640w, assets/project-posters/wedding-960.webp 960w, assets/project-posters/wedding-1280.webp 1280w" sizes="(max-width: 680px) calc(100vw - 2.25rem), 55vw" alt="The Reinhofers walking together at sunset." width="960" height="540" loading="lazy" decoding="async"><video class="project-preview" data-card-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-preview.mp4" muted playsinline loop preload="none" tabindex="-1" aria-hidden="true"></video><span class="project-runtime">0:14</span><span class="project-play" aria-hidden="true"><i></i></span></div>
                 <div class="project-caption"><h3>The Reinhofers</h3><span>Wedding / A moment together</span></div>
+              </a>
+            </article>
+            <article class="project-card" data-work-card data-featured data-work-kind="film" data-search-text="0:57 Watch film Training Day Football / Athlete film Mount Carmel football" data-category="sports">
+              <a class="project-link" id="project-training" href="assets/reels/DW0FLA-jKeY.mp4" data-film-src="assets/reels/DW0FLA-jKeY.mp4" data-film-title="Training Day" data-film-poster="assets/studio-reel/training-day.webp" data-film-service="sports" data-film-id="training" aria-label="Watch film: Training Day">
+                <div class="project-art"><img src="assets/studio-reel/training-day.webp" alt="A Mount Carmel athlete in the training room, lit in cyan and red." width="840" height="472" loading="lazy" decoding="async"><video class="project-preview" data-card-preview data-src="assets/showcase-motion/training.mp4" muted playsinline loop preload="none" tabindex="-1" aria-hidden="true"></video><span class="project-runtime">0:57</span><span class="project-play" aria-hidden="true"><i></i></span></div>
+                <div class="project-caption"><h3>Training Day</h3><span>Football / Athlete film</span></div>
               </a>
             </article>
             <article class="project-card" data-work-card data-featured data-work-kind="film" data-search-text="7:01 Watch film Hawks 2025 Mix Football / The full story" data-category="sports">
@@ -306,7 +333,7 @@
                 <button type="button" data-stage-select="training" aria-controls="stage-training" aria-pressed="false" hidden><img src="assets/project-posters/training-320.webp" alt="" width="1920" height="1080" loading="lazy"><span>Training Day</span></button>
                 <button type="button" data-stage-select="podcast" aria-controls="stage-podcast" aria-pressed="false" hidden><img src="assets/project-posters/podcast-320.webp" alt="" width="1600" height="900" loading="lazy"><span>Podcast</span></button>
                 <button type="button" data-stage-select="sports" aria-controls="stage-sports" aria-pressed="false" hidden><img src="assets/sports-photos/contested-catch-context-v3-480.webp" alt="" width="1638" height="2048" loading="lazy"><span>Photography</span></button>
-                <button type="button" data-stage-select="flag" aria-controls="stage-flag" aria-pressed="false" hidden><img src="assets/project-posters/flag-320.webp" alt="" width="960" height="720" loading="lazy"><span>Flag football</span></button>
+                <button type="button" data-stage-select="flag" aria-controls="stage-flag" aria-pressed="false" hidden><img src="assets/project-posters/flag-320.webp" alt="" width="960" height="720" loading="lazy"><span>Lady Raiders Elite</span></button>
                 <button type="button" data-stage-select="ultimate" aria-controls="stage-ultimate" aria-pressed="false" hidden><img src="assets/project-posters/ultimate-320.webp" alt="" width="1600" height="900" loading="lazy"><span>Ultimate Treasures</span></button>
               </div>
               <div class="stage-tools" data-stage-tools hidden>
@@ -550,7 +577,7 @@
     <script src="magic-motion.js?v=20261201-premiere" defer></script>
     <script src="hero-stage.js?v=20261201-framing" defer></script>
     <script src="cinema.js?v=20261203" defer></script>
-    <script src="studio-cover.js?v=20261203" defer></script>
+    <script src="studio-cover.js?v=20261203-wedding" defer></script>
     <script src="hero-explorer.js?v=20261203" defer></script>
     <script src="scene-direction.js?v=20261201-premiere" defer></script>
     <script src="sports/photo-carousel.js?v=20261201-browse" defer></script>

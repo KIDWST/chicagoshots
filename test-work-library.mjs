@@ -141,7 +141,9 @@ for (const card of cardMarkup) {
   // The actual hidden property removes filtered articles and their descendants
   // from rendering, sequential keyboard focus and the accessibility tree.
   f.filter('weddings'); check(f.cards.every(card => card.hidden === !card.dataset.category.split(' ').includes('weddings')));
-  f.cards[0].emit('focusin'); equal(f.cards[0].preview.plays, 0, 'Hidden cards cannot begin a preview');
+  const hiddenFilm = f.cards.find(card => card.hidden && card.preview);
+  check(hiddenFilm, 'A filtered film with a preview is available for this check');
+  hiddenFilm.emit('focusin'); equal(hiddenFilm.preview.plays, 0, 'Hidden cards cannot begin a preview');
 }
 
 {
@@ -191,7 +193,8 @@ for (const card of cardMarkup) {
   first.emit('focusin'); first.preview.emit('playing');
   first.emit('focusout', { relatedTarget: first.link }); equal(first.preview.paused, false, 'Moving focus within a card preserves its preview');
   first.emit('focusout', { relatedTarget: f.buttons.all }); equal(first.preview.paused, true);
-  first.emit('pointerenter'); f.filter('weddings'); equal(first.preview.paused, true); equal(first.classList.contains('is-previewing'), false);
+  first.emit('pointerenter'); f.filter('brands'); check(first.hidden, 'The genre filter hides the currently previewing film');
+  equal(first.preview.paused, true); equal(first.classList.contains('is-previewing'), false);
 }
 
 for (const settings of [{ reduced: true }, { saveData: true }, { effectiveType: '2g' }, { effectiveType: 'slow-2g' }]) {
