@@ -3,8 +3,8 @@
 .magic-title .magic-word { display: inline-block; white-space: nowrap; }
 .magic-title .magic-letter { display: inline-block; transform-origin: 50% 85%; }
 /* Override legacy heading-wide span rules, including the mobile wedding rule. */
-.hero-scroll-track [data-hero-explorer] h1 [data-scene-line] .magic-word,
-.hero-scroll-track [data-hero-explorer] h1 [data-scene-line] .magic-letter { display: inline-block; animation: none; }
+.hero-scroll-track [data-hero-explorer] .scene-title [data-scene-line] .magic-word,
+.hero-scroll-track [data-hero-explorer] .scene-title [data-scene-line] .magic-letter { display: inline-block; animation: none; }
 .hero-scroll-track [data-hero-explorer][data-magic-ready="true"] :is([data-scene-line],.hero-kicker,.hero-description,.hero-actions) { animation: none; }
 .hero-explore-guide { flex-wrap: wrap; }
 .hero-effects { display: flex; flex-wrap: wrap; gap: .6rem 1.1rem; }
@@ -18,7 +18,7 @@
 .sports-portfolio .sports-opening-copy,.sports-portfolio .sports-opening-photo img { animation: none; }
 [data-page-motion="off"] .hero-scroll-track .showcase-cover.is-current,
 [data-page-motion="off"] .hero-scroll-track .showcase-preview.is-ready { transform: none; transition: none; }
-[data-page-motion="off"] :is(.hero-kicker,.hero-description,.hero-actions,.hero h1 > span,.hero h1 > em) { animation: none; }
+[data-page-motion="off"] :is(.hero-kicker,.hero-description,.hero-actions,.hero .scene-title > span,.hero .scene-title > em) { animation: none; }
 [data-page-motion="off"] dialog.stage-screen { animation: none; }
 @media (max-width:680px) {
   .hero-effects { gap: .5rem 1rem; }

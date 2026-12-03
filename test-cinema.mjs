@@ -79,7 +79,7 @@ class Node {
   }
 }
 
-function fixture({ search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false, pageMotion, storyReady = false } = {}) {
+function fixture({ base = 'http://localhost:8770/', search = '', hash = '', reduced = false, saveData = false, storedPause = false, dialogSupport = true, clipboardFailure = false, localInquiry = true, unknownFilm = false, customFilm = null, knownOverride = null, catalogCampaigns = false, pageMotion, storyReady = false } = {}) {
   const document = new Node('document'); document.document = document; document.body = new Node('body', {}, document); document.append(document.body);
   document.documentElement = new Node('html', {}, document);
   if (pageMotion !== undefined) document.documentElement.dataset.pageMotion = pageMotion;
@@ -131,7 +131,7 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
     library[knownOverride.id].setAttribute('data-film-note', knownOverride.note);
   }
   const custom = customFilm ? add(document.body, 'a', {
-    id: 'project-custom', href: 'assets/custom-reel.mp4', 'data-film-src': 'assets/custom-reel.mp4',
+    id: 'project-custom', href: customFilm.source || 'assets/custom-reel.mp4', 'data-film-src': customFilm.source || 'assets/custom-reel.mp4',
     'data-film-id': customFilm.id, 'data-film-title': 'An additional reel', 'data-film-service': customFilm.service, 'data-film-note': customFilm.note,
   }) : null;
   const podcastService = add(document.body, 'a', { href: sources.podcast, 'data-show-project': 'podcast' });
@@ -143,7 +143,7 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
     const form = add(contact, 'form', { 'data-inquiry': '' });
     form.elements = { namedItem: name => draft[name] };
   }
-  const location = new URL('http://localhost:8770/' + search + hash);
+  const location = new URL(base + search + hash);
   const historyCalls = []; const history = { state: null, replaceState(state, unused, url) { location.href = url; historyCalls.push(url); } };
   const reducedQuery = new Node(); reducedQuery.matches = reduced;
   const connection = new Node(); connection.saveData = saveData; connection.effectiveType = '4g';
@@ -541,6 +541,21 @@ function fixture({ search = '', hash = '', reduced = false, saveData = false, st
   f.player.error = null; f.player.ended = true; await f.player.fire('ended');
   await f.player.fire('pause');
   equal(f.dialog.dataset.playback, 'ended', 'The native final pause preserves the end-of-film presentation');
+}
+{
+  const home = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const reelLink = home.match(/<a\b[^>]*data-film-id="studio-reel"[^>]*>/)?.[0];
+  const source = reelLink?.match(/\sdata-film-src="([^"]+)"/)?.[1];
+  check(source, 'The studio reel remains discoverable in the actual homepage');
+  for (const base of ['https://chicagoshots.com/', 'file:///C:/ChicagoShots/index.html']) {
+    const f = fixture({ base, customFilm: { id: 'studio-reel', source, service: 'other', note: 'Studio reel' } });
+    check(!f.player.src && !f.dialog.open, 'Visiting the cover does not load the full film');
+    const click = await f.custom.fire('click');
+    check(click.defaultPrevented && f.dialog.open, 'The studio reel opens in the shared cinema on ' + f.location.protocol);
+    equal(f.player.src, new URL(source, base).href, 'The cinema loads the exact studio film relative to the page');
+    await f.close.fire('click');
+    check(!f.dialog.open && !f.player.src, 'Closing the cinema releases the studio reel');
+  }
 }
 {
   const note = '<img src=x onerror=alert(1)> Team promo';

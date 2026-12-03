@@ -152,6 +152,16 @@ function fixture({ innerHeight = 900, stageHeight = 820, reduced = false, initia
   f.scroll(860); equal(f.index(), 2, 'a deep link is not immediately overwritten by scroll position');
 }
 {
+  const f = fixture({ docTop: 1080 });
+  f.track.getBoundingClientRect = () => ({ top: 2880 - f.window.scrollY });
+  f.document.fire('chicagoshots:collection-change');
+  f.flush();
+  f.scroll(1430);
+  equal(f.index(), 0, 'Expanding the film catalog does not advance an offscreen spotlight');
+  f.scroll(3230);
+  equal(f.index(), 1, 'Scroll scenes start at the new position beneath the catalog');
+}
+{
   const f = fixture({ docTop: 180 });
   f.scroll(90); equal(f.requests.length, 0, 'scene progression waits until the stage reaches its sticky position');
   f.scroll(530); equal(f.index(), 1, 'document offsets are included in the scroll origin');

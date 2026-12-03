@@ -6,7 +6,7 @@
 [data-current-project="flag"] { --scene-accent: #ffbdd6; }
 [data-current-project="ultimate"] { --scene-accent: #efd697; }
 .hero-scroll-track [data-scene-line] { min-height: .96em; transition: color .65s; }
-.hero-scroll-track h1 em { color: var(--scene-accent); }
+.hero-scroll-track .scene-title em { color: var(--scene-accent); }
 .hero-scroll-track .hero-kicker { transition: color .65s; }
 .hero-scroll-track .hero-description { min-height: 3.1em; }
 .hero-scroll-track .hero-watch { transition: background .5s,color .3s; }
@@ -35,7 +35,7 @@
 .scene-loading { position: absolute; top: 1.2rem; right: 3rem; padding: .5rem .75rem; background: #070b13d9; border: 1px solid #d5e5ff55; color: #e7efff; font-size: .8125rem; pointer-events: none; }
 @media (max-width: 680px) {
   .home .hero-scroll-track [data-scene-line] { letter-spacing: -.075em; }
-  .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] h1 { font-size: clamp(4rem,17vw,6.6rem); }
+  .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] .scene-title { font-size: clamp(4rem,17vw,6.6rem); }
   .hero-scroll-track .hero-description { min-height: 4.65em; }
   .scene-loading { top: .7rem; right: 1.125rem; max-width: 24ch; font-size: .75rem; }
 }

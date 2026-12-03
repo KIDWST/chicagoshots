@@ -51,6 +51,7 @@
   function resolvedSource(source) {
     try {
       const url = new URL(source, location.href);
+      if (location.protocol === 'file:' && url.protocol === 'file:' && String(source).startsWith('assets/')) return url.href;
       return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
     } catch { return null; }
   }

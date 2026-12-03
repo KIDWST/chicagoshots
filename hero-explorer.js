@@ -79,6 +79,8 @@
 
   function measure() {
     const top = header?.getBoundingClientRect().height || 0;
+    // Filtering the film catalog can move the whole stage without resizing it.
+    start = track.getBoundingClientRect().top + window.scrollY - top;
     if (!lastLayout || Math.abs(lastLayout.top - top) > .5) track.style.setProperty('--hero-top', top + 'px');
     const available = window.innerHeight - top;
     // Include overflowing content when a compact viewport gives the inner grid a
@@ -94,7 +96,6 @@
     track.style.setProperty('--hero-travel', travel + 'px');
     track.style.setProperty('--hero-height', height + 'px');
     track.classList.toggle('is-scroll-story', enabled);
-    start = track.getBoundingClientRect().top + window.scrollY - top;
     anchorOffset = offset();
     anchorIndex = index;
     alignSelection();
@@ -140,6 +141,7 @@
   dialog?.addEventListener('close', alignSelection);
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
+  document.addEventListener('chicagoshots:collection-change', scheduleMeasure);
   reduced?.addEventListener('change', measure);
   document.fonts?.ready.then(measure);
   measure();
@@ -148,5 +150,6 @@
     // Observe the content, never the track whose height measure() writes. The
     // cached geometry also makes observer notifications after our writes no-ops.
     for (const element of new Set([stage, inner, work, header])) if (element) resize.observe(element);
+    for (const section of document.querySelectorAll('.studio-cover, .work-library')) resize.observe(section);
   }
 })();

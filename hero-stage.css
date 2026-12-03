@@ -1,7 +1,7 @@
 /* Media and navigation occupy separate flow rows; each frame keeps its format. */
 .home .showcase {
   --scene-aspect: 1.7777777778; --visual-max-height: clamp(19rem,52svh,43rem);
-  background: radial-gradient(ellipse at 68% 28%,color-mix(in srgb,var(--scene-accent) 15%,transparent),transparent 62%),#080b12;
+  background: radial-gradient(ellipse at 68% 28%,color-mix(in srgb,var(--scene-accent) 9%,transparent),transparent 62%),#10110f;
   perspective: 1400px;
 }
 .home .showcase[data-current-project="sports"] { --scene-aspect: .7998046875; }
@@ -12,8 +12,8 @@
 }
 .home .hero-scroll-track .showcase-backdrop {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  background: #020409; border-radius: .8rem; overflow: hidden;
-  box-shadow: 0 22px 65px #000b,0 0 0 1px #e8efff29;
+  background: #080907; border-radius: 2px; overflow: hidden;
+  box-shadow: 0 0 0 1px #f4f0e73b;
 }
 .home .hero-scroll-track .showcase-backdrop::after { background: none; }
 .home .hero-scroll-track .showcase-backdrop :is(.showcase-cover,.showcase-preview) {
@@ -22,9 +22,8 @@
 /* Wedding remains top-aligned and complete in both poster and moving preview. */
 .home .hero-scroll-track .showcase-backdrop :is([data-stage-image="wedding"],[data-stage-project="wedding"]) { object-fit: contain; object-position: 50% 0%; transform: none; }
 .story-screen-depth {
-  position: absolute; pointer-events: none; inset: 10px -10px -10px 10px; border-radius: 1rem;
-  background: linear-gradient(135deg,color-mix(in srgb,var(--scene-accent) 24%,#111827),#090e18 75%);
-  box-shadow: 0 24px 70px #0009;
+  position: absolute; pointer-events: none; inset: 8px -8px -8px 8px; border-radius: 2px;
+  background: color-mix(in srgb,var(--scene-accent) 24%,#10110f);
 }
 .home .showcase[data-current-project="sports"] .story-screen-depth { display: none; }
 .home .showcase[data-current-project="sports"] .showcase-backdrop { background: transparent; box-shadow: none; border-radius: .4rem; }
@@ -37,8 +36,8 @@
   min-height: max(43rem,calc(100svh - var(--hero-top))); padding-block: 1.15rem 1rem;
 }
 .home .hero-scroll-track .hero-copy { grid-area: copy; min-width: 0; position: relative; perspective: 1000px; max-width: none; margin-block: 1rem; }
-.home .hero-scroll-track h1 { font-size: clamp(4rem,5.75vw,7.5rem); line-height: .96; letter-spacing: -.075em; }
-.home .hero-scroll-track h1 > em {
+.home .hero-scroll-track .scene-title { font-size: clamp(4rem,5.75vw,7.5rem); line-height: .96; letter-spacing: -.075em; }
+.home .hero-scroll-track .scene-title > em {
   font-family: var(--display); font-size: 1em; font-weight: 700;
   font-style: normal; line-height: inherit; letter-spacing: inherit; color: var(--scene-accent);
 }
@@ -48,14 +47,14 @@
 .home .hero-scroll-track .hero-actions { max-width: 25rem; gap: .75rem 1.1rem; }
 .home .hero-scroll-track .hero-watch { border-radius: 99rem; padding: 1rem 1.4rem; box-shadow: 0 8px 26px #0005; }
 .story-title-echo { position: absolute; pointer-events: none; z-index: 3; transform-origin: 50% 50%; }
-.story-title-echo > h1 { margin: 0; }
+.story-title-echo > .scene-title { margin: 0; }
 .home .showcase-work { grid-area: navigator; min-width: 0; position: relative; z-index: 2; gap: .35rem; }
 .home [data-current-project] .stage-panel[data-stage-panel="sports"] { min-height: 0; padding-bottom: 0; }
 .home [data-current-project] .stage-panel[data-stage-panel="sports"] > .stage-action { display: none; }
 .home .stage-dock { border: 0; gap: .65rem; }
 .home .stage-picker { perspective: 1000px; overflow-y: visible; padding: .5rem .3rem .6rem; margin-inline: -.3rem; }
 .home .stage-picker button {
-  min-height: 5.4rem; border-radius: .65rem; border: 1px solid #dce8ff26; background: #111827;
+  min-height: 5.4rem; border-radius: 2px; border: 1px solid #f4f0e73b; background: #191a17;
   box-shadow: 0 7px 16px #0006; transform-origin: 50% 110%; transition: border-color .25s,box-shadow .3s;
 }
 .home .stage-picker button[aria-pressed="true"] { border-color: var(--scene-accent); box-shadow: 0 5px 24px #000a,0 0 0 1px var(--scene-accent); }
@@ -89,7 +88,7 @@
 
 @media (min-width:1101px) and (max-height:800px) {
   .home .hero-scroll-track .hero-inner { height: auto; min-height: max(40rem,calc(100svh - var(--hero-top))); }
-  .home .hero-scroll-track h1 { font-size: clamp(3.6rem,5.2vw,5.7rem); }
+  .home .hero-scroll-track .scene-title { font-size: clamp(3.6rem,5.2vw,5.7rem); }
   .home .hero-scroll-track .hero-copy { margin-block: .6rem 1.2rem; }
 }
 @media (max-width:1100px) {
@@ -101,8 +100,8 @@
   }
   .home .hero-scroll-track .hero-topline { font-size: .75rem; }
   .home .hero-scroll-track .hero-copy { max-width:100%; margin:0 0 1.5rem; }
-  .home .hero-scroll-track h1 { font-size:clamp(3.5rem,8vw,6rem); line-height:1; }
-  .home .hero-scroll-track h1 > :is(span,em) { display:inline; }
+  .home .hero-scroll-track .scene-title { font-size:clamp(3.5rem,8vw,6rem); line-height:1; }
+  .home .hero-scroll-track .scene-title > :is(span,em) { display:inline; }
   .home .hero-scroll-track .hero-description { max-width:42ch; margin-top:1rem; }
   .home .hero-scroll-track .hero-actions { max-width:none; }
   .home .stage-picker button { min-height:5rem; }
@@ -111,10 +110,10 @@
   .home .hero-scroll-track [data-current-project="wedding"] .hero-inner { padding-top: 1rem; grid-template-rows: repeat(4,auto); }
   .home .hero-scroll-track [data-current-project="wedding"] .hero-topline { display:flex; }
   .home .hero-scroll-track [data-current-project="wedding"] .hero-copy { margin:0 0 1.25rem; }
-  .home .hero-scroll-track [data-current-project="wedding"] h1,
-  .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] h1,
-  .home .hero-scroll-track h1 { font-size:clamp(2.6rem,10vw,4rem); line-height:1.06; }
-  .home .hero-scroll-track h1 > em { font-size:1em; }
+  .home .hero-scroll-track [data-current-project="wedding"] .scene-title,
+  .home .hero-scroll-track [data-hero-explorer][data-current-project="ultimate"] .scene-title,
+  .home .hero-scroll-track .scene-title { font-size:clamp(2.6rem,10vw,4rem); line-height:1.06; }
+  .home .hero-scroll-track .scene-title > em { font-size:1em; }
   .home .hero-scroll-track .hero-description { margin-top:.8rem; font-size:1rem; }
   .home .hero-scroll-track .hero-kicker { font-size:.875rem; margin-bottom:.65rem; }
   .home .hero-scroll-track .hero-actions { margin-top:1rem; gap:.6rem 1rem; }

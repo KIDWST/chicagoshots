@@ -71,14 +71,14 @@ if (siteScore?.dataset.src && scoreToggle) {
   siteScore.addEventListener("pause", syncScore);
   document.addEventListener("play", (event) => {
     const player = event.target;
-    if (player?.tagName === "VIDEO" && !player.hasAttribute("data-stage-preview") && !player.hasAttribute("data-card-preview")) siteScore.pause();
+    if (player?.tagName === "VIDEO" && !player.hasAttribute("data-stage-preview") && !player.hasAttribute("data-card-preview") && !player.hasAttribute("data-cover-preview")) siteScore.pause();
   }, true);
   scoreToggle.addEventListener("click", async () => {
     if (!siteScore.paused) {
       siteScore.pause();
       return;
     }
-    const filmPlaying = [...document.querySelectorAll("video:not([data-stage-preview]):not([data-card-preview])")].some((player) => !player.paused && !player.ended);
+    const filmPlaying = [...document.querySelectorAll("video:not([data-stage-preview]):not([data-card-preview]):not([data-cover-preview])")].some((player) => !player.paused && !player.ended);
     if (filmPlaying) {
       if (scoreStatus) scoreStatus.textContent = "Pause the film before playing the orchestral score.";
       return;

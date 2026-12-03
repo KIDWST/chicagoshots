@@ -188,14 +188,14 @@ p { max-width: 60ch; }
   text-shadow: 0 2px 32px #05080fb3;
 }
 .hero-kicker { margin-bottom: clamp(.65rem, 1.7vw, 1.2rem); }
-.hero h1 { font-size: clamp(4.4rem, 8.05vw, 8.8rem); line-height: .85; letter-spacing: -.041em; }
-.hero h1 > :is(span, em) { display: block; }
-.hero h1 em { color: #b8d0ff; }
-.hero-kicker, .hero h1 > span, .hero h1 > em, .hero-actions {
+.hero .scene-title { font-size: clamp(4.4rem, 8.05vw, 8.8rem); line-height: .85; letter-spacing: -.041em; }
+.hero .scene-title > :is(span, em) { display: block; }
+.hero .scene-title em { color: #b8d0ff; }
+.hero-kicker, .hero .scene-title > span, .hero .scene-title > em, .hero-actions {
   animation: stage-entrance .82s cubic-bezier(.19, .78, .24, 1) both;
 }
-.hero h1 > span { animation-delay: .085s; }
-.hero h1 > em { animation-delay: .16s; }
+.hero .scene-title > span { animation-delay: .085s; }
+.hero .scene-title > em { animation-delay: .16s; }
 .hero-actions { animation-delay: .23s; }
 @keyframes stage-entrance {
   from { opacity: 0; transform: translateY(1rem); }
@@ -569,7 +569,7 @@ p { max-width: 60ch; }
   :is([data-stage-image="training"], [data-stage-project="training"]) { object-position: 38% 45%; }
   [data-stage-image="sports"] { object-position: 58% 34%; }
   :is([data-stage-image="flag"], [data-stage-project="flag"]) { object-position: 43% 38%; }
-  .hero h1 { font-size: clamp(3.65rem, 12.3vw, 5.5rem); }
+  .hero .scene-title { font-size: clamp(3.65rem, 12.3vw, 5.5rem); }
   .hero-copy { margin-bottom: 1.35rem; }
   .stage-picker button { flex-basis: 7.05rem; }
   .stage-tools .stage-step { display: none; }

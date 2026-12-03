@@ -1,4 +1,28 @@
-.review-page { background: #07090c; color: var(--paper); font-family: var(--body); }
+.review-page {
+  --ink: #10110f;
+  --paper: #f4f0e7;
+  --accent: #ff5437;
+  --muted: #c3beb5;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+}
+.review-page .site-header { background: #10110ff7; border-color: #f4f0e73b; }
+.review-page .header-inner { min-height: 4.4rem; }
+.review-page .site-header .brand-logo { border-radius: 0; }
+.review-page .site-header .brand-name { font-size: 1.4rem; letter-spacing: -.075em; }
+.review-page .site-header .brand-name span { color: inherit; }
+.review-page .site-header .nav .button-hot {
+  background: var(--paper); color: var(--ink); border: 0;
+  border-radius: 2rem; min-height: 2.75rem; padding: .6rem 1.15rem;
+}
+.review-page .site-header .nav .button-hot:hover { background: var(--accent); }
+.review-page .review-intro .eyebrow {
+  display: inline-flex; align-items: center; gap: .7rem;
+  font: 600 .875rem/1.4 ui-monospace, Consolas, monospace;
+  text-transform: uppercase; letter-spacing: .075em; color: var(--paper);
+}
+.review-page .review-intro .eyebrow::before { content: ""; width: 2rem; height: 3px; background: var(--accent); }
 .review-page [hidden] { display: none !important; }
 .review-page .site-header .nav {
   position: static; display: flex; flex-direction: row; visibility: visible;
@@ -12,26 +36,30 @@
 }
 .review-intro { min-width: 0; animation: stage-entrance .7s cubic-bezier(.19,.78,.24,1) both; }
 .review-intro h1 {
-  margin: 1.4rem 0 1.8rem; font-family: var(--display); font-weight: 700;
-  font-size: clamp(3.75rem, 6.8vw, 7rem); line-height: .96; letter-spacing: -.075em;
+  margin: 1.4rem 0 1.8rem; font-family: "Studio Condensed", Impact, sans-serif; font-weight: 400; text-transform: uppercase;
+  font-size: clamp(3.75rem, 6.8vw, 7rem); line-height: 1; letter-spacing: -.025em;
 }
-.review-intro h1 em { color: var(--accent); font-style: normal; }
+.review-intro h1 em {
+  color: var(--paper); font: italic 500 1.08em/1.04 "Studio Editorial", Georgia, serif;
+  text-transform: none; letter-spacing: -.055em;
+}
 .review-intro > p:not(.eyebrow) { max-width: 29rem; color: var(--muted); font-size: 1rem; line-height: 1.8; }
 .review-frame { margin: 2.8rem 0 0; max-width: 32rem; }
-.review-frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.75); border: 1px solid #ffffff20; }
+.review-frame img { width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: contain; border: 0; }
 .review-frame figcaption {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem;
-  padding-block: .9rem; font-size: .8125rem; color: #a4afbf;
+  padding-block: .9rem; font-size: .8125rem; color: var(--muted);
 }
 .review-frame figcaption span:first-child { color: var(--paper); font-weight: 800; }
 .review-form {
   position: relative; display: grid; gap: 1.4rem; min-width: 0; margin: 0;
-  padding: clamp(1.25rem, 3.4vw, 3rem); background: #10141b; color: var(--paper);
-  border: 1px solid #ffffff24; border-top: 2px solid var(--accent); border-radius: .2rem;
-  box-shadow: 0 2rem 5rem #0005;
+  --muted: #5b574f; --accent: #9c2e1d;
+  padding: clamp(1.25rem, 3.4vw, 3rem); background: var(--paper); color: var(--ink);
+  color-scheme: light;
+  border: 0; border-top: 4px solid #ff5437; border-radius: 0;
+  box-shadow: none;
 }
-.review-form-heading { padding-bottom: 1.2rem; border-bottom: 1px solid #ffffff20; }
-.review-form-heading .eyebrow { display: block; font-size: .8125rem; margin-bottom: .7rem; }
+.review-form-heading { padding-bottom: 1.2rem; border-bottom: 1px solid #a49e91; }
 .review-form h2 {
   margin: 0; font-family: var(--display); font-weight: 600;
   font-size: clamp(1.65rem, 2.4vw, 2.3rem); letter-spacing: -.045em; line-height: 1.15;
@@ -41,8 +69,8 @@
 .review-field > label span { color: var(--muted); font-weight: 500; }
 .review-field :is(input, select, textarea) {
   box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 3.3rem;
-  margin: 0; padding: .8rem .9rem; border: 1px solid #48505f; border-radius: .15rem;
-  background: #090c11; color: var(--paper); font: inherit; line-height: 1.5;
+  margin: 0; padding: .8rem .9rem; border: 1px solid #898478; border-radius: 0;
+  background: #fffdf6; color: var(--ink); font: inherit; line-height: 1.5;
   transition: border-color .2s, background-color .2s;
 }
 .review-field select {
@@ -52,21 +80,23 @@
   background-size: .35rem .35rem; background-repeat: no-repeat;
 }
 .review-field textarea { resize: vertical; min-height: 10rem; }
-.review-field :is(input, select, textarea):hover { border-color: #79869b; }
-.review-field :is(input, select, textarea):focus { border-color: var(--accent); background-color: #0c111b; }
+.review-field :is(input, select, textarea):hover { border-color: var(--ink); }
+.review-field :is(input, select, textarea):focus { border-color: var(--accent); background-color: #fff; }
 .review-form :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .review-consent {
   display: flex; align-items: flex-start; gap: .8rem; padding-block: .2rem;
-  color: #bdc5d1; font-size: .875rem; line-height: 1.65;
+  color: #49453d; font-size: .875rem; line-height: 1.65;
 }
 .review-consent input { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; accent-color: var(--accent); }
 .review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
 .review-actions .button { min-height: 3.2rem; font-size: .875rem; }
+.review-actions .button-hot { color: var(--paper); background: var(--ink); border: 1px solid var(--ink); border-radius: 0; }
+.review-actions .button-hot:not(:disabled):hover { background: #ff5437; color: var(--ink); }
 .review-actions .button:disabled { cursor: default; opacity: .65; }
 .review-form[aria-busy="true"] :is(input, select, textarea) { opacity: .75; }
 .review-trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-.review-page .review-copy-button { border: 1px solid #596375; background: transparent; color: var(--paper); }
-.review-page .review-copy-button:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.review-page .review-copy-button { border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); }
+.review-page .review-copy-button:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .review-note, .review-status { margin: 0; font-size: .875rem; line-height: 1.7; }
 .review-note { color: var(--muted); }
 .review-note a { color: var(--accent); font-weight: 700; text-underline-offset: .2em; }

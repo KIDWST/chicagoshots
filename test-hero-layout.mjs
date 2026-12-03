@@ -121,8 +121,8 @@ const flagVars = declarations(['.home .showcase', '.home .showcase[data-current-
 check(Math.abs(Number(flagVars['--scene-aspect']) - Number(flag.attrs.width) / Number(flag.attrs.height)) < 1e-9, 'The flag-film frame matches its native 4:3 poster format');
 equal(declarations(['.home .showcase[data-current-project="sports"] .story-screen-depth'], desktop).display, 'none', 'The portrait does not keep a wide decorative backing');
 equal(declarations(['.home .showcase[data-current-project="sports"] .showcase-backdrop'], desktop).background, 'transparent');
-equal(declarations(['.home .hero-scroll-track h1 > em'], desktop)['font-family'], 'var(--display)', 'Headline emphasis keeps the studio sans family');
-equal(declarations(['.home .hero-scroll-track h1 > em'], desktop)['font-style'], 'normal');
+equal(declarations(['.home .hero-scroll-track .scene-title > em'], desktop)['font-family'], 'var(--display)', 'Headline emphasis keeps the studio sans family');
+equal(declarations(['.home .hero-scroll-track .scene-title > em'], desktop)['font-style'], 'normal');
 const weddingStyle = declarations(['.home .hero-scroll-track .showcase-backdrop :is([data-stage-image="wedding"],[data-stage-project="wedding"])'], desktop);
 equal(weddingStyle['object-fit'], 'contain'); equal(weddingStyle['object-position'], '50% 0%'); equal(weddingStyle.transform, 'none', 'The complete wedding frame remains uncropped and unscaled');
 check(!css.includes('--screen-bottom'), 'No guessed footer reserve remains');
