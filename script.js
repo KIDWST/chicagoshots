@@ -141,20 +141,7 @@ function setStatus(message, isError = false) {
 }
 
 function attributionFields() {
-  const params = new URLSearchParams(window.location.search);
-  return {
-    campaign_tag: params.get("pf_campaign") || "",
-    utm_source: params.get("utm_source") || "",
-    utm_medium: params.get("utm_medium") || "",
-    utm_campaign: params.get("utm_campaign") || "",
-    landing_url: `${window.location.origin}${window.location.pathname}`,
-    referrer_url: document.referrer ? (() => {
-      try {
-        const referrer = new URL(document.referrer);
-        return `${referrer.origin}${referrer.pathname}`;
-      } catch { return ""; }
-    })() : "",
-  };
+  return window.chicagoShotsEntry?.() || {};
 }
 
 function inquiryPayloadSignature(payload) {
@@ -192,6 +179,8 @@ form?.addEventListener("submit", async (event) => {
   try {
     const response = await fetch(form.dataset.endpoint, {
       method: "POST",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal: controller.signal,
@@ -221,23 +210,25 @@ form?.addEventListener("submit", async (event) => {
 });
 
 // First-party, allowlisted counters. Never transmit form fields, full referrers, or query strings.
-function analyticsSource() {
-  const allowed=["instagram","facebook","tiktok","youtube","linkedin","google","email","direct","referral","other"];
-  const explicit=(new URLSearchParams(location.search).get("utm_source")||"").toLowerCase();
-  if(explicit)return allowed.includes(explicit)?explicit:"other";
-  if(!document.referrer)return "direct";
-  try{const host=new URL(document.referrer).hostname;return allowed.find(source=>source!=="other"&&source!=="direct"&&source!=="referral"&&host.split('.').includes(source))||"referral";}catch{return "other";}
+function analyticsSource(entry) {
+  const platforms = ["instagram", "facebook", "tiktok", "youtube", "linkedin", "google"];
+  const allowed = [...platforms, "email", "direct", "referral", "other"];
+  const source = entry.utm_source?.toLowerCase();
+  if (source) return allowed.includes(source) ? source : "other";
+  if (!entry.referrer_url) return "direct";
+  const hostname = new URL(entry.referrer_url).hostname;
+  return platforms.find(platform => hostname === platform + ".com" || hostname.endsWith("." + platform + ".com")) || "referral";
 }
 function trackWebsiteEvent(event) {
   if (!isLiveSite) return;
   if(navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;
   let visit;
   try{visit=sessionStorage.getItem("chicagoshots-visit");if(!visit){visit=inquiryId();sessionStorage.setItem("chicagoshots-visit",visit);}}catch{return;}
-  const rawCampaign=new URLSearchParams(location.search).get("pf_campaign")||new URLSearchParams(location.search).get("utm_campaign")||"";
-  const campaign=/^[a-zA-Z0-9_-]{0,80}$/.test(rawCampaign)?rawCampaign:"";
+  const entry = attributionFields();
+  const campaign = entry.campaign_tag || entry.utm_campaign || "";
   const pages=["/","/sports","/events","/podcasts","/weddings"];
-  const payload={id:inquiryId(),session:visit,event,page:pages.includes(location.pathname)?location.pathname:"/",source:analyticsSource(),campaign};
-  void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+  const payload={id:inquiryId(),session:visit,event,page:pages.includes(location.pathname)?location.pathname:"/",source:analyticsSource(entry),campaign};
+  void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events",{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
 }
 trackWebsiteEvent("page_view");
 document.addEventListener("click",event=>{
