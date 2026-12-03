@@ -77,8 +77,8 @@
   isolation: isolate;
   display: grid;
   align-items: end;
-  min-height: max(16rem, calc(100vh - var(--cover-nav-height)));
-  min-height: max(16rem, calc(100svh - var(--cover-nav-height)));
+  min-height: max(10rem, calc(100vh - var(--cover-nav-height)));
+  min-height: max(10rem, calc(100svh - var(--cover-nav-height)));
 }
 .wedding-frame {
   position: absolute;
