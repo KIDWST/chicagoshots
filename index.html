@@ -42,7 +42,7 @@
     </script>
     <link rel="stylesheet" href="magic-motion.css?v=20261203">
     <link rel="stylesheet" href="magic-interactions.css?v=20261201-magic">
-    <link rel="stylesheet" href="collection-edition.css?v=20261203">
+    <link rel="stylesheet" href="collection-edition.css?v=20261203-portfolios">
     <link rel="stylesheet" href="studio-cover.css?v=20261203-immersive">
     <link rel="stylesheet" href="hero-stage.css?v=20261203">
   </head>
@@ -57,8 +57,8 @@
         </a>
         <button class="menu-button" type="button" data-menu aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
         <nav class="nav" id="site-nav" data-nav aria-label="Main navigation">
-          <a href="#selected-work">Work</a>
-          <a href="sports/#sports-reels">Reels</a>
+          <a href="portfolio/">Portfolio</a>
+          <a href="sports/">Sportsfolio</a>
           <a href="#services">Services</a>
           <a href="reviews/">Feedback</a>
           <a class="button button-hot" href="#contact">Check your date</a>
@@ -116,7 +116,7 @@
                 <p class="cover-intro">Sports films, weddings and brand stories from across Chicagoland.</p>
                 <div class="cover-actions">
                   <a id="project-studio-reel" class="cover-play" href="assets/studio-reel/chicagoshots-reel.mp4" data-film-src="assets/studio-reel/chicagoshots-reel.mp4" data-film-title="ChicagoShots Studio Reel" data-film-id="studio-reel" data-film-service="other" data-film-note="A cut from seven ChicagoShots productions." data-film-poster="assets/studio-reel/soldier-field-960.webp" aria-controls="feature-screen"><i aria-hidden="true"></i> Play studio reel <small>0:20</small></a>
-                  <a class="cover-browse" href="#selected-work">Explore the work</a>
+                  <a class="cover-browse" href="sports/">Explore the Sportsfolio</a>
                 </div>
               </div>
               <div class="cover-tools">
@@ -127,18 +127,18 @@
           </div>
           <div class="reel-credits">
             <div class="credits-inner shell">
-              <p class="credits-heading">From the reel</p>
+              <p class="credits-heading">Sports films</p>
               <a href="assets/reels/DW0FLA-jKeY.mp4" data-show-project="training">
                 <img src="assets/studio-reel/training-day.webp" width="840" height="472" alt="">
                 <span><small>Athlete film</small><strong>Training Day</strong></span>
               </a>
-              <a href="assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4" data-show-project="wedding">
-                <img src="assets/project-posters/wedding-320.webp" width="320" height="180" alt="">
-                <span><small>Wedding film</small><strong>The Reinhofers</strong></span>
+              <a href="assets/reels/DVtLsi6EdV8.mp4" data-show-project="flag">
+                <img src="assets/project-posters/flag-320.webp" width="320" height="240" alt="">
+                <span><small>Flag football</small><strong>Lady Raiders Elite</strong></span>
               </a>
-              <a href="assets/podcast-feature/strength-training.mp4" data-show-project="podcast">
-                <img src="assets/project-posters/podcast-320.webp" width="320" height="180" alt="">
-                <span><small>Podcast</small><strong>Hot Flash Docs</strong></span>
+              <a href="sports/#soldier-field-film">
+                <img src="assets/project-posters/soldier-field-320.webp" width="320" height="180" alt="">
+                <span><small>Game day</small><strong>Soldier Field 2026</strong></span>
               </a>
             </div>
           </div>
@@ -147,7 +147,13 @@
 
       <section class="work-library" id="selected-work" aria-labelledby="work-library-title">
         <div class="shell work-library-inner">
-          <header class="work-library-heading" data-reveal><div><p class="eyebrow">Film &amp; photography</p><h2 id="work-library-title" data-magic-title>Selected <em>work.</em></h2></div><p>17 films and campaigns.<br>Six photographs from the field.</p></header>
+          <header class="work-library-heading" data-reveal>
+            <div><p class="eyebrow">Film &amp; photography</p><h2 id="work-library-title" data-magic-title>Selected <em>work.</em></h2></div>
+            <nav class="portfolio-directory" aria-label="Browse the portfolios">
+              <a href="portfolio/"><strong>Portfolio</strong><span>Weddings, brands, podcasts &amp; events</span></a>
+              <a href="sports/"><strong>Sportsfolio</strong><span>Team films, athlete reels &amp; game-day photos</span></a>
+            </nav>
+          </header>
           <div class="work-browser" id="work-browser" data-work-browser hidden>
             <div class="work-browser-top"><div class="work-scopes" role="group" aria-label="Film collection"><button type="button" data-work-scope="featured" aria-pressed="true">Featured</button><button type="button" data-work-scope="films" aria-pressed="false">All 17 films</button></div><a class="work-photo-jump" href="#photo-carousel">Browse 6 photographs</a></div>
             <label class="work-search"><span>Find a film</span><input type="search" data-work-search placeholder="Search titles, teams or campaigns" autocomplete="off" aria-controls="work-projects"></label>
@@ -370,7 +376,7 @@
       <section class="portfolio" id="portfolio" aria-labelledby="photo-carousel-title">
         <div class="shell section photo-portfolio" id="photo-carousel">
           <div class="section-head" data-reveal>
-            <div><p class="eyebrow">Elite sports photography</p><h2 id="photo-carousel-title" data-magic-title>Split seconds.<br><span class="type-outline">Lasting impact.</span></h2></div>
+            <div><p class="eyebrow">Sportsfolio / Photography</p><h2 id="photo-carousel-title" data-magic-title>Split seconds.<br><span class="type-outline">Lasting impact.</span></h2></div>
             <p>Get close to the play. Open a frame to inspect the details or compare the original photo.</p>
           </div>
           <div class="photo-carousel" data-photo-carousel>
@@ -432,7 +438,7 @@
             <p class="sr-only" data-photo-announcement aria-live="polite"></p>
           </div>
           <div class="collection-links">
-            <a class="text-link" href="sports/">Open the sports portfolio</a><span>Six frames. Right in the action.</span>
+            <a class="text-link" href="sports/">Explore the Sportsfolio</a><span>Six frames. Right in the action.</span>
           </div>
         </div>
       </section>
@@ -440,13 +446,13 @@
       <section class="reel-entry" id="reels" aria-labelledby="reel-entry-title">
         <div class="reel-entry-inner shell">
           <div class="reel-entry-copy" data-reveal>
-            <p class="eyebrow">Another way to browse</p>
+            <p class="eyebrow">Sportsfolio</p>
             <h2 id="reel-entry-title" data-magic-title>The reel deck.</h2>
-            <p>A swipe-through view of 12 short films and campaigns.</p>
-            <a class="button button-hot" href="sports/#sports-reels">Open the reel deck</a>
+            <p>Eight athlete and team reels, from the training room to game day.</p>
+            <a class="button button-hot" href="sports/#sports-reels">Watch sports reels</a>
           </div>
-          <a class="reel-entry-art" href="sports/#sports-reels" aria-label="Explore 12 ChicagoShots reels" data-reveal>
-            <img src="assets/ultimate-treasures/featured-commercial-6s-20s.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">
+          <a class="reel-entry-art" href="sports/#sports-reels" aria-label="Explore eight ChicagoShots sports reels" data-reveal>
+            <img src="assets/studio-reel/training-day.webp" alt="" width="840" height="472" loading="lazy" decoding="async">
             <img src="assets/reels/DPe7e5SDkZs.webp" alt="" width="480" height="854" loading="lazy" decoding="async">
             <img src="assets/reels/DVtLsi6EdV8.webp" alt="" width="960" height="720" loading="lazy" decoding="async">
             <span class="reel-entry-arrow" aria-hidden="true"><span class="play-mark"></span></span>
@@ -468,7 +474,7 @@
               <div class="service-row-copy">
                 <p>Story-led films built around the people, the voices, and the details you’ll want to come back to.</p>
                 <ul class="service-deliverables"><li>Ceremony &amp; reception</li><li>Highlight films</li><li>Social teasers</li></ul>
-                <div class="service-row-actions"><a class="service-link" href="#contact" data-project-type="Wedding or milestone">Plan a wedding film</a></div>
+                <div class="service-row-actions"><a class="service-link" href="#contact" data-project-type="Wedding or milestone">Plan a wedding film</a><a class="text-link" href="portfolio/#weddings">View wedding work</a></div>
               </div>
               <img class="service-row-image" src="assets/project-posters/wedding-640.webp" alt="" width="640" height="360" loading="lazy" decoding="async">
             </article>
@@ -494,7 +500,7 @@
               <div class="service-row-copy">
                 <p>Follow the action on game day and tell the story of the people behind it.</p>
                 <ul class="service-deliverables"><li>Game-day coverage</li><li>Athlete profiles</li><li>Recruiting edits</li></ul>
-                <div class="service-row-actions"><a class="service-link" href="#contact" data-project-type="Sports or athlete">Plan a sports shoot</a></div>
+                <div class="service-row-actions"><a class="service-link" href="#contact" data-project-type="Sports or athlete">Plan a sports shoot</a><a class="text-link" href="sports/">View Sportsfolio</a></div>
               </div>
               <img class="service-row-image" src="assets/project-posters/training-640.webp" alt="" width="640" height="360" loading="lazy" decoding="async">
             </article>
@@ -571,7 +577,7 @@
       <div class="footer-wordmark shell" aria-hidden="true">CHICAGO<span>SHOTS</span></div>
       <div class="shell footer-inner">
         <a class="brand" href="/" aria-label="ChicagoShots home"><img class="brand-logo" src="assets/chicagoshots-facebook-logo.jpg" alt="" width="1080" height="1080"><span class="brand-name">Chicago<span>Shots</span></span></a>
-        <nav aria-label="Footer"><a href="#selected-work">Work</a><a href="reviews/">Feedback</a><a href="#contact">Bookings</a><a href="https://www.instagram.com/officialchicagoshots/reels/">Instagram</a><a href="https://www.facebook.com/profile.php?id=61576548515450">Facebook</a></nav>
+        <nav aria-label="Footer"><a href="portfolio/">Portfolio</a><a href="sports/">Sportsfolio</a><a href="reviews/">Feedback</a><a href="#contact">Bookings</a><a href="https://www.instagram.com/officialchicagoshots/reels/">Instagram</a><a href="https://www.facebook.com/profile.php?id=61576548515450">Facebook</a></nav>
         <span>© <b data-year>2026</b> ChicagoShots · Chicago, Illinois</span>
         <button class="motion-setting" type="button" data-page-motion-toggle aria-pressed="true" hidden>Effects on</button>
       </div>

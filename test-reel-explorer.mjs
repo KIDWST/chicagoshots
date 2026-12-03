@@ -6,7 +6,11 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('./sports/media.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('./sports/index.html', import.meta.url), 'utf8');
 const reels = [...html.matchAll(/<a href="([^"]+)" data-reel-id="([^"]+)">\s*<img src="([^"]+)".*?<strong>(.*?)<\/strong>/gs)];
-assert.equal(reels.length, 12, 'All original reel links remain in one collection');
+assert.deepEqual(reels.map(reel => reel[2]), [
+  'DW0FLA-jKeY', 'DTAvhqZDmvO', 'DRtOdDygmUZ', 'DPjGdh3DfUS',
+  'DRpPc03jk-P', 'DONHuGxiA1s', 'DPe7e5SDkZs', 'DVtLsi6EdV8',
+], 'The Sportsfolio deck contains all eight athlete and team reels');
+const reelCount = reels.length;
 let document, created = [];
 class Element {
   constructor(tag = 'div') {
@@ -82,15 +86,15 @@ const markers = [...index.children];
 let checks = 0;
 function check(test) { test(); checks++; }
 check(() => assert.equal(carousel.dataset.reelView, 'deck'));
-check(() => assert.equal(counter.textContent, '1 / 12'));
+check(() => assert.equal(counter.textContent, `1 / ${reelCount}`));
 check(() => assert.equal(modeControls.hidden, false));
 check(() => assert.equal(deck.getAttribute('aria-pressed'), 'true'));
 check(() => assert.equal(links.filter(link => link.tabIndex === 0).length, 1));
 check(() => assert.equal(created.filter(element => element.tagName === 'VIDEO').length, 0, 'Mode controls do not duplicate video elements'));
-markers[7].emit('click');
-check(() => assert.equal(counter.textContent, '8 / 12'));
+markers[3].emit('click');
+check(() => assert.equal(counter.textContent, `4 / ${reelCount}`));
 const originalCards = [...track.children], originalLinks = [...links];
-links[7].focus();
+links[3].focus();
 wall.emit('click');
 check(() => assert.equal(carousel.dataset.reelView, 'wall'));
 check(() => assert.equal(wall.getAttribute('aria-pressed'), 'true'));
@@ -98,30 +102,30 @@ check(() => assert.equal(navigation.hidden, true));
 check(() => assert.equal(index.hidden, true));
 check(() => assert.equal(document.activeElement, wall, 'Mode changes retain focus on a visible control'));
 check(() => assert.equal(carousel.getAttribute('aria-roledescription'), null));
-check(() => assert.equal(links.filter(link => link.tabIndex === 0).length, 12));
+check(() => assert.equal(links.filter(link => link.tabIndex === 0).length, reelCount));
 check(() => assert.equal(cards.every(card => card.getAttribute('aria-hidden') === 'false'), true));
-check(() => assert.deepEqual(track.children, originalCards, 'The same twelve cards remain in the DOM'));
+check(() => assert.deepEqual(track.children, originalCards, 'The same cards remain in the DOM'));
 check(() => assert.deepEqual(links, originalLinks));
-const wallKey = carousel.emit('keydown', { key: 'ArrowRight', target: links[7] });
+const wallKey = carousel.emit('keydown', { key: 'ArrowRight', target: links[3] });
 check(() => assert.equal(wallKey.defaultPrevented, false, 'Wall mode does not intercept native keyboard navigation'));
-check(() => assert.equal(counter.textContent, '8 / 12'));
+check(() => assert.equal(counter.textContent, `4 / ${reelCount}`));
 track.emit('pointerdown', { isPrimary: true, button: 0, pointerId: 7, clientX: 100, clientY: 100 });
 track.emit('pointermove', { pointerId: 7, clientX: 180, clientY: 100 });
 check(() => assert.equal(track.classes.has('is-dragging'), false, 'Wall mode does not capture scrolling gestures'));
-check(() => assert.equal(controller.center(links[11]), false, 'A wall selection can play with one activation'));
-check(() => assert.equal(counter.textContent, '12 / 12'));
+check(() => assert.equal(controller.center(links.at(-1)), false, 'A wall selection can play with one activation'));
+check(() => assert.equal(counter.textContent, `${reelCount} / ${reelCount}`));
 deck.emit('click');
 check(() => assert.equal(carousel.dataset.reelView, 'deck'));
-check(() => assert.equal(counter.textContent, '12 / 12', 'Returning to Deck preserves selection'));
-check(() => assert.equal(links[11].tabIndex, 0));
+check(() => assert.equal(counter.textContent, `${reelCount} / ${reelCount}`, 'Returning to Deck preserves selection'));
+check(() => assert.equal(links.at(-1).tabIndex, 0));
 check(() => assert.equal(links.filter(link => link.tabIndex === 0).length, 1));
 check(() => assert.equal(navigation.hidden, false));
 check(() => assert.equal(index.hidden, false));
 check(() => assert.equal(document.activeElement, deck));
 check(() => assert.equal(carousel.getAttribute('aria-roledescription'), 'carousel'));
-const deckKey = carousel.emit('keydown', { key: 'ArrowRight', target: links[11] });
+const deckKey = carousel.emit('keydown', { key: 'ArrowRight', target: links.at(-1) });
 check(() => assert.equal(deckKey.defaultPrevented, true));
-check(() => assert.equal(counter.textContent, '1 / 12', 'Deck keyboard navigation wraps'));
+check(() => assert.equal(counter.textContent, `1 / ${reelCount}`, 'Deck keyboard navigation wraps'));
 check(() => assert.equal(controller.center(links[2]), true, 'An off-center deck cover centers before playing'));
 check(() => assert.equal(controller.center(links[2]), false, 'An active deck cover plays on activation'));
 play.emit('click');
@@ -133,7 +137,7 @@ wall.emit('click');
 check(() => assert.equal(track.classes.has('is-dragging'), false));
 check(() => assert.equal(track.captured, null));
 check(() => assert.equal(track.styles.size, 0, 'Changing mode clears incomplete drag state'));
-check(() => assert.equal(created.length, 24, 'Only twelve thumbnails and twelve marker buttons are created'));
+check(() => assert.equal(created.length, reelCount * 2, 'Each reel creates one thumbnail and one marker button'));
 
 // Exercise the real inline-player recovery as well as collection navigation.
 const recoveryPlayer = new Element(); recoveryPlayer.id = 'sports-reel-player'; recoveryPlayer.hidden = true;

@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const code = fs.readFileSync(new URL('./work-library.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const sportsHtml = fs.readFileSync(new URL('./sports/index.html', import.meta.url), 'utf8');
+const portfolioHtml = fs.readFileSync(new URL('./portfolio/index.html', import.meta.url), 'utf8');
 const markup = html.match(/<section class="work-library"[\s\S]*?<\/section>/)?.[0];
 assert.ok(markup, 'The work library must be present in the page');
 const cardMarkup = [...markup.matchAll(/<article\b[^>]*data-work-card[^>]*>[\s\S]*?<\/article>/g)].map(match => match[0]);
@@ -89,13 +90,20 @@ equal(cardMarkup.filter(card => /\sdata-featured(?:\s|>)/.test(card)).length, 8,
 const filmCards = cardMarkup.filter(card => /data-work-kind="film"/.test(card));
 const filmSources = filmCards.map(card => attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src'));
 equal(filmSources.length, 17); equal(new Set(filmSources).size, 17, 'A film cannot be counted twice under different project cards');
-const expectedFilms = new Set([
+const sportsFilms = new Set([
   ...[...sportsHtml.matchAll(/<a\b[^>]*href="\.\.\/([^"]+)"[^>]*data-reel-id=/g)].map(match => match[1]),
   ...[...sportsHtml.matchAll(/<source\b[^>]*src="\.\.\/([^"]+)"/g)].map(match => match[1]),
-  'assets/wedding-feature/the-reinhofers-1m09s-1m23s.mp4', 'assets/podcast-feature/strength-training.mp4',
 ]);
-equal(expectedFilms.size, 17, 'Reference inventory is 12 reels, three complete sports films, wedding and podcast');
-check(filmSources.every(source => expectedFilms.has(source)) && [...expectedFilms].every(source => filmSources.includes(source)), 'The main collection exposes every existing film without replacing its source');
+const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[^>]*>/g)]
+  .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
+equal(sportsFilms.size, 11, 'Sportsfolio contains eight reels and three full sports films');
+equal(generalFilms.size, 6, 'Portfolio contains the wedding, the podcast and four brand films');
+for (const card of filmCards) {
+  const source = attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src');
+  const sports = attribute(card, 'data-category').split(' ').includes('sports');
+  equal(sportsFilms.has(source), sports, 'Sportsfolio membership matches the project category for ' + source);
+  equal(generalFilms.has(source), !sports, 'Portfolio membership matches the project category for ' + source);
+}
 for (const source of filmSources) check(fs.existsSync(new URL(source, import.meta.url)), 'Film link exists: ' + source);
 for (const [, poster] of markup.matchAll(/data-film-poster="([^"]+)"/g)) check(fs.existsSync(new URL(poster, import.meta.url)), 'Cinema poster exists: ' + poster);
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);

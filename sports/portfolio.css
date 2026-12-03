@@ -737,6 +737,7 @@
 .sports-portfolio .site-header .brand-name span { color: inherit; }
 .sports-portfolio .sports-nav .sports-book { border-radius: 2rem; background: var(--sports-text); border-color: var(--sports-text); }
 .sports-portfolio .sports-nav .sports-book:hover { background: var(--sports-blue); border-color: var(--sports-blue); }
+.sports-portfolio .sports-nav > a[aria-current="page"] { text-decoration: underline; text-underline-offset: .35em; }
 .sports-portfolio .sports-opening {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);

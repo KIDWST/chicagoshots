@@ -40,7 +40,22 @@
   font-weight: 400;
   letter-spacing: -.064em;
 }
-.home .work-library-heading > p { border-color: var(--edition-red); }
+.portfolio-directory {
+  display: grid;
+  border-top: 1px solid var(--edition-ink);
+}
+.portfolio-directory a {
+  display: grid;
+  gap: .1rem;
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--edition-rule);
+  color: var(--edition-ink);
+  text-decoration: none;
+}
+.portfolio-directory strong { font: 700 1.35rem/1.15 var(--display); }
+.portfolio-directory a:first-child strong { font: italic 500 1.6rem/1 "Studio Editorial", Georgia, serif; }
+.portfolio-directory span { color: var(--edition-note); font-size: .9375rem; }
+.portfolio-directory a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .18em; }
 .home .work-scopes {
   gap: 0;
   padding: 0;

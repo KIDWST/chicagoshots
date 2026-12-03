@@ -29,9 +29,15 @@ console.log('PASS mobile navigation focus exit, scroll unlock, Escape, link acti
 
 const localNavigation = fs.readFileSync(new URL('./local-navigation.js', import.meta.url), 'utf8');
 const siteRoot = new URL('file:///C:/Studio%20Files/ChicagoShots/');
-for (const route of ['index.html', 'sports/index.html', 'reviews/index.html']) {
+for (const route of ['index.html', 'portfolio/index.html', 'sports/index.html', 'reviews/index.html']) {
   const html = fs.readFileSync(new URL(route, import.meta.url), 'utf8');
   const location = new URL(route, siteRoot);
+  const mainNav = html.match(/<nav\b[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  for (const [label, directory] of [['Portfolio', 'portfolio/'], ['Sportsfolio', 'sports/']]) {
+    const destination = mainNav.match(new RegExp('<a\\b[^>]*href="([^"]+)"[^>]*>' + label + '</a>'));
+    assert.ok(destination, route + ' names the ' + label + ' in its main navigation');
+    assert.equal(new URL(destination[1], location).href, new URL(directory, siteRoot).href);
+  }
   const script = html.match(/<script defer src="([^"]*local-navigation\.js)"/)[1];
   const links = [...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(([, href]) => ({
     getAttribute: () => href, href,
@@ -53,4 +59,4 @@ for (const route of ['index.html', 'sports/index.html', 'reviews/index.html']) {
     assert.ok(fs.existsSync(new URL(expected.pathname.slice(siteRoot.pathname.length), import.meta.url)));
   }
 }
-console.log('PASS local home, sports, and reviews navigation including project queries and scroll targets');
+console.log('PASS local home, Portfolio, Sportsfolio and feedback navigation including project queries and scroll targets');
