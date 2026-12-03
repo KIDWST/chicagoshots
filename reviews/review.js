@@ -72,7 +72,7 @@ reviewForm.addEventListener("input", (event) => {
 reviewForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submitting || !checkReview()) return;
-  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+  if (window.location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
     reviewStatus.textContent = "Preview complete. Your feedback stayed in this browser and was not sent.";
     return;
   }

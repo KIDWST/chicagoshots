@@ -491,6 +491,18 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   equal(anchor.href, '/?project=brand#contact', 'the fallback inquiry carries the real brand service');
 }
 {
+  const f = fixture({ base: 'file:///C:/Studio%20Files/index.html' });
+  await f.buttons.training.fire('click');
+  equal(f.location.search, '', 'Direct-file scene changes only rewrite the fragment');
+  await f.links.podcast.fire('click');
+  const link = f.dialog.querySelector('[data-cinema-inquiry]');
+  equal(link.getAttribute('href'), 'index.html?project=podcast#contact', 'New-tab inquiries resolve to the local homepage');
+  await link.fire('click');
+  equal(f.draft.project_type.value, 'Podcast or expert series');
+  equal(f.location.hash, '#contact');
+  equal(f.location.search, '', 'Local cinema inquiries avoid replacing a file URL query');
+}
+{
   const f = fixture({ unknownFilm: true }); await f.unknown.fire('click');
   equal(f.dialog.querySelector('.cinema-category').textContent, 'Film production', 'unclassified media uses a neutral category');
   check(f.dialog.querySelector('.cinema-project-note').hidden, 'unclassified media never receives invented project facts');

@@ -226,7 +226,8 @@
     projectNote.hidden = !context.note;
     inquiry.textContent = context.action;
     inquiry.dataset.projectType = context.value;
-    inquiry.setAttribute('href', '/?project=' + context.query + '#contact');
+    const home = location.protocol === 'file:' ? 'index.html' : '/';
+    inquiry.setAttribute('href', home + '?project=' + context.query + '#contact');
     inquiry.setAttribute('aria-label', context.action + ' with ChicagoShots');
     duration.hidden = true;
     duration.textContent = '';
@@ -316,7 +317,7 @@
     }
     if (writeHistory) {
       const url = new URL(location.href);
-      url.searchParams.set('work', key);
+      if (url.protocol !== 'file:') url.searchParams.set('work', key);
       url.hash = 'top';
       history.replaceState(history.state, '', url.href);
     }
@@ -500,7 +501,7 @@
     field.value = context.value;
     // Keep an existing inquiry draft intact; this only chooses its service.
     const url = new URL(location.href);
-    url.searchParams.set('project', context.query);
+    if (url.protocol !== 'file:') url.searchParams.set('project', context.query);
     url.hash = 'contact';
     history.replaceState(history.state, '', url.href);
     event.preventDefault();

@@ -12,7 +12,7 @@ const validReceipt = { ok: true, received: true, feedbackId: 'fixture-feedback-r
 let checks = 0;
 const check = assertion => { assertion(); checks++; };
 
-function fixture({ clipboard = 'ready', configuredEndpoint = endpoint, hostname = 'chicagoshots.com' } = {}) {
+function fixture({ clipboard = 'ready', configuredEndpoint = endpoint, hostname = 'chicagoshots.com', protocol = 'https:' } = {}) {
   let clock = 1795979000000, focused = '', selected = '', timerId = 0;
   const nodes = new Map(), calls = [], timers = new Map(), copied = [], navigations = [];
   function node(selector) {
@@ -28,7 +28,7 @@ function fixture({ clipboard = 'ready', configuredEndpoint = endpoint, hostname 
   nodes.get('#review-name').value = 'Fixture Client'; nodes.get('#review-project').value = 'Sports or athlete'; nodes.get('#review-message').value = 'Fixture feedback about a completed project.';
   nodes.get('#review-email').href = 'mailto:booking@chicagoshots.com?subject=ChicagoShots%20client%20feedback';
   form.reportValidity = () => !nodes.get('#review-name').validity && !nodes.get('#review-message').validity;
-  const location = { hostname }; Object.defineProperty(location, 'href', { get: () => navigations.at(-1), set: value => navigations.push(value) });
+  const location = { hostname, protocol }; Object.defineProperty(location, 'href', { get: () => navigations.at(-1), set: value => navigations.push(value) });
   const context = {
     document: { querySelector: selector => nodes.get(selector) }, window: { location }, URL, URLSearchParams, Math,
     Date: class extends Date { static now() { return clock; } }, crypto: { randomUUID }, AbortController,
@@ -143,8 +143,8 @@ for (const receipt of [{ ok: true }, { ok: true, received: true, quotePublished:
   check(() => assert.match(f.status, /couldn’t confirm receipt/));
 }
 
-for (const hostname of ['localhost', '127.0.0.1']) {
-  const f = fixture({ hostname }); f.advance(2000); await f.submit();
+for (const preview of [{ hostname: 'localhost' }, { hostname: '127.0.0.1' }, { hostname: '', protocol: 'file:' }]) {
+  const f = fixture(preview); f.advance(2000); await f.submit();
   check(() => assert.equal(f.calls.length, 0, 'Local preview feedback never reaches production.'));
   check(() => assert.match(f.status, /Preview complete.*stayed in this browser and was not sent/));
   check(() => assert.equal(f.nodes.get('#review-message').value, 'Fixture feedback about a completed project.'));

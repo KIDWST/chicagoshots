@@ -26,3 +26,31 @@ open(); document.keydown({key:'Escape'}); assert.equal(isOpen(),false); assert.e
 open(); link.events.click(); assert.equal(isOpen(),false,'Following navigation closes it');
 open(); breakpoint.change({matches:true}); assert.equal(isOpen(),false,'Desktop breakpoint closes disclosure state');
 console.log('PASS mobile navigation focus exit, scroll unlock, Escape, link activation and breakpoint reset');
+
+const localNavigation = fs.readFileSync(new URL('./local-navigation.js', import.meta.url), 'utf8');
+const siteRoot = new URL('file:///C:/Studio%20Files/ChicagoShots/');
+for (const route of ['index.html', 'sports/index.html', 'reviews/index.html']) {
+  const html = fs.readFileSync(new URL(route, import.meta.url), 'utf8');
+  const location = new URL(route, siteRoot);
+  const script = html.match(/<script defer src="([^"]*local-navigation\.js)"/)[1];
+  const links = [...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(([, href]) => ({
+    getAttribute: () => href, href,
+  }));
+  const initial = links.map(link => link.href);
+  const document = { currentScript: { src: new URL(script, location).href }, querySelectorAll: () => links };
+  vm.runInNewContext(localNavigation, { document, location: new URL('https://chicagoshots.com/'), URL });
+  assert.deepEqual(links.map(link => link.href), initial, 'Hosted routes keep their original URLs');
+  vm.runInNewContext(localNavigation, { document, location, URL });
+  for (const [index, link] of links.entries()) {
+    const href = initial[index];
+    if (/^(?:https?:|mailto:|tel:|#)/i.test(href) || !href.split(/[?#]/)[0].endsWith('/')) {
+      assert.equal(link.href, href);
+      continue;
+    }
+    const expected = new URL(href === '/' ? './' : href, href === '/' ? siteRoot : location);
+    expected.pathname += 'index.html';
+    assert.equal(link.href, expected.href, route + ' resolves ' + href);
+    assert.ok(fs.existsSync(new URL(expected.pathname.slice(siteRoot.pathname.length), import.meta.url)));
+  }
+}
+console.log('PASS local home, sports, and reviews navigation including project queries and scroll targets');
