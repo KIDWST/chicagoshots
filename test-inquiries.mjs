@@ -164,6 +164,7 @@ for (const route of ['/portfolio/', '/sports/', '/reviews/']) {
   const tagged = '?utm_source=instagram&utm_medium=social&utm_campaign=fall-reel&pf_campaign=campaign_42';
   const landing = fixture({ pathname: route, values, search: tagged });
   assert.equal(landing.calls.length, 0, 'The attribution helper alone makes no network requests');
+  fixture({ pathname: route, values, search: tagged, referrer: '' }); // A refresh retains the original referral.
   const booking = fixture({ values, search: '?project=wedding', referrer: 'https://chicagoshots.com' + route });
   booking.setMode('success'); await booking.submit();
   const inquiry = booking.calls.find(call => call.url.endsWith('/inquiries'));

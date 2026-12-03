@@ -26,11 +26,12 @@
     utm_medium: cleanTag(params.get('utm_medium')),
     utm_campaign: cleanTag(params.get('utm_campaign')),
   };
-  let entry = { ...tags, landing_url: site + landing, referrer_url: externalOrigin(document.referrer) };
+  const entry = { ...tags, landing_url: site + landing, referrer_url: externalOrigin(document.referrer) };
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
     const savedRoute = saved && [...routes].some(route => site + route === saved.landing_url);
-    if (savedRoute && !Object.values(tags).some(Boolean) && !entry.referrer_url) {
+    const sameCampaign = savedRoute && saved.landing_url === entry.landing_url && Object.keys(tags).every(key => saved[key] === tags[key]);
+    if (savedRoute && !entry.referrer_url && (sameCampaign || !Object.values(tags).some(Boolean))) {
       for (const key of Object.keys(tags)) entry[key] = cleanTag(saved[key]);
       entry.landing_url = saved.landing_url;
       entry.referrer_url = externalOrigin(saved.referrer_url);
