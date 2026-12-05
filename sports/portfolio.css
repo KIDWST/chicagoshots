@@ -613,7 +613,7 @@
   .sports-portfolio .sports-moment-track button { scroll-snap-align: start; }
 }
 
-/* The cover uses the original wide photograph and its portrait crop. */
+/* Keep the approved denoised catch and both defenders complete in the cover. */
 .sports-portfolio { --muted: var(--sports-muted); --line: var(--sports-line); }
 .sports-portfolio .site-header .brand-name { font: 800 1.4rem/1 var(--sports-display); letter-spacing: -.075em; }
 .sports-portfolio .site-header .brand-name span { color: inherit; }
@@ -674,7 +674,7 @@
 }
 .sports-portfolio .sports-opening-photo picture,
 .sports-portfolio .sports-opening-photo img { display: block; width: 100%; height: 100%; }
-.sports-portfolio .sports-opening-photo img { object-fit: cover; object-position: 52% 46%; aspect-ratio: auto; opacity: 1; }
+.sports-portfolio .sports-opening-photo img { object-fit: contain; object-position: right top; aspect-ratio: auto; opacity: 1; }
 .sports-portfolio .sports-opening-photo figcaption {
   display: block;
   z-index: 1;
@@ -763,7 +763,7 @@
     height: auto;
   }
   .sports-portfolio .sports-opening-photo picture { height: auto; }
-  .sports-portfolio .sports-opening-photo img { aspect-ratio: 4/5; height: auto; max-height: 68svh; object-position: center 42%; }
+  .sports-portfolio .sports-opening-photo img { aspect-ratio: 1638/2048; height: auto; max-height: none; object-position: center top; }
   .sports-portfolio .sports-opening-photo::after {
     content: "";
     position: absolute;
