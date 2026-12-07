@@ -21,14 +21,15 @@ function closeMenu() {
 }
 
 if (menu) menu.hidden = false;
-form?.querySelector?.(".form-submit")?.removeAttribute("disabled");
+if (!form?.hasAttribute?.("data-project-booking")) form?.querySelector?.(".form-submit")?.removeAttribute("disabled");
 const projectAliases = {
   wedding: "Wedding or milestone", sports: "Sports or athlete",
   podcast: "Podcast or expert series", brand: "Brand or business content",
   event: "Conference or event",
 };
 if (Object.hasOwn(projectAliases, incomingProject) && form) {
-  form.elements.namedItem("project_type").value = projectAliases[incomingProject];
+  const projectField = form.elements.namedItem("project_type");
+  if (projectField) projectField.value = projectAliases[incomingProject];
 }
 menu?.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";
@@ -150,6 +151,10 @@ function inquiryPayloadSignature(payload) {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
+  // The single versioned project form is owned by project-booking.js. The
+  // legacy inquiry path remains available to older pages, never a fallback
+  // that could silently skip newly required owner questions.
+  if (form.hasAttribute?.("data-project-booking")) return;
   if (form.classList.contains("is-sending") || !form.reportValidity()) return;
   if (!isLiveSite) {
     setStatus("Preview complete. Your project details stayed in this browser.");
@@ -215,6 +220,9 @@ function trackWebsiteEvent(event) {
 document.addEventListener("click",event=>{
   const link=event.target.closest?.("a");if(!link)return;
   const projectType = link.dataset.projectType;
-  if (projectType && form) form.elements.namedItem("project_type").value = projectType;
+  if (projectType && form) {
+    if (form.hasAttribute?.("data-project-booking")) form.dispatchEvent(new CustomEvent("chicagoshots:project-select", { detail: { projectType } }));
+    else { const projectField = form.elements.namedItem("project_type"); if (projectField) projectField.value = projectType; }
+  }
 });
 form?.addEventListener("input",()=>{if(!inquiryStarted){inquiryStarted=true;trackWebsiteEvent("inquiry_start");}});

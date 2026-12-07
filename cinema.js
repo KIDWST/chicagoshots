@@ -494,9 +494,10 @@
     const form = document.querySelector('[data-inquiry]');
     const field = form?.elements?.namedItem('project_type');
     const contact = document.querySelector('#contact');
-    if (!field || !contact) return;
+    if (!form || !contact) return;
     const context = contextFor(currentFilm);
-    field.value = context.value;
+    if (form.hasAttribute?.('data-project-booking')) form.dispatchEvent(new CustomEvent('chicagoshots:project-select', { detail: { projectType: context.value } }));
+    else if (field) field.value = context.value;
     // Keep an existing inquiry draft intact; this only chooses its service.
     const url = new URL(location.href);
     if (url.protocol !== 'file:') url.searchParams.set('project', context.query);

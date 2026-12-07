@@ -1,0 +1,196 @@
+const API = 'https://app.phantomforce.online/api/public/chicagoshots/booking-form';
+const ID = /^[a-z][a-z0-9_]{0,59}$/;
+const OPAQUE = /^[A-Za-z0-9_-]{43}$/;
+const DIGEST = /^[a-f0-9]{64}$/;
+const TYPES = new Set(['text', 'textarea', 'email', 'phone', 'url', 'number', 'date', 'time', 'select', 'multiselect', 'checkbox']);
+const ROLES = new Set(['name', 'email', 'phone', 'projectType', 'dateStart', 'dateEnd', 'timeStart', 'timeEnd', 'location', 'budget', 'brief', 'deliverables', 'reference']);
+const LEGACY_ROLES = { name: 'name', email: 'email', phone: 'phone', project_type: 'projectType', event_date: 'dateStart', location: 'location', budget: 'budget', message: 'brief' };
+function invalid() { throw new Error('invalid_response'); }
+function text(value, max, empty = true) { return typeof value === 'string' && value.length <= max && (empty || value.trim().length > 0) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value); }
+function date(value) { return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T12:00:00Z`)) && new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value; }
+function validUrl(value) { try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }
+
+export function parseProjectBookingForm(raw) {
+  const form = raw?.form;
+  if (raw?.ok !== true || !OPAQUE.test(form?.formId || '') || !Number.isSafeInteger(form.version) || form.version < 1 || !DIGEST.test(form.digest || '') || typeof form.enabled !== 'boolean' || !text(form.title, 160, false) || !text(form.intro, 4000) || !text(form.submitLabel, 80, false) || !text(form.successMessage, 1000, false) || !Array.isArray(form.fields) || form.fields.length > 40) return invalid();
+  const ids = new Set();
+  const fields = form.fields.map(field => {
+    if (!ID.test(field?.id || '') || ['constructor', 'prototype'].includes(field.id) || ids.has(field.id) || !TYPES.has(field.type) || !text(field.label, 180, false) || !text(field.help, 1000) || !text(field.placeholder, 300) || typeof field.required !== 'boolean' || typeof field.visible !== 'boolean' || field.required && !field.visible || !Array.isArray(field.options) || field.options.length > 60 || field.options.some(option => !text(option, 180, false)) || new Set(field.options).size !== field.options.length || ['select', 'multiselect'].includes(field.type) && !field.options.length || !['select', 'multiselect'].includes(field.type) && field.options.length || field.role !== undefined && !ROLES.has(field.role)) return invalid();
+    ids.add(field.id); return Object.freeze({ id: field.id, type: field.type, label: field.label, help: field.help, placeholder: field.placeholder, required: field.required, visible: field.visible, options: Object.freeze([...field.options]), ...(field.role ? { role: field.role } : {}) });
+  });
+  return Object.freeze({ formId: form.formId, version: form.version, digest: form.digest, enabled: form.enabled, title: form.title, intro: form.intro, submitLabel: form.submitLabel, successMessage: form.successMessage, fields: Object.freeze(fields) });
+}
+export function projectBookingAnswerValid(field, value) {
+  if (value === undefined) return !field.required;
+  if (value === '') return !field.required && !['number', 'checkbox', 'multiselect'].includes(field.type);
+  if (Array.isArray(value) && !value.length) return !field.required && field.type === 'multiselect';
+  if (field.type === 'checkbox') return typeof value === 'boolean' && (!field.required || value);
+  if (field.type === 'number') return typeof value === 'number' && Number.isFinite(value);
+  if (field.type === 'multiselect') return Array.isArray(value) && value.length <= 60 && new Set(value).size === value.length && value.every(option => field.options.includes(option));
+  if (typeof value !== 'string') return false;
+  if (field.required && !value.trim()) return false;
+  if (field.type === 'date') return date(value);
+  if (field.type === 'time') return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (field.type === 'select') return field.options.includes(value);
+  if (field.type === 'url') return value.length <= 2048 && validUrl(value);
+  if (field.type === 'email') return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return text(value, field.type === 'textarea' ? 6000 : field.type === 'phone' ? 80 : 1000) && (field.type === 'textarea' || !/[\r\n]/.test(value));
+}
+export function projectBookingSignature(form, answers, website = '') {
+  return JSON.stringify([form.formId, form.version, form.digest, Object.entries(answers).sort(([a], [b]) => a.localeCompare(b)), website]);
+}
+export function parseProjectBookingReceipt(raw, expectedVersion) {
+  const item = raw?.submission;
+  if (raw?.ok !== true || raw.received !== true || !OPAQUE.test(item?.id || '') || item.status !== 'requested' || item.formVersion !== expectedVersion || typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) || !/[T].*(?:Z|[+-]\d{2}:\d{2})$/.test(item.createdAt) || !text(raw.message, 1000, false) || typeof raw.replayed !== 'boolean') return invalid();
+  return Object.freeze({ id: item.id, status: 'requested', createdAt: item.createdAt, formVersion: item.formVersion, message: raw.message, replayed: raw.replayed });
+}
+export function projectBookingAttribution(measurement) {
+  const incoming = measurement?.attributionFields?.() || {};
+  const mapping = { utm_source: 'utmSource', utm_medium: 'utmMedium', utm_campaign: 'utmCampaign', campaign_tag: 'campaignTag', landing_url: 'landingUrl', referrer_url: 'referrerUrl' };
+  return Object.fromEntries(Object.entries(mapping).filter(([key]) => typeof incoming[key] === 'string' && incoming[key]).map(([key, target]) => [target, incoming[key]]));
+}
+
+export function mountProjectBooking({ documentObject = document, windowObject = window, fetcher = (...args) => fetch(...args) } = {}) {
+  const doc = documentObject, win = windowObject, form = doc.querySelector('[data-project-booking]');
+  if (!form) return { destroy() {} };
+  const live = win.location.origin === 'https://chicagoshots.com';
+  let published = null, activeFields = new Map(), mounted = true, busy = false, loading = false, stale = false, uncertain = false, attempt = null, controller = null, generation = 0, startedAt = Date.now(), previous = new Map(), removed = [];
+  const initialRoles = new Map();
+  const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
+  const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
+  const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'booking-reference-add'; retry.textContent = 'Retry loading the form'; retry.hidden = true;
+  form.prepend(schemaStatus, retry);
+  let fieldsRoot = null;
+  function node(tag, value, className) { const result = doc.createElement(tag); if (value !== undefined) result.textContent = value; if (className) result.className = className; return result; }
+  function current(run) { return mounted && form.isConnected && generation === run; }
+  function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
+  function updateSubmit() { submit.disabled = loading || busy || !published?.enabled || stale; submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request'; }
+  function collect() {
+    const answers = {};
+    for (const [id, entry] of activeFields) { const value = entry.read(); if (value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)) answers[id] = value; }
+    return answers;
+  }
+  function remember() {
+    if (!published) {
+      for (const [name, role] of Object.entries(LEGACY_ROLES)) { const input = form.elements.namedItem(name); if (input?.value) initialRoles.set(role, input.value); }
+    } else for (const [id, value] of Object.entries(collect())) previous.set(id, { type: activeFields.get(id).field.type, value });
+  }
+  function buildField(field) {
+    const id = `project-booking-${field.id}`, wide = ['textarea', 'multiselect', 'checkbox'].includes(field.type) || ['brief', 'reference', 'location', 'deliverables'].includes(field.role);
+    const wrapper = node(field.type === 'multiselect' ? 'fieldset' : 'label', undefined, wide ? 'form-wide' : '');
+    const label = node(field.type === 'multiselect' ? 'legend' : 'span', `${field.label}${field.required ? ' *' : ''}`); wrapper.append(label);
+    let input, read, write;
+    if (field.type === 'multiselect') {
+      wrapper.classList.add('booking-choices');
+      const inputs = field.options.map((option, index) => {
+        const choice = node('label', undefined, 'booking-choice'), checkbox = node('input'); checkbox.type = 'checkbox'; checkbox.value = option; checkbox.name = `answer_${field.id}`; checkbox.id = `${id}-${index}`; choice.append(checkbox, node('span', option)); wrapper.append(choice); return checkbox;
+      });
+      input = inputs[0] || node('input');
+      const validate = () => input.setCustomValidity(field.required && !inputs.some(item => item.checked) ? `Choose at least one option for ${field.label}.` : '');
+      for (const control of inputs) control.addEventListener('change', validate);
+      read = () => inputs.filter(control => control.checked).map(control => control.value);
+      write = value => { for (const control of inputs) control.checked = Array.isArray(value) && value.includes(control.value); validate(); };
+      validate();
+    } else {
+      input = node(field.type === 'textarea' ? 'textarea' : field.type === 'select' ? 'select' : 'input'); input.id = id; input.name = `answer_${field.id}`; input.required = field.required;
+      if (field.type === 'select') { const empty = node('option', field.placeholder || 'Choose one'); empty.value = ''; input.append(empty); for (const option of field.options) { const item = node('option', option); item.value = option; input.append(item); } }
+      else if (field.type === 'textarea') { input.rows = 4; input.maxLength = 6000; input.placeholder = field.placeholder; }
+      else { input.type = field.type === 'phone' ? 'tel' : field.type; if (field.type === 'number') input.step = 'any'; if (field.type === 'checkbox') { input.type = 'checkbox'; wrapper.classList.add('booking-choice'); } else { input.placeholder = field.placeholder; if (['text', 'email', 'phone', 'url'].includes(field.type)) input.maxLength = field.type === 'email' ? 254 : field.type === 'phone' ? 80 : field.type === 'url' ? 2048 : 1000; } }
+      if (field.role === 'name') input.autocomplete = 'name'; if (field.role === 'email') input.autocomplete = 'email'; if (field.role === 'phone') input.autocomplete = 'tel';
+      wrapper.append(input);
+      read = () => field.type === 'checkbox' ? input.checked : field.type === 'number' ? input.value === '' ? undefined : input.valueAsNumber : input.value;
+      write = value => { if (field.type === 'checkbox') input.checked = value === true; else input.value = value === undefined ? '' : String(value); };
+    }
+    if (field.help) { const help = node('small', field.help, 'booking-help'); help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
+    return { field, wrapper, input, read, write };
+  }
+  function render(next) {
+    remember(); const wasFocused = doc.activeElement, focusedId = wasFocused?.id;
+    const focusedRole = LEGACY_ROLES[wasFocused?.name];
+    const old = published; published = next; activeFields = new Map(); removed = [];
+    for (const root of [...form.querySelectorAll('.form-grid, .booking-form-fields, .inquiry-extras')]) if (root.parentElement === form) root.remove();
+    fieldsRoot = node('div', undefined, 'form-grid booking-form-fields');
+    const heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node('h3', next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);
+    const visible = next.fields.filter(field => field.visible);
+    for (const field of visible) {
+      const entry = buildField(field); let value;
+      const saved = previous.get(field.id);
+      if (saved && saved.type === field.type && projectBookingAnswerValid({ ...field, required: false }, saved.value)) value = saved.value;
+      else if (!old && field.role && visible.filter(item => item.role === field.role).length === 1 && initialRoles.has(field.role) && projectBookingAnswerValid({ ...field, required: false }, initialRoles.get(field.role))) value = initialRoles.get(field.role);
+      entry.write(value); activeFields.set(field.id, entry); fieldsRoot.append(entry.wrapper);
+    }
+    for (const [id, saved] of previous) if (!activeFields.has(id) || activeFields.get(id).field.type !== saved.type || !projectBookingAnswerValid({ ...activeFields.get(id).field, required: false }, saved.value)) removed.push([old?.fields.find(field => field.id === id)?.label || id, saved.value]);
+    if (removed.length) { const details = node('details', undefined, 'form-wide'); details.append(node('summary', 'Previous answers kept for reference')); const copy = node('p', removed.map(([label, value]) => `${label}: ${Array.isArray(value) ? value.join(', ') : value}`).join('\n'), 'booking-previous-answers'); details.append(copy); fieldsRoot.append(details); }
+    let trap = form.querySelector('[name="website"]'); if (!trap) { const trapLabel = node('label', undefined, 'form-trap'); trapLabel.setAttribute('aria-hidden', 'true'); trap = node('input'); trap.name = 'website'; trap.tabIndex = -1; trap.autocomplete = 'off'; trapLabel.append(node('span', 'Website'), trap); fieldsRoot.append(trapLabel); }
+    else { const trapLabel = trap.closest('label'); fieldsRoot.append(trapLabel); }
+    form.insertBefore(fieldsRoot, submit);
+    stale = false; schemaStatus.textContent = next.enabled ? '' : 'Project requests are currently paused. You can email your project details below.';
+    retry.hidden = next.enabled; retry.textContent = 'Refresh the form'; updateSubmit();
+    if (focusedId) form.querySelector(`#${CSS.escape(focusedId)}`)?.focus({ preventScroll: true });
+    else if (focusedRole) [...activeFields.values()].find(entry => entry.field.role === focusedRole)?.input.focus({ preventScroll: true });
+  }
+  async function request(options = {}) {
+    const currentController = new AbortController(); controller = currentController;
+    const timeout = setTimeout(() => currentController.abort(), 20_000);
+    try {
+      const response = await fetcher(API + (options.method === 'POST' ? '/submissions' : ''), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', ...options, signal: currentController.signal });
+      const reader = response.body?.getReader?.(); let source = '';
+      if (reader) { const decoder = new TextDecoder(); let bytes = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; bytes += value.byteLength; if (bytes > 512 * 1024) { void reader.cancel(); return invalid(); } source += decoder.decode(value, { stream: true }); } source += decoder.decode(); }
+      else source = await response.text();
+      if (source.length > 512 * 1024) return invalid();
+      let raw; try { raw = JSON.parse(source); } catch { return invalid(); }
+      if (!response.ok) throw Object.assign(new Error('request_failed'), { status: response.status, code: typeof raw?.code === 'string' ? raw.code : '' });
+      return raw;
+    } finally { clearTimeout(timeout); if (controller === currentController) controller = null; }
+  }
+  async function load() {
+    if (!mounted || busy || loading) return;
+    remember(); const run = ++generation; loading = true; retry.hidden = true; schemaStatus.textContent = 'Loading the current project questions…'; updateSubmit();
+    try { const next = parseProjectBookingForm(await request()); if (!current(run)) return; render(next); message(); }
+    catch { if (current(run)) { schemaStatus.textContent = 'We couldn’t load the current project questions. Your entries are still here. Retry or email booking@chicagoshots.com.'; retry.hidden = false; retry.textContent = 'Retry loading the form'; } }
+    finally { if (current(run)) { loading = false; updateSubmit(); } }
+  }
+  async function send(event) {
+    event.preventDefault(); if (!mounted || loading || busy || !published?.enabled || stale) return;
+    let answers = collect();
+    if (!uncertain) {
+      for (const [, entry] of activeFields) { const value = entry.read(); if (!projectBookingAnswerValid(entry.field, value)) { entry.input.setCustomValidity(`Check ${entry.field.label}.`); entry.input.reportValidity(); return; } entry.input.setCustomValidity(''); }
+      const start = [...activeFields.values()].find(entry => entry.field.role === 'dateStart'), end = [...activeFields.values()].find(entry => entry.field.role === 'dateEnd');
+      if (start?.read() && end?.read() && end.read() < start.read()) { end.input.setCustomValidity('Choose an end date on or after the first project date.'); end.input.reportValidity(); return; }
+      if (!form.reportValidity()) return;
+      if (new TextEncoder().encode(JSON.stringify(answers)).byteLength > 65536) { message('Your answers are too long to send together. Shorten the details and keep reference links where helpful.', true); return; }
+      if (!live) { message('Preview complete. Your project details stayed in this browser and were not sent.'); return; }
+      const website = form.querySelector('[name="website"]')?.value || '', signature = projectBookingSignature(published, answers, website);
+      if (!attempt || attempt.signature !== signature) attempt = { signature, payload: Object.freeze({ idempotencyKey: crypto.randomUUID(), formId: published.formId, formVersion: published.version, formDigest: published.digest, answers: structuredClone(answers), website, startedAt, attribution: projectBookingAttribution(win.ChicagoShotsMeasurement) }) };
+    }
+    const original = attempt, run = ++generation;
+    busy = true; form.classList.add('is-sending'); form.setAttribute('aria-busy', 'true'); message(uncertain ? 'Checking the original project request…' : 'Sending your project request…');
+    const controls = [...form.querySelectorAll('input, select, textarea, button')].map(control => [control, control.disabled]); for (const [control] of controls) control.disabled = true;
+    try {
+      const receipt = parseProjectBookingReceipt(await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(original.payload) }), original.payload.formVersion);
+      if (!current(run) || attempt !== original) return;
+      const newer = projectBookingSignature(published, collect(), form.querySelector('[name="website"]')?.value || '') !== original.signature;
+      if (!newer) { for (const entry of activeFields.values()) entry.write(undefined); previous.clear(); removed = []; }
+      attempt = null; uncertain = false; startedAt = Date.now(); message(`${receipt.message}${newer ? ' Your newer edits are still here; send them separately if needed.' : ''}`);
+      win.ChicagoShotsMeasurement?.track?.('inquiry_submit');
+    } catch (error) {
+      if (!current(run) || attempt !== original) return;
+      if (error.status === 400 && error.code === 'PROJECT_BOOKING_INPUT') { uncertain = false; message('Check your answers, then try again. Your entries are still here.', true); }
+      else if (error.status === 409 && ['PROJECT_BOOKING_CONFLICT', 'PROJECT_BOOKING_PAUSED'].includes(error.code)) { uncertain = false; stale = true; message('The project questions changed. Review the current form before sending; your answers will be kept where they still apply.', true); retry.hidden = false; retry.textContent = 'Review updated questions'; }
+      else { uncertain = true; message('We couldn’t confirm receipt. Check the original request before sending any changes. Your entries are still here.', true); }
+    } finally {
+      if (current(run)) { busy = false; for (const [control, disabled] of controls) if (control.isConnected) control.disabled = disabled; form.classList.remove('is-sending'); form.removeAttribute('aria-busy'); updateSubmit(); }
+    }
+  }
+  function chooseProject(event) {
+    const value = event.detail?.projectType;
+    if (!published) { if (typeof value === 'string') { initialRoles.set('projectType', value); const input = form.elements.namedItem('project_type'); if (input) input.value = value; } return; }
+    const matches = [...activeFields.values()].filter(entry => entry.field.role === 'projectType'); if (matches.length === 1 && projectBookingAnswerValid({ ...matches[0].field, required: false }, value)) matches[0].write(value);
+  }
+  const onInput = event => { if (event.target?.setCustomValidity) event.target.setCustomValidity(''); };
+  const onRetry = () => { if (stale) attempt = null; void load(); };
+  form.addEventListener('submit', send); form.addEventListener('input', onInput); form.addEventListener('chicagoshots:project-select', chooseProject); retry.addEventListener('click', onRetry);
+  void load();
+  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
+}
+export const projectBookingController = typeof document !== 'undefined' ? mountProjectBooking() : null;
