@@ -80,7 +80,7 @@
     const hash = window.location.hash;
     const choice = links.find(link => link.hash === hash);
     if (choice) select(choice.dataset.coverSelect);
-    else if (hash === '#project-studio-reel') select('flag');
+    else if (hash === '#project-studio-reel' || hash === '#flag-football') select('flag');
     else if (!current || !hash) select('wedding');
   }
   for (const link of links) link.addEventListener('click', event => {

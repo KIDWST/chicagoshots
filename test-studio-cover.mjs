@@ -13,7 +13,7 @@ const huddleSource = 'assets/studio-reel/huddle-preview.mp4';
 const studioReel = 'assets/studio-reel/chicagoshots-reel.mp4';
 const attribute = (tag, name) => tag?.match(new RegExp('\\s' + name + '="([^"]+)"'))?.[1];
 
-test('the first cover is the original wedding excerpt, with an explicit flag football destination', () => {
+test('the first cover is the original wedding excerpt, with a Sports destination', () => {
   const wedding = home.indexOf('data-cover-panel="wedding"');
   const flag = home.indexOf('data-cover-panel="flag"');
   const work = home.indexOf('<section class="work-library"');
@@ -23,7 +23,9 @@ test('the first cover is the original wedding excerpt, with an explicit flag foo
   assert.match(home, /<script\b[^>]*src="studio-cover\.js[?"][^>]*defer/);
   const links = [...home.matchAll(/<a\b[^>]*data-cover-select="[^"]+"[^>]*>/g)].map(match => match[0]);
   assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'wedding'), 'href'), '#wedding-film');
-  assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'flag'), 'href'), '#flag-football');
+  assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'flag'), 'href'), '#sports');
+  assert.match(home, /data-cover-select="flag"[^>]*>Sports<\/a>/);
+  assert.match(football, /class="cover-intro">[^<]*basketball/);
 
   for (const [screen, preview, full] of [[opening, previewSource, weddingClip], [football, huddleSource, studioReel]]) {
     const video = screen.match(/<video\b[^>]*\bdata-cover-preview\b[^>]*>/)?.[0];
@@ -108,7 +110,7 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
   }
   const wedding = screen('wedding', 'wedding-film', previewSource);
   wedding.video.dataset.portraitSrc = portraitSource;
-  const flag = screen('flag', 'flag-football', huddleSource);
+  const flag = screen('flag', 'sports', huddleSource);
   const root = element();
   root.querySelectorAll = selector => ({
     '[data-cover-panel]': [wedding.panel, flag.panel], '[data-cover-select]': [wedding.link, flag.link],
@@ -147,7 +149,7 @@ function assertSelected(chosen, other) {
   assert.equal(other.link.getAttribute('aria-current'), null);
 }
 
-test('wedding leads first visits; choosing Flag Football stops its playback', () => {
+test('wedding leads first visits; choosing Sports stops its playback', () => {
   const f = fixture();
   assertSelected(f.wedding, f.flag);
   f.intersect(true);
@@ -157,7 +159,7 @@ test('wedding leads first visits; choosing Flag Football stops its playback', ()
   f.flag.link.emit('click');
   assertSelected(f.flag, f.wedding);
   assert.ok(f.video.paused);
-  f.visit('#flag-football');
+  f.visit('#sports');
   f.flag.intersect(true);
   assert.equal(f.flag.video.src, huddleSource);
   assert.equal(f.flag.video.paused, false);

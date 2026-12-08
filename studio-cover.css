@@ -42,8 +42,8 @@
 .home .site-header :focus-visible, .studio-cover :focus-visible { outline-color: var(--studio-red); }
 
 .studio-cover { position: relative; background: var(--studio-black); color: var(--studio-white); }
-.studio-cover:not([data-cover-ready]) #flag-football:not(:target),
-.studio-cover:not([data-cover-ready]):has(#flag-football:target) #wedding-film { display: none; }
+.studio-cover:not([data-cover-ready]) #sports:not(:target):not(:has(#flag-football:target)),
+.studio-cover:not([data-cover-ready]):has(#sports:target, #flag-football:target) #wedding-film { display: none; }
 .studio-cover [data-cover-panel] { scroll-margin-top: 3.1rem; }
 .cover-program {
   position: absolute;
