@@ -121,3 +121,6 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
 
 .feature-copy h2 a { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: .1em; }
 .feature-copy h2 a:is(:hover, :focus-visible) { color: var(--olive); text-decoration-thickness: 2px; }
+
+.public-post { display: flex; width: fit-content; align-items: center; min-height: 2.75rem; margin-top: .65rem; color: var(--olive); font-size: .94rem; font-weight: 650; }
+.public-post:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }

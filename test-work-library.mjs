@@ -98,11 +98,17 @@ const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[
   .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
 equal(sportsFilms.size, 14, 'Sportsfolio contains eight reels and six full sports films');
 const brandSection = html.match(/<nav class="brand-films"[\s\S]*?<\/nav>/)[0];
-const brandLinks = [...brandSection.matchAll(/<a href="([^"]+)" [^>]*aria-controls="feature-screen" aria-label="Play ([^"]+)">/g)];
-equal(new Set(brandLinks.map(match => match[1])).size, 3, 'Three distinct films are available by brand');
-for (const [, link, name] of brandLinks) {
-  check(generalFilms.has(link), name + ' has a portfolio film');
-  check(filmCards.some(card => card.includes('data-film-title="' + name + '"') && card.includes('data-film-src="' + link + '"')), name + ' plays its own film');
+check(html.indexOf(brandSection) < html.indexOf('class="studio-cover"'), 'Managed brands appear above the cover');
+check(brandSection.includes('Managing these brands:'), 'Brand heading is visible');
+const brandLinks = [...brandSection.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener"[^>]*>\s*<span>([^<]+)<\/span>/g)];
+equal(brandLinks.length, 3);
+for (const [name, url] of [
+  ['Gridiron Queens', 'https://www.leadathletics.org/#pageEl_669953710'],
+  ['Hot Flash Docs', 'https://www.youtube.com/watch?v=6yJXRvqyhyo'],
+  ['Ultimate Treasures', 'https://www.youtube.com/watch?v=LajpVj2nYwQ'],
+]) {
+  check(brandLinks.some(([, href, text]) => text === name && href === url), name + ' links to its published video');
+  if (url.includes('youtube.com')) check(portfolioHtml.includes('href="' + url + '"'), name + ' also links out from Portfolio');
 }
 equal(generalFilms.size, 4, 'Portfolio contains the wedding, the podcast and two brand films');
 for (const card of filmCards) {
