@@ -97,6 +97,13 @@ const sportsFilms = new Set([
 const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[^>]*>/g)]
   .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
 equal(sportsFilms.size, 14, 'Sportsfolio contains eight reels and six full sports films');
+const brandSection = html.match(/<nav class="brand-films"[\s\S]*?<\/nav>/)[0];
+const brandLinks = [...brandSection.matchAll(/<a href="([^"]+)" [^>]*aria-controls="feature-screen" aria-label="Play ([^"]+)">/g)];
+equal(new Set(brandLinks.map(match => match[1])).size, 3, 'Three distinct films are available by brand');
+for (const [, link, name] of brandLinks) {
+  check(generalFilms.has(link), name + ' has a portfolio film');
+  check(filmCards.some(card => card.includes('data-film-title="' + name + '"') && card.includes('data-film-src="' + link + '"')), name + ' plays its own film');
+}
 equal(generalFilms.size, 4, 'Portfolio contains the wedding, the podcast and two brand films');
 for (const card of filmCards) {
   const source = attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src');
@@ -136,7 +143,7 @@ for (const card of cardMarkup) {
   equal(f.cards.filter(card => !card.hidden && card.dataset.workKind === 'photography').length, 1);
   equal(f.scopes.featured.getAttribute('aria-pressed'), 'true'); equal(f.empty.hidden, true);
   for (const { preview } of f.cards) if (preview) { equal(preview.hasAttribute('src'), false); equal(preview.plays, 0); equal(preview.loads, 0); }
-  for (const [name, expected] of [['sports', 14], ['weddings', 1], ['brands', 2], ['podcasts', 1], ['all', 18]]) {
+  for (const [name, expected] of [['sports', 14], ['weddings', 1], ['brands', 3], ['podcasts', 1], ['all', 18]]) {
     f.scope('featured');
     f.filter(name);
     equal(f.cards.filter(card => !card.hidden).length, expected, `${name} shows the correct project set`);

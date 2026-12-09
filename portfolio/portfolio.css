@@ -118,3 +118,6 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
 @media (max-width: 350px) {
   .studio-note img { width: 3.5rem; }
 }
+
+.feature-copy h2 a { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: .1em; }
+.feature-copy h2 a:is(:hover, :focus-visible) { color: var(--olive); text-decoration-thickness: 2px; }

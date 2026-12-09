@@ -12,7 +12,7 @@
       title.textContent = link.dataset.title;
       directLink.href = link.href;
       error.hidden = true;
-      const image = link.querySelector('img');
+      const image = link.querySelector('img') || link.closest('.feature')?.querySelector('.film-still img');
       player.poster = image?.currentSrc || image?.src || '';
       dialog.showModal();
       event.preventDefault();
