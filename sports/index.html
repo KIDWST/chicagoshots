@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#10110f">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Sportsfolio | ChicagoShots Sports Films &amp; Photography">
-    <meta property="og:description" content="ChicagoShots sports films, football photography, and game coverage from around Chicago. Watch work from Soldier Field and explore athlete portraits and game action.">
+    <meta property="og:description" content="ChicagoShots sports films, basketball and football photography, and game coverage from around Chicago. Watch work from Soldier Field and explore athlete portraits and game action.">
     <meta property="og:url" content="https://chicagoshots.com/sports/">
     <meta property="og:site_name" content="ChicagoShots">
     <meta property="og:image" content="https://chicagoshots.com/assets/sports-photos/contested-catch-context-v3.webp">
@@ -19,7 +19,7 @@
     <meta property="og:image:alt" content="An Elgin receiver makes a contested catch between two defenders.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Sportsfolio | ChicagoShots Sports Films &amp; Photography">
-    <meta name="twitter:description" content="ChicagoShots sports films, football photography, and game coverage from around Chicago. Watch work from Soldier Field and explore athlete portraits and game action.">
+    <meta name="twitter:description" content="ChicagoShots sports films, basketball and football photography, and game coverage from around Chicago. Watch work from Soldier Field and explore athlete portraits and game action.">
     <meta name="twitter:image" content="https://chicagoshots.com/assets/sports-photos/contested-catch-context-v3.webp">
     <meta name="twitter:image:alt" content="An Elgin receiver makes a contested catch between two defenders.">
     <link rel="canonical" href="https://chicagoshots.com/sports/">
@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="../styles.css?v=20261203">
     <link rel="stylesheet" href="../studio-cover.css?v=20261203">
     <link rel="stylesheet" href="portfolio.css?v=20261205-context">
-    <link rel="stylesheet" href="photo-carousel.css?v=20261201-context">
+    <link rel="stylesheet" href="photo-carousel.css?v=20261209-gallery">
     <link rel="stylesheet" href="../magic-motion.css?v=20261201-lettering">
     <link rel="stylesheet" href="../magic-interactions.css?v=20261201-magic">
     <link rel="stylesheet" href="../studio-mark.css">
@@ -61,7 +61,7 @@
         </figure>
         <div class="sports-opening-copy">
           <h1 id="sports-heading">Sportsfolio</h1>
-          <p class="sports-intro">Chicago sports films and photography, from the training room to Soldier Field.</p>
+          <p class="sports-intro">Chicago basketball and football, from the hardwood to Soldier Field.</p>
         </div>
         <nav class="sports-opening-actions" aria-label="Browse the Sportsfolio">
           <a href="#sports-films">Films</a>
@@ -73,9 +73,72 @@
       <section class="shell sports-section" id="sports-films" aria-labelledby="sports-films-heading">
         <div class="sports-section-heading">
           <h2 id="sports-films-heading">Featured films</h2>
-          <p>Girls’ flag football at Soldier Field, a season with the Hawks, and Bolingbrook’s team film.</p>
+          <p>Watch the EHS Holiday Tournament, the Elgin Steelers playoffs, and the Gridiron Queens championship.</p>
         </div>
         <div class="sports-film-grid">
+          <article class="sports-film sports-film-lead" id="ehs-holiday-2025-film" aria-labelledby="film-ehs-holiday-2025">
+            <div class="sports-film-media">
+              <video id="ehs-holiday-2025-player" controls playsinline preload="none" poster="../assets/sports-films/ehs-holiday-2025.webp" width="1280" height="720" aria-labelledby="film-ehs-holiday-2025">
+                <source src="../assets/sports-films/ehs-holiday-2025.mp4" type="video/mp4">
+                <a href="../assets/sports-films/ehs-holiday-2025.mp4">Open EHS Holiday Tournament 2025</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play EHS Holiday Tournament 2025" aria-controls="ehs-holiday-2025-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
+            <div class="sports-film-info">
+              <p class="sports-film-kind">Basketball</p>
+              <h3 id="film-ehs-holiday-2025">EHS Holiday Tournament 2025</h3>
+              <time datetime="PT43S">0:43</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="ehs-holiday-2025-film" hidden>Theater view</button>
+                <a href="../assets/sports-films/ehs-holiday-2025.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open EHS Holiday Tournament 2025 video directly in a new tab">Open video</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="ehs-holiday-2025-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
+            </div>
+          </article>
+
+          <article class="sports-film" id="elgin-steelers-playoffs-film" aria-labelledby="film-elgin-steelers-playoffs">
+            <div class="sports-film-media">
+              <video id="elgin-steelers-playoffs-player" controls playsinline preload="none" poster="../assets/sports-films/elgin-steelers-playoffs.webp" width="1920" height="1080" aria-labelledby="film-elgin-steelers-playoffs">
+                <source src="../assets/sports-films/elgin-steelers-playoffs.mp4" type="video/mp4">
+                <a href="../assets/sports-films/elgin-steelers-playoffs.mp4">Open Elgin Steelers Playoffs</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Elgin Steelers Playoffs" aria-controls="elgin-steelers-playoffs-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
+            <div class="sports-film-info">
+              <p class="sports-film-kind">Youth football</p>
+              <h3 id="film-elgin-steelers-playoffs">Elgin Steelers Playoffs</h3>
+              <time datetime="PT1M2S">1:02</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="elgin-steelers-playoffs-film" hidden>Theater view</button>
+                <a href="../assets/sports-films/elgin-steelers-playoffs.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Elgin Steelers Playoffs video directly in a new tab">Open video</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="elgin-steelers-playoffs-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
+            </div>
+          </article>
+
+          <article class="sports-film" id="gridiron-queens-championship-film" aria-labelledby="film-gridiron-queens-championship">
+            <div class="sports-film-media">
+              <video id="gridiron-queens-championship-player" controls playsinline preload="none" poster="../assets/sports-films/gridiron-queens-championship.webp" width="1920" height="1080" aria-labelledby="film-gridiron-queens-championship">
+                <source src="../assets/sports-films/gridiron-queens-championship.mp4" type="video/mp4">
+                <a href="../assets/sports-films/gridiron-queens-championship.mp4">Open Gridiron Queens Conference Championship</a>
+              </video>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Gridiron Queens Conference Championship" aria-controls="gridiron-queens-championship-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+            </div>
+            <div class="sports-film-info">
+              <p class="sports-film-kind">Football</p>
+              <h3 id="film-gridiron-queens-championship">Gridiron Queens Conference Championship</h3>
+              <time datetime="PT32S">0:32</time>
+              <div class="sports-film-actions">
+                <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="gridiron-queens-championship-film" hidden>Theater view</button>
+                <a href="../assets/sports-films/gridiron-queens-championship.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Gridiron Queens Conference Championship video directly in a new tab">Open video</a>
+                <button class="sports-film-retry" type="button" data-film-retry aria-controls="gridiron-queens-championship-player" hidden>Retry film</button>
+              </div>
+              <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
+            </div>
+          </article>
+
           <article class="sports-film sports-film-lead" id="soldier-field-film" aria-labelledby="film-soldier-field">
             <div class="sports-film-media">
               <video id="soldier-field-player" controls playsinline preload="none" poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
@@ -242,8 +305,8 @@
 
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
         <div class="sports-section-heading">
-          <h2 id="sports-photos-heading">Sideline photography</h2>
-          <p>Six photographs from Elgin football, Shepard basketball, and the flag football field.</p>
+          <h2 id="sports-photos-heading">Sports photography</h2>
+          <p>15 photographs covering basketball, football, and the moments between plays.</p>
         </div>
         <div class="photo-carousel" data-photo-carousel>
           <div class="photo-carousel-navigation" role="group" aria-label="Browse photos" data-photo-navigation hidden>
@@ -252,6 +315,14 @@
             <button type="button" data-photo-next aria-label="Next photo" aria-controls="sports-gallery-track">→</button>
           </div>
           <ul class="photo-carousel-track" id="sports-gallery-track" data-photo-track>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/collection/contested-jumper.webp" aria-label="View contested jumper full size">
+                  <img src="../assets/sports-photos/collection/contested-jumper-960.webp" srcset="../assets/sports-photos/collection/contested-jumper-480.webp 480w, ../assets/sports-photos/collection/contested-jumper-960.webp 960w, ../assets/sports-photos/collection/contested-jumper.webp 1734w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/contested-jumper-thumb.webp" alt="A shooter in black rises over an outstretched Waukegan defender, both players in the air." width="1734" height="2600" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Contested jumper</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
             <li data-photo-slide data-photo-shape="action">
               <figure>
                 <a href="../assets/sports-photos/contested-catch-context-v3.webp" data-photo-comparison="../assets/sports-photos/before-contested-catch-context-v3.webp" data-photo-original="../assets/elite-sports-football.webp" data-photo-original-width="2000" data-photo-original-height="1125" aria-label="View contested catch full size">
@@ -262,18 +333,42 @@
             </li>
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
-                <a href="../assets/sports-photos/sideline-profile-v2.webp" data-photo-comparison="../assets/sports-photos/before-sideline-profile-v2.webp" data-photo-original="../assets/football/white-helmet-profile.webp" data-photo-original-width="1600" data-photo-original-height="1068" aria-label="View sideline portrait full size">
-                  <img src="../assets/sports-photos/sideline-profile-v2-960.webp" srcset="../assets/sports-photos/sideline-profile-v2-480.webp 480w, ../assets/sports-photos/sideline-profile-v2-960.webp 960w, ../assets/sports-photos/sideline-profile-v2-1280.webp 1280w, ../assets/sports-photos/sideline-profile-v2.webp 1380w" sizes="(max-width: 680px) 88vw, 56rem" alt="A helmeted Mount Carmel player watches from the sideline." width="1380" height="1725" loading="lazy" decoding="async">
+                <a href="../assets/sports-photos/collection/through-contact.webp" aria-label="View through contact full size">
+                  <img src="../assets/sports-photos/collection/through-contact-960.webp" srcset="../assets/sports-photos/collection/through-contact-480.webp 480w, ../assets/sports-photos/collection/through-contact-960.webp 960w, ../assets/sports-photos/collection/through-contact.webp 1733w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/through-contact-thumb.webp" alt="Shepard No. 2 reaches above a defender, eyes fixed on the basket." width="1733" height="2600" loading="lazy" decoding="async">
                 </a>
-                <figcaption><strong>Sideline portrait</strong><span>Football</span></figcaption>
+                <figcaption><strong>Through contact</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="square">
+              <figure>
+                <a href="../assets/sports-photos/collection/under-the-lights.webp" aria-label="View under the lights full size">
+                  <img src="../assets/sports-photos/collection/under-the-lights-960.webp" srcset="../assets/sports-photos/collection/under-the-lights-480.webp 480w, ../assets/sports-photos/collection/under-the-lights-960.webp 960w, ../assets/sports-photos/collection/under-the-lights.webp 1080w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/under-the-lights-thumb.webp" alt="An Elgin football player in a white headband looks across the field under the lights." width="1080" height="1080" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Under the lights</strong><span>Elgin football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
-                <a href="../assets/sports-photos/helmet-detail-v2.webp" data-photo-comparison="../assets/sports-photos/before-helmet-detail-v2.webp" data-photo-original="../assets/football/helmet-detail.webp" data-photo-original-width="1600" data-photo-original-height="2397" aria-label="View helmet detail full size">
-                  <img src="../assets/sports-photos/helmet-detail-v2-960.webp" srcset="../assets/sports-photos/helmet-detail-v2-480.webp 480w, ../assets/sports-photos/helmet-detail-v2-960.webp 960w, ../assets/sports-photos/helmet-detail-v2-1280.webp 1280w, ../assets/sports-photos/helmet-detail-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A player’s hand rests on a scuffed white helmet with a lime and blue wing." width="1365" height="2048" loading="lazy" decoding="async">
+                <a href="../assets/sports-photos/collection/open-lane.webp" aria-label="View open lane full size">
+                  <img src="../assets/sports-photos/collection/open-lane-960.webp" srcset="../assets/sports-photos/collection/open-lane-480.webp 480w, ../assets/sports-photos/collection/open-lane-960.webp 960w, ../assets/sports-photos/collection/open-lane.webp 1733w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/open-lane-thumb.webp" alt="Sycamore No. 24 gathers the ball on the drive as a defender looks up from the floor." width="1733" height="2600" loading="lazy" decoding="async">
                 </a>
-                <figcaption><strong>Helmet detail</strong><span>Football</span></figcaption>
+                <figcaption><strong>Open lane</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/basketball-action-v2.webp" data-photo-comparison="../assets/sports-photos/before-basketball-action-v2.webp" data-photo-original="../assets/sports-basketball.webp" data-photo-original-width="1133" data-photo-original-height="1700" aria-label="View at the rim full size">
+                  <img src="../assets/sports-photos/basketball-action-v2-960.webp" srcset="../assets/sports-photos/basketball-action-v2-480.webp 480w, ../assets/sports-photos/basketball-action-v2-960.webp 960w, ../assets/sports-photos/basketball-action-v2-1280.webp 1280w, ../assets/sports-photos/basketball-action-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A Shepard player rises beneath the rim with the ball in one hand." width="1365" height="2048" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>At the rim</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="square">
+              <figure>
+                <a href="../assets/sports-photos/collection/sideline-call.webp" aria-label="View sideline call full size">
+                  <img src="../assets/sports-photos/collection/sideline-call-960.webp" srcset="../assets/sports-photos/collection/sideline-call-480.webp 480w, ../assets/sports-photos/collection/sideline-call-960.webp 960w, ../assets/sports-photos/collection/sideline-call.webp 1080w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/sideline-call-thumb.webp" alt="An Elgin coach holds a headset to his ear under the stadium lights." width="1080" height="1080" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Sideline call</strong><span>Elgin football</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="square">
@@ -286,10 +381,34 @@
             </li>
             <li data-photo-slide data-photo-shape="portrait">
               <figure>
-                <a href="../assets/sports-photos/basketball-action-v2.webp" data-photo-comparison="../assets/sports-photos/before-basketball-action-v2.webp" data-photo-original="../assets/sports-basketball.webp" data-photo-original-width="1133" data-photo-original-height="1700" aria-label="View at the rim full size">
-                  <img src="../assets/sports-photos/basketball-action-v2-960.webp" srcset="../assets/sports-photos/basketball-action-v2-480.webp 480w, ../assets/sports-photos/basketball-action-v2-960.webp 960w, ../assets/sports-photos/basketball-action-v2-1280.webp 1280w, ../assets/sports-photos/basketball-action-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A Shepard player rises beneath the rim with the ball in one hand." width="1365" height="2048" loading="lazy" decoding="async">
+                <a href="../assets/sports-photos/collection/follow-through.webp" aria-label="View follow-through full size">
+                  <img src="../assets/sports-photos/collection/follow-through-960.webp" srcset="../assets/sports-photos/collection/follow-through-480.webp 480w, ../assets/sports-photos/collection/follow-through-960.webp 960w, ../assets/sports-photos/collection/follow-through.webp 1729w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/follow-through-thumb.webp" alt="The ball hangs above the backboard as a player in black holds the follow-through." width="1729" height="2593" loading="lazy" decoding="async">
                 </a>
-                <figcaption><strong>At the rim</strong><span>Basketball</span></figcaption>
+                <figcaption><strong>Follow-through</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/collection/inside-the-huddle.webp" aria-label="View inside the huddle full size">
+                  <img src="../assets/sports-photos/collection/inside-the-huddle-960.webp" srcset="../assets/sports-photos/collection/inside-the-huddle-480.webp 480w, ../assets/sports-photos/collection/inside-the-huddle-960.webp 960w, ../assets/sports-photos/collection/inside-the-huddle.webp 1736w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/inside-the-huddle-thumb.webp" alt="A coach looking up between players in a black-and-white sideline portrait." width="1736" height="2600" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Inside the huddle</strong><span>Basketball</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/helmet-detail-v2.webp" data-photo-comparison="../assets/sports-photos/before-helmet-detail-v2.webp" data-photo-original="../assets/football/helmet-detail.webp" data-photo-original-width="1600" data-photo-original-height="2397" aria-label="View helmet detail full size">
+                  <img src="../assets/sports-photos/helmet-detail-v2-960.webp" srcset="../assets/sports-photos/helmet-detail-v2-480.webp 480w, ../assets/sports-photos/helmet-detail-v2-960.webp 960w, ../assets/sports-photos/helmet-detail-v2-1280.webp 1280w, ../assets/sports-photos/helmet-detail-v2.webp 1365w" sizes="(max-width: 680px) 88vw, 56rem" alt="A player’s hand rests on a scuffed white helmet with a lime and blue wing." width="1365" height="2048" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Helmet detail</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/collection/off-the-glass.webp" aria-label="View off the glass full size">
+                  <img src="../assets/sports-photos/collection/off-the-glass-960.webp" srcset="../assets/sports-photos/collection/off-the-glass-480.webp 480w, ../assets/sports-photos/collection/off-the-glass-960.webp 960w, ../assets/sports-photos/collection/off-the-glass.webp 1413w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/off-the-glass-thumb.webp" alt="A player in a white No. 3 jersey extends the ball toward the rim with one hand." width="1413" height="2119" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Off the glass</strong><span>Basketball</span></figcaption>
               </figure>
             </li>
             <li data-photo-slide data-photo-shape="wide">
@@ -298,6 +417,22 @@
                   <img src="../assets/sports-photos/flag-football-action-v2-960.webp" srcset="../assets/sports-photos/flag-football-action-v2-480.webp 480w, ../assets/sports-photos/flag-football-action-v2-960.webp 960w, ../assets/sports-photos/flag-football-action-v2.webp 1000w" sizes="(max-width: 680px) 88vw, 56rem" alt="Two defenders close in on a flag football ball carrier." width="1000" height="720" loading="lazy" decoding="async">
                 </a>
                 <figcaption><strong>Field level</strong><span>Flag football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/sideline-profile-v2.webp" data-photo-comparison="../assets/sports-photos/before-sideline-profile-v2.webp" data-photo-original="../assets/football/white-helmet-profile.webp" data-photo-original-width="1600" data-photo-original-height="1068" aria-label="View sideline portrait full size">
+                  <img src="../assets/sports-photos/sideline-profile-v2-960.webp" srcset="../assets/sports-photos/sideline-profile-v2-480.webp 480w, ../assets/sports-photos/sideline-profile-v2-960.webp 960w, ../assets/sports-photos/sideline-profile-v2-1280.webp 1280w, ../assets/sports-photos/sideline-profile-v2.webp 1380w" sizes="(max-width: 680px) 88vw, 56rem" alt="A helmeted Mount Carmel player watches from the sideline." width="1380" height="1725" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Sideline portrait</strong><span>Football</span></figcaption>
+              </figure>
+            </li>
+            <li data-photo-slide data-photo-shape="portrait">
+              <figure>
+                <a href="../assets/sports-photos/collection/above-the-rim.webp" aria-label="View above the rim full size">
+                  <img src="../assets/sports-photos/collection/above-the-rim-960.webp" srcset="../assets/sports-photos/collection/above-the-rim-480.webp 480w, ../assets/sports-photos/collection/above-the-rim-960.webp 960w, ../assets/sports-photos/collection/above-the-rim.webp 1733w" sizes="(max-width: 680px) 88vw, 36rem" data-thumbnail="../assets/sports-photos/collection/above-the-rim-thumb.webp" alt="A black-and-white photograph of a player reaching behind the backboard beside the net." width="1733" height="2600" loading="lazy" decoding="async">
+                </a>
+                <figcaption><strong>Above the rim</strong><span>Basketball</span></figcaption>
               </figure>
             </li>
           </ul>
@@ -327,7 +462,7 @@
     <script src="../website-analytics.js?v=20261203-studio-measurement" defer></script>
     <script src="../magic-motion.js?v=20261201-premiere" defer></script>
     <script src="media.js?v=20261201-browse" defer></script>
-    <script src="photo-carousel.js?v=20261201-browse" defer></script>
+    <script src="photo-carousel.js?v=20261209-gallery" defer></script>
     <script src="photo-details.js?v=20261130-immersive" defer></script>
     <script src="../magic-interactions.js?v=20261201-magic" defer></script>
   </body>

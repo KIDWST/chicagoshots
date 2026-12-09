@@ -51,7 +51,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     button.setAttribute("aria-label", "Show photo " + (index + 1) + ": " + title);
     button.setAttribute("aria-controls", track.id);
     thumbnail.alt = "";
-    thumbnail.src = image.currentSrc || image.src;
+    thumbnail.src = image.dataset?.thumbnail || image.currentSrc || image.src;
     thumbnail.loading = "lazy";
     thumbnail.decoding = "async";
     button.append(thumbnail);
