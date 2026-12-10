@@ -97,18 +97,14 @@ const sportsFilms = new Set([
 const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[^>]*>/g)]
   .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
 equal(sportsFilms.size, 14, 'Sports contains eight reels and six full sports films');
-const brandSection = html.match(/<nav class="brand-films"[\s\S]*?<\/nav>/)[0];
-check(html.indexOf(brandSection) < html.indexOf('class="studio-cover"'), 'Managed brands appear above the cover');
-check(brandSection.includes('Managing these brands:'), 'Brand heading is visible');
-const brandLinks = [...brandSection.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener"[^>]*>\s*<span>([^<]+)<\/span>/g)];
-equal(brandLinks.length, 3);
+check(!/brand-films|watch-by-brand|managed-brands/.test(html), 'The homepage has no managed brands strip');
 for (const [name, url] of [
   ['Gridiron Queens', 'https://www.leadathletics.org/#pageEl_669953710'],
   ['Hot Flash Docs', 'https://www.youtube.com/watch?v=6yJXRvqyhyo'],
   ['Ultimate Treasures', 'https://www.youtube.com/watch?v=LajpVj2nYwQ'],
 ]) {
-  check(brandLinks.some(([, href, text]) => text === name && href === url), name + ' links to its published video');
-  if (url.includes('youtube.com')) check(portfolioHtml.includes('href="' + url + '"'), name + ' also links out from Portfolio');
+  check(!html.includes(url), name + ' no longer links off the homepage');
+  if (url.includes('youtube.com')) check(portfolioHtml.includes('href="' + url + '"'), name + ' still links out from Portfolio');
 }
 equal(generalFilms.size, 4, 'Portfolio contains the wedding, the podcast and two brand films');
 for (const card of filmCards) {
