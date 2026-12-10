@@ -96,7 +96,7 @@ const sportsFilms = new Set([
 ]);
 const generalFilms = new Set([...portfolioHtml.matchAll(/<a\b[^>]*\bdata-film\b[^>]*>/g)]
   .map(([tag]) => attribute(tag, 'href').replace(/^\.\.\//, '')));
-equal(sportsFilms.size, 14, 'Sportsfolio contains eight reels and six full sports films');
+equal(sportsFilms.size, 14, 'Sports contains eight reels and six full sports films');
 const brandSection = html.match(/<nav class="brand-films"[\s\S]*?<\/nav>/)[0];
 check(html.indexOf(brandSection) < html.indexOf('class="studio-cover"'), 'Managed brands appear above the cover');
 check(brandSection.includes('Managing these brands:'), 'Brand heading is visible');
@@ -114,7 +114,7 @@ equal(generalFilms.size, 4, 'Portfolio contains the wedding, the podcast and two
 for (const card of filmCards) {
   const source = attribute(card.match(/<a\b[^>]*>/)[0], 'data-film-src');
   const sports = attribute(card, 'data-category').split(' ').includes('sports');
-  equal(sportsFilms.has(source), sports, 'Sportsfolio membership matches the project category for ' + source);
+  equal(sportsFilms.has(source), sports, 'Sports page membership matches the project category for ' + source);
   equal(generalFilms.has(source), !sports, 'Portfolio membership matches the project category for ' + source);
 }
 for (const source of filmSources) check(fs.existsSync(new URL(source, import.meta.url)), 'Film link exists: ' + source);

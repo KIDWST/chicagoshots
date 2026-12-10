@@ -33,7 +33,7 @@ for (const route of ['index.html', 'portfolio/index.html', 'sports/index.html', 
   const html = fs.readFileSync(new URL(route, import.meta.url), 'utf8');
   const location = new URL(route, siteRoot);
   const mainNav = html.match(/<nav\b[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  for (const [label, directory] of [['Portfolio', 'portfolio/'], ['Sportsfolio', 'sports/']]) {
+  for (const [label, directory] of [['Portfolio', 'portfolio/'], ['Sports', 'sports/']]) {
     const destination = mainNav.match(new RegExp('<a\\b[^>]*href="([^"]+)"[^>]*>' + label + '</a>'));
     assert.ok(destination, route + ' names the ' + label + ' in its main navigation');
     assert.equal(new URL(destination[1], location).href, new URL(directory, siteRoot).href);
@@ -59,4 +59,4 @@ for (const route of ['index.html', 'portfolio/index.html', 'sports/index.html', 
     assert.ok(fs.existsSync(new URL(expected.pathname.slice(siteRoot.pathname.length), import.meta.url)));
   }
 }
-console.log('PASS local home, Portfolio, Sportsfolio and feedback navigation including project queries and scroll targets');
+console.log('PASS local home, Portfolio, Sports and feedback navigation including project queries and scroll targets');

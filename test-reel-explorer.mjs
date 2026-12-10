@@ -9,7 +9,7 @@ const reels = [...html.matchAll(/<a href="([^"]+)" data-reel-id="([^"]+)">\s*<im
 assert.deepEqual(reels.map(reel => reel[2]), [
   'DW0FLA-jKeY', 'DTAvhqZDmvO', 'DRtOdDygmUZ', 'DPjGdh3DfUS',
   'DRpPc03jk-P', 'DONHuGxiA1s', 'DPe7e5SDkZs', 'DVtLsi6EdV8',
-], 'The Sportsfolio deck contains all eight athlete and team reels');
+], 'The sports deck contains all eight athlete and team reels');
 const reelCount = reels.length;
 let document, created = [];
 class Element {

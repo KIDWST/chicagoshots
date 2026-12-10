@@ -186,6 +186,45 @@
 }
 .home #portfolio .photo-portfolio .eyebrow, .home .services .eyebrow, .home .contact .eyebrow { color: var(--edition-red-ink); }
 .home #portfolio .section-head { margin-bottom: clamp(1.75rem, 3.5vw, 4rem); }
+.photo-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem clamp(1.25rem, 4vw, 3rem);
+  margin-bottom: clamp(1.75rem, 3.5vw, 3rem);
+  border-block: 1px solid var(--edition-rule);
+}
+.photo-categories a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.photo-category-title {
+  margin: 0 0 .85rem;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-weight: 700;
+}
+.portrait-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.6rem, 4vw, 3.5rem);
+  margin-top: clamp(2.5rem, 5vw, 5rem);
+  padding-top: clamp(1.75rem, 3.5vw, 3rem);
+  border-top: 1px solid var(--edition-rule);
+}
+.portrait-photo {
+  display: block;
+  cursor: zoom-in;
+}
+.portrait-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.portrait-photo:hover { outline: 1px solid var(--edition-red-ink); }
+.portrait-photo:focus-visible { outline-color: var(--edition-red-ink); }
+@media (max-width: 680px) {
+  .portrait-categories { grid-template-columns: minmax(0, 1fr); }
+}
 .home #portfolio .type-outline, .home .process .type-outline, .home .contact .type-outline {
   color: inherit;
   -webkit-text-stroke: 0;
