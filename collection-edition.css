@@ -40,23 +40,23 @@
   font-weight: 400;
   letter-spacing: -.064em;
 }
-.portfolio-directory {
+.portfolio-entry {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 3.5vw, 4rem);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.1rem, 4vw, 4.5rem);
   margin-top: clamp(1.6rem, 3vw, 3rem);
-}
-.portfolio-directory a {
-  display: grid;
-  align-content: start;
   color: var(--edition-ink);
   text-decoration: none;
 }
-.portfolio-directory img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
-.portfolio-directory strong { margin-top: 1rem; font: 400 clamp(2.4rem, 4.7vw, 5rem)/1.05 "Studio Condensed", Impact, sans-serif; }
-.portfolio-directory a:first-child strong { font: italic 500 clamp(2.7rem, 5.2vw, 5.6rem)/.96 "Studio Editorial", Georgia, serif; letter-spacing: -.05em; }
-.portfolio-directory span { color: var(--edition-note); margin-top: .55rem; font-size: 1rem; }
-.portfolio-directory a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .18em; }
+.portfolio-entry img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.portfolio-entry strong {
+  display: block;
+  font: italic 500 clamp(2.7rem, 5.2vw, 5.6rem)/.96 "Studio Editorial", Georgia, serif;
+  letter-spacing: -.05em;
+}
+.portfolio-entry span { display: block; max-width: 33ch; margin-top: .65rem; color: var(--edition-note); font-size: 1rem; }
+.portfolio-entry:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .18em; }
 .film-index { border-block: 1px solid var(--edition-rule); }
 .film-index > summary { display: flex; align-items: center; gap: 1rem; padding: 1.15rem 0; list-style: none; cursor: pointer; font: 650 1.1rem/1.4 var(--body); }
 .film-index > summary::-webkit-details-marker { display: none; }
@@ -66,8 +66,7 @@
 .film-index[open] { padding-bottom: 2rem; }
 .film-index[open] > summary { margin-bottom: 1rem; }
 @media (max-width: 680px) {
-  .portfolio-directory { grid-template-columns: 1fr; gap: 2.15rem; }
-  .portfolio-directory strong { margin-top: .65rem; }
+  .portfolio-entry { grid-template-columns: minmax(0, 1fr); }
 }
 .home .work-scopes {
   gap: 0;

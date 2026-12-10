@@ -45,6 +45,10 @@ h1 { font: italic 500 clamp(4.5rem, 8.7vw, 8.25rem)/.98 "Studio Editorial", var(
 .contents a { display: inline-flex; align-items: center; min-height: 2.8rem; font-size: .9375rem; font-weight: 600; }
 .contents a:hover, .text-link:hover { color: var(--olive); text-decoration: underline; text-underline-offset: .3em; }
 .feature { display: grid; align-items: center; gap: clamp(2rem, 5vw, 6rem); padding-block: clamp(2rem, 4.25vw, 4.5rem); }
+.sports-feature {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  padding-top: 0;
+}
 .wedding { display: block; padding-top: 0; }
 .film-still { display: block; position: relative; isolation: isolate; background: #d8d2c4; aspect-ratio: 16/9; }
 .film-still img { height: 100%; width: 100%; object-fit: cover; }
@@ -64,6 +68,22 @@ h1 { font: italic 500 clamp(4.5rem, 8.7vw, 8.25rem)/.98 "Studio Editorial", var(
 .feature-copy > p:not(.kicker) { max-width: 33ch; color: var(--muted); }
 .text-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; font-size: .94rem; font-weight: 650; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .35em; }
 .feature-copy .text-link { margin-top: .65rem; }
+.portfolio-portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(2rem, 4vw, 4rem);
+  border-top: 1px solid var(--rule);
+}
+.portfolio-portraits h2 {
+  margin-bottom: .75rem;
+  font-size: clamp(2.3rem, 4vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
+}
+.portrait-photo { display: block; cursor: zoom-in; }
+.portrait-photo img { width: 100%; height: auto; }
+.portrait-photo:hover { outline: 1px solid var(--olive); }
 .chapter { padding-block: clamp(2rem, 4vw, 4rem); border-block: 1px solid var(--rule); }
 .event, footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
 .event h2 { font-size: clamp(2.6rem, 4.6vw, 4.8rem); line-height: 1.1; letter-spacing: -.055em; }
@@ -101,9 +121,12 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
   .studio-note { gap: .8rem; }
   .event { align-items: start; flex-direction: column; }
 }
+@media (max-width: 640px) {
+  .portfolio-portraits { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 550px) {
   .introduction { align-items: start; flex-direction: column; }
-  .contents { width: 100%; justify-content: space-between; }
+  .contents { width: 100%; }
   .wedding .film-still { display: block; aspect-ratio: 1.36; }
   .wedding .wedding-detail { display: none; }
   .wedding .feature-copy { grid-template-columns: 1fr; gap: .7rem; }
@@ -112,7 +135,7 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
   .masthead-inner { flex-wrap: wrap; gap: .25rem; padding-block: .55rem .15rem; }
   .masthead nav { width: 100%; gap: 1.35rem; }
   .masthead nav .book { padding: 0; color: var(--olive); background: transparent; margin-left: auto; }
-  .contents { justify-content: space-between; column-gap: .5rem; }
+  .contents { column-gap: clamp(.65rem, 2.6vw, 1.1rem); }
   .watch { left: .5rem; bottom: .5rem; }
 }
 @media (max-width: 350px) {

@@ -33,10 +33,18 @@ for (const route of ['index.html', 'portfolio/index.html', 'sports/index.html', 
   const html = fs.readFileSync(new URL(route, import.meta.url), 'utf8');
   const location = new URL(route, siteRoot);
   const mainNav = html.match(/<nav\b[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  for (const [label, directory] of [['Portfolio', 'portfolio/'], ['Sports', 'sports/']]) {
-    const destination = mainNav.match(new RegExp('<a\\b[^>]*href="([^"]+)"[^>]*>' + label + '</a>'));
-    assert.ok(destination, route + ' names the ' + label + ' in its main navigation');
-    assert.equal(new URL(destination[1], location).href, new URL(directory, siteRoot).href);
+  const portfolio = mainNav.match(/<a\b[^>]*href="([^"]+)"[^>]*>Portfolio<\/a>/);
+  assert.ok(portfolio, route + ' exposes Portfolio in its main navigation');
+  assert.equal(new URL(portfolio[1], location).href, new URL('portfolio/', siteRoot).href);
+  assert.doesNotMatch(mainNav, />\s*(?:Sports|Photography)\s*<\/a>/, route + ' puts work categories inside Portfolio');
+  if (route === 'portfolio/index.html') {
+    const categories = html.match(/<nav\b[^>]*aria-label="Portfolio categories"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const links = [...categories.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(([, id, title]) => [id, title]), [
+      ['sports', 'Sports'], ['weddings', 'Weddings'], ['professional', 'Professional'], ['family', 'Family'],
+      ['brands', 'Brand films'], ['podcasts', 'Podcasts'], ['events', 'Events'],
+    ]);
+    for (const [, id] of links) assert.ok(html.includes('id="' + id + '"'), 'Portfolio includes the ' + id + ' category');
   }
   const script = html.match(/<script defer src="([^"]*local-navigation\.js)"/)[1];
   const links = [...html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)].map(([, href]) => ({
@@ -59,4 +67,4 @@ for (const route of ['index.html', 'portfolio/index.html', 'sports/index.html', 
     assert.ok(fs.existsSync(new URL(expected.pathname.slice(siteRoot.pathname.length), import.meta.url)));
   }
 }
-console.log('PASS local home, Portfolio, Sports and feedback navigation including project queries and scroll targets');
+console.log('PASS Portfolio category navigation and local links from home, Sports and feedback');
