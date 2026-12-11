@@ -110,6 +110,99 @@
     measurePending = true;
     requestAnimationFrame(() => { measurePending = false; measure(); });
   }
+
+  function mountCoverFlow() {
+    const picker = stage.querySelector('[data-stage-picker]');
+    if (!picker?.scrollTo) return;
+    picker.classList.add('has-cover-flow');
+    let manualStart = null;
+    let settleTimer;
+    let paintPending = false;
+
+    const centerOf = button => button.offsetLeft + button.offsetWidth / 2;
+    const railCenter = () => picker.scrollLeft + picker.clientWidth / 2;
+    const fullMotion = () => !reduced?.matches &&
+      !['soft', 'off'].includes(document.documentElement.dataset.chicagoEffects);
+
+    function paint() {
+      paintPending = false;
+      if (!picker.clientWidth || !fullMotion()) return;
+      const center = railCenter();
+      const depths = buttons.map(button => clamp((centerOf(button) - center) / button.offsetWidth, -2.4, 2.4));
+      buttons.forEach((button, position) => {
+        const depth = depths[position];
+        button.style.setProperty('--flow-angle', `${-depth * 32}deg`);
+        button.style.setProperty('--flow-z', `${-Math.abs(depth) * 65}px`);
+        button.style.setProperty('--flow-light', String(1 - Math.min(Math.abs(depth) * .23, .52)));
+      });
+    }
+
+    function schedulePaint() {
+      if (paintPending) return;
+      paintPending = true;
+      requestAnimationFrame(paint);
+    }
+
+    function stopCoasting() {
+      window.clearTimeout(settleTimer);
+      manualStart = null;
+    }
+
+    function settle() {
+      const moved = manualStart !== null && Math.abs(picker.scrollLeft - manualStart) > 8;
+      stopCoasting();
+      if (!moved || dialog?.open || document.hidden) return;
+      const center = railCenter();
+      const nearest = buttons.reduce((closest, button, position) =>
+        Math.abs(centerOf(button) - center) < Math.abs(centerOf(buttons[closest]) - center) ? position : closest, 0);
+      request(nearest, 'cover-flow');
+    }
+
+    function onScroll() {
+      schedulePaint();
+      if (manualStart === null) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 160);
+    }
+
+    function centerSelected(behavior = 'instant') {
+      if (!picker.clientWidth) return;
+      picker.scrollTo({ left: centerOf(buttons[index]) - picker.clientWidth / 2, behavior });
+      schedulePaint();
+    }
+
+    function syncMotion() {
+      picker.classList.toggle('has-flow-depth', fullMotion());
+      schedulePaint();
+    }
+
+    picker.addEventListener('pointerdown', event => {
+      if (event.isPrimary && event.button === 0) manualStart = picker.scrollLeft;
+    }, { passive: true });
+    picker.addEventListener('wheel', event => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey) manualStart ??= picker.scrollLeft;
+    }, { passive: true });
+    picker.addEventListener('click', stopCoasting, true);
+    picker.addEventListener('pointerup', () => {
+      if (manualStart !== null) {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settle, 160);
+      }
+    }, { passive: true });
+    picker.addEventListener('scroll', onScroll, { passive: true });
+    picker.addEventListener('scrollend', settle);
+    stage.addEventListener('chicagoshots:project-change', () => {
+      stopCoasting();
+      // Run after the player handles selection, including its keyboard navigation.
+      requestAnimationFrame(() => centerSelected(fullMotion() ? 'smooth' : 'instant'));
+    });
+    archive?.addEventListener('toggle', () => requestAnimationFrame(() => centerSelected()));
+    window.addEventListener('resize', () => { stopCoasting(); centerSelected(); }, { passive: true });
+    window.addEventListener('chicagoshots:effectschange', syncMotion);
+    reduced?.addEventListener('change', syncMotion);
+    syncMotion();
+    centerSelected();
+  }
   archive?.addEventListener('toggle', scheduleMeasure);
 
   stage.addEventListener('chicagoshots:project-change', event => {
@@ -120,7 +213,7 @@
       stage.style?.setProperty('--scene-drift', '0');
       anchorOffset = offset();
       anchorIndex = index;
-      if (event.detail.source !== 'cinema') alignSelection();
+      if (!['cinema', 'cover-flow'].includes(event.detail.source)) alignSelection();
     }
     draw();
   });
@@ -147,6 +240,7 @@
   reduced?.addEventListener('change', measure);
   document.fonts?.ready.then(measure);
   measure();
+  mountCoverFlow();
   if ('ResizeObserver' in window) {
     const resize = new ResizeObserver(scheduleMeasure);
     // Observe the content, never the track whose height measure() writes. The

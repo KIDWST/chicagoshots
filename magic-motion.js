@@ -4,6 +4,9 @@
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
   const toggles = [...document.querySelectorAll('[data-page-motion-toggle]')];
+  const effectsMenus = [...document.querySelectorAll('[data-chicago-effects-menu]')];
+  const profileButtons = [...document.querySelectorAll('[data-chicago-profile]')];
+  const gravityButtons = [...document.querySelectorAll('[data-chicago-gravity]')];
   const replay = document.querySelector('[data-replay-title]');
   const stage = document.querySelector('[data-hero-explorer]');
   const hero = document.querySelector('[data-magic-hero]');
@@ -15,7 +18,13 @@
   const splitTitles = new WeakSet();
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
   let paused = false, enabled, introGeneration = 0, heroBusyUntil = 0, heroVisible = true, lastWave = 0, fontGate;
-  try { paused = localStorage.getItem('chicagoshots-page-motion') === 'paused'; } catch {}
+  let profile = 'full';
+  try {
+    paused = localStorage.getItem('chicagoshots-page-motion') === 'paused';
+    if (localStorage.getItem('chicagoshots-effects-profile') === 'soft') profile = 'soft';
+  } catch {}
+
+  const preference = () => paused || reduced?.matches || connection?.saveData ? 'off' : profile;
 
   const allowed = () => !paused && !reduced?.matches && !connection?.saveData && !document.hidden
     && !document.querySelector('dialog[open]') && !document.body.classList.contains('menu-open');
@@ -35,24 +44,42 @@
   }
   function syncMotion() {
     const next = allowed();
+    const mode = preference();
+    const modeChanged = root.dataset.chicagoEffects !== mode;
+    root.dataset.chicagoEffects = mode;
     root.dataset.pageMotion = next ? 'on' : 'off';
     for (const toggle of toggles) {
       toggle.hidden = false;
       toggle.disabled = Boolean(reduced?.matches || connection?.saveData);
       toggle.setAttribute('aria-pressed', String(!paused && !toggle.disabled));
       toggle.setAttribute('aria-label', paused ? 'Resume page effects' : 'Pause page effects');
-      toggle.textContent = reduced?.matches ? 'Reduced motion' : connection?.saveData ? 'Effects off' : paused ? 'Effects off' : 'Effects on';
+      toggle.textContent = reduced?.matches ? 'Reduced motion' : mode === 'off' ? 'Effects off' : mode === 'soft' ? 'Effects soft' : 'Effects on';
     }
+    for (const menu of effectsMenus) menu.hidden = Boolean(reduced?.matches || connection?.saveData);
+    for (const button of profileButtons) button.setAttribute('aria-pressed', String(button.dataset.chicagoProfile === mode));
+    for (const button of gravityButtons) button.disabled = mode !== 'full';
     if (replay) replay.hidden = !next;
+    if (modeChanged) window.dispatchEvent?.(new CustomEvent('chicagoshots:effectschange', { detail: { mode } }));
     if (next === enabled) return;
     enabled = next;
     if (!next) { introGeneration++; stop(); }
     document.dispatchEvent(new CustomEvent('chicagoshots:motion-change', { detail: { enabled: next } }));
   }
+  function savePreference() {
+    try {
+      localStorage.setItem('chicagoshots-page-motion', paused ? 'paused' : 'playing');
+      localStorage.setItem('chicagoshots-effects-profile', profile);
+    } catch {}
+    syncMotion();
+  }
   toggles.forEach(toggle => toggle.addEventListener('click', () => {
     paused = !paused;
-    try { localStorage.setItem('chicagoshots-page-motion', paused ? 'paused' : 'playing'); } catch {}
-    syncMotion();
+    savePreference();
+  }));
+  profileButtons.forEach(button => button.addEventListener('click', () => {
+    paused = button.dataset.chicagoProfile === 'off';
+    if (!paused) profile = button.dataset.chicagoProfile;
+    savePreference();
   }));
   reduced?.addEventListener('change', syncMotion);
   connection?.addEventListener?.('change', syncMotion);
@@ -104,6 +131,13 @@
   }
 
   function enterLetters(letters, { hero: leading = false, delay = 0, project = '', direction = 1, collection } = {}) {
+    if (profile === 'soft') {
+      for (const letter of letters) {
+        glyphAnimations.get(letter)?.cancel();
+        glyphAnimations.set(letter, animate(letter, [{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }, collection));
+      }
+      return;
+    }
     const soft = project === 'wedding' || project === 'podcast';
     letters.forEach((letter, index) => {
       glyphAnimations.get(letter)?.cancel();

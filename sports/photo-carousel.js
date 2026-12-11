@@ -43,6 +43,76 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   let comparisonUnavailable = false;
   let pending = null;
   let viewer;
+  const photoAnimations = new Set();
+  let motionRevision = 0;
+
+  function fullMotion() {
+    return !reducedMotion.matches && !document.hidden &&
+      !["soft", "off"].includes(document.documentElement?.dataset?.chicagoEffects);
+  }
+
+  function animatePhoto(element, frames, timing) {
+    const animation = element.animate?.(frames, timing);
+    if (!animation) return;
+    photoAnimations.add(animation);
+    const release = () => photoAnimations.delete(animation);
+    animation.addEventListener("finish", release, { once: true });
+    animation.addEventListener("cancel", release, { once: true });
+    return animation;
+  }
+
+  function stopPhotoMotion() {
+    motionRevision++;
+    for (const animation of photoAnimations) animation.cancel();
+    photoAnimations.clear();
+    if (!viewer?.shutter) return;
+    viewer.shutter.remove();
+    viewer.shutter = null;
+  }
+
+  function startShutter(image, bounds) {
+    if (!bounds || !fullMotion() || !viewer.stage.animate) return;
+    const frame = document.createElement("img");
+    frame.className = "photo-shutter-source";
+    frame.src = image.currentSrc || image.src;
+    frame.alt = "";
+    frame.setAttribute("aria-hidden", "true");
+    Object.assign(frame.style, {
+      left: bounds.left + "px", top: bounds.top + "px", width: bounds.width + "px", height: bounds.height + "px",
+    });
+    viewer.shutter = frame;
+    viewer.dialog.classList.add("has-photo-shutter");
+    viewer.dialog.append(frame);
+    animatePhoto(frame, [
+      { clipPath: "circle(74% at 50% 50%)", opacity: 1 },
+      { clipPath: "circle(0% at 50% 50%)", opacity: .95 },
+    ], { duration: 135, easing: "cubic-bezier(.48,0,.73,1)", fill: "both" });
+    const stageAnimation = animatePhoto(viewer.stage, [
+      { clipPath: "circle(0% at 50% 50%)" },
+      { clipPath: "circle(77% at 50% 50%)" },
+    ], { delay: 105, duration: 340, easing: "cubic-bezier(.18,.76,.15,1)", fill: "backwards" });
+    stageAnimation.addEventListener("finish", () => {
+      if (viewer.shutter !== frame) return;
+      frame.remove();
+      viewer.shutter = null;
+    }, { once: true });
+  }
+
+  function animateIncomingPhoto(direction) {
+    if (!fullMotion()) return;
+    const image = viewer.image;
+    const source = image.src;
+    const revision = motionRevision;
+    const enter = () => {
+      if (revision !== motionRevision || !viewer.dialog.open || source !== image.src || comparing || !fullMotion()) return;
+      animatePhoto(image, [
+        { opacity: .72, transform: `perspective(750px) translateX(${direction * 12}%) translateZ(-70px) rotateY(${direction * -20}deg)` },
+        { opacity: 1, transform: "perspective(750px) translateX(0) translateZ(0) rotateY(0)" },
+      ], { duration: 345, easing: "cubic-bezier(.17,.84,.28,1)" });
+    };
+    if (!image.complete && image.decode) image.decode().then(enter, () => {});
+    else enter();
+  }
 
   const contactButtons = photos.map(({ image, title }, index) => {
     const button = document.createElement("button");
@@ -92,6 +162,9 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
 
   function select(index) {
     if (active === index) return;
+    const direction = Math.sign(index - active);
+    stopPhotoMotion();
+    viewer?.resetBrowse();
     active = index;
     showOriginal = false;
     comparing = false;
@@ -101,6 +174,9 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     photos.forEach(({ link, slide }, i) => {
       const selected = i === active;
       slide.toggleAttribute("data-photo-active", selected);
+      const distance = Math.max(-2, Math.min(2, i - active));
+      slide.style.setProperty("--photo-card-angle", `${-distance * 13}deg`);
+      slide.style.setProperty("--photo-card-z", `${-Math.abs(distance) * 32}px`);
       link.tabIndex = view === "grid" || selected ? 0 : -1;
       if (selected) contactButtons[i].setAttribute("aria-current", "true");
       else contactButtons[i].removeAttribute("aria-current");
@@ -108,7 +184,10 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     setBoundaries(previous, next);
     counter.textContent = String(active + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
     announcement.textContent = "Photo " + (active + 1) + " of " + slides.length + ". " + photos[active].title;
-    if (viewer?.dialog.open) showPhoto();
+    if (viewer?.dialog.open) {
+      showPhoto();
+      animateIncomingPhoto(direction);
+    }
   }
 
   function go(index, focusPhoto = false) {
@@ -116,7 +195,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     const left = view === "filmstrip" ? position(index) : 0;
     pending = view === "filmstrip" && Math.abs(left - track.scrollLeft) > 2 ? index : null;
     select(index);
-    if (view === "filmstrip") track.scrollTo({ left, behavior: reducedMotion.matches ? "instant" : "smooth" });
+    if (view === "filmstrip") track.scrollTo({ left, behavior: fullMotion() ? "smooth" : "instant" });
     if (focusPhoto) photos[index].link.focus({ preventScroll: true });
   }
 
@@ -231,6 +310,13 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     const image = dialog.querySelector(".photo-lightbox-image");
     const originalImage = dialog.querySelector(".photo-lightbox-original");
     const stage = dialog.querySelector(".photo-lightbox-stage");
+    const neighbor = document.createElement("img");
+    neighbor.className = "photo-lightbox-neighbor";
+    neighbor.alt = "";
+    neighbor.hidden = true;
+    neighbor.draggable = false;
+    neighbor.setAttribute("aria-hidden", "true");
+    stage.prepend(neighbor);
     const viewLabel = dialog.querySelector(".photo-view-label");
     const labels = dialog.querySelector(".photo-reveal-labels");
     const divider = dialog.querySelector(".photo-reveal-divider");
@@ -272,13 +358,47 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     });
     range.addEventListener("input", () => { if (comparing) setReveal(range.value); });
     let drag;
+
+    function resetBrowse() {
+      if (drag?.mode === "browse") drag = null;
+      stage.classList.remove("is-photo-browsing");
+      stage.style.setProperty("--photo-slide-x", "0px");
+      stage.style.setProperty("--photo-slide-angle", "0deg");
+      stage.style.setProperty("--photo-slide-scale", "1");
+      neighbor.hidden = true;
+      neighbor.removeAttribute("src");
+    }
+
+    function browseAt(dx, width) {
+      if (!fullMotion()) return;
+      const direction = Math.sign(dx);
+      const adjacent = photos[active - direction];
+      const distance = adjacent ? Math.min(width * .8, Math.abs(dx)) : Math.abs(dx) / (1 + Math.abs(dx) / 65);
+      stage.classList.add("is-photo-browsing");
+      stage.style.setProperty("--photo-slide-x", `${direction * distance}px`);
+      stage.style.setProperty("--photo-slide-angle", `${direction * Math.min(16, distance / 8)}deg`);
+      stage.style.setProperty("--photo-slide-scale", adjacent ? "1" : String(1 + Math.min(.075, distance / 800)));
+      neighbor.hidden = !adjacent;
+      if (adjacent) {
+        const source = adjacent.image.currentSrc || adjacent.image.src;
+        if (neighbor.getAttribute("src") !== source) neighbor.src = source;
+        stage.style.setProperty("--photo-neighbor-x", `${-direction * (width * .18 - Math.min(width * .12, distance / 3))}px`);
+        stage.style.setProperty("--photo-neighbor-angle", `${direction * 23}deg`);
+      }
+    }
+
     function revealAt(event) {
       const bounds = stage.getBoundingClientRect();
       if (bounds.width > 0) setReveal((event.clientX - bounds.left) / bounds.width * 100);
     }
     stage.addEventListener("pointerdown", (event) => {
-      if (!comparing || event.isPrimary === false || event.button > 0) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, photo: active, axis: event.pointerType === "touch" ? "" : "x" };
+      if (event.isPrimary === false || event.button > 0) return;
+      const mode = comparing ? "compare" : "browse";
+      drag = {
+        id: event.pointerId, x: event.clientX, y: event.clientY, photo: active, mode,
+        axis: mode === "compare" && event.pointerType !== "touch" ? "x" : "",
+        width: stage.clientWidth,
+      };
       if (drag.axis === "x") {
         stage.setPointerCapture?.(event.pointerId);
         stage.classList.add("is-revealing");
@@ -287,24 +407,37 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
       }
     });
     stage.addEventListener("pointermove", (event) => {
-      if (!drag || drag.id !== event.pointerId || drag.photo !== active || !comparing) return;
+      if (!drag || drag.id !== event.pointerId || drag.photo !== active || (drag.mode === "compare") !== comparing) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-      if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 6) {
+      if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
         drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
         if (drag.axis === "x") {
           stage.setPointerCapture?.(event.pointerId);
-          stage.classList.add("is-revealing");
+          if (drag.mode === "compare") stage.classList.add("is-revealing");
+          else stopPhotoMotion();
         }
       }
-      if (drag.axis === "x") { revealAt(event); event.preventDefault(); }
+      if (drag.axis !== "x") return;
+      if (drag.mode === "compare") revealAt(event);
+      else browseAt(dx, drag.width);
+      event.preventDefault();
     });
     function endDrag(event) {
+      // Touch begins with implicit capture on the image. Its loss bubbles while
+      // the stage takes over capture, so only a loss from the stage ends a drag.
+      if (event.type === "lostpointercapture" && event.target !== stage) return;
       if (!drag || drag.id !== event.pointerId) return;
       const gesture = drag;
       drag = null;
-      if (comparing && gesture.photo === active && event.type === "pointerup" && gesture.axis !== "y") revealAt(event);
+      if (gesture.mode === "compare" && comparing && gesture.photo === active && event.type === "pointerup" && gesture.axis !== "y") revealAt(event);
       stage.classList.remove("is-revealing");
       if (stage.hasPointerCapture?.(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+      if (gesture.mode !== "browse") return;
+      resetBrowse();
+      if (gesture.photo === active && event.type === "pointerup" && gesture.axis === "x") {
+        const distance = event.clientX - gesture.x;
+        if (Math.abs(distance) >= Math.min(104, Math.max(44, gesture.width * .13))) go(active - Math.sign(distance));
+      }
     }
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(event, endDrag);
     stage.addEventListener("dragstart", (event) => { if (comparing) event.preventDefault(); });
@@ -339,6 +472,9 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
         || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
     });
     dialog.addEventListener("close", () => {
+      stopPhotoMotion();
+      resetBrowse();
+      dialog.classList.remove("has-photo-shutter");
       openPhotoViewers.delete(dialog);
       if (!openPhotoViewers.size) document.body.classList.remove("photo-viewer-open");
       image.removeAttribute("src");
@@ -351,21 +487,25 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     });
     gallery.append(dialog);
     return { dialog, title, image, originalImage, stage, viewLabel, labels, divider, range, revealControls,
-      amount, status, count, back, forward, compare, compareMode, editLabel };
+      amount, status, count, back, forward, compare, compareMode, editLabel, resetBrowse };
   }
 
   if (typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
-    photos.forEach(({ link }, index) => {
+    photos.forEach(({ link, image }, index) => {
       link.setAttribute("aria-haspopup", "dialog");
       link.addEventListener("click", (event) => {
         if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
+        const bounds = fullMotion() && image.naturalWidth > 0 ? image.getBoundingClientRect() : null;
         viewer ??= createViewer();
+        if (viewer.dialog.open) return;
+        stopPhotoMotion();
         go(index);
         showPhoto();
         viewer.dialog.showModal();
         openPhotoViewers.add(viewer.dialog);
         document.body.classList.add("photo-viewer-open");
+        startShutter(image, bounds);
       });
     });
   }
@@ -392,6 +532,22 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
     track.addEventListener(event, () => { pending = null; }, { passive: true });
   }
 
+  function cancelViewingMotion() {
+    stopPhotoMotion();
+    viewer?.resetBrowse();
+  }
+
+  function syncMotion() {
+    const motion = fullMotion();
+    gallery.classList.toggle("has-photo-depth", motion);
+    if (!motion) cancelViewingMotion();
+  }
+
+  window.addEventListener?.("chicagoshots:effectschange", syncMotion);
+  window.addEventListener?.("resize", cancelViewingMotion, { passive: true });
+  reducedMotion.addEventListener?.("change", syncMotion);
+  document.addEventListener?.("visibilitychange", syncMotion);
+
   gallery.classList.add("is-enhanced");
   gallery.setAttribute("role", "group");
   gallery.setAttribute("aria-roledescription", "carousel");
@@ -399,6 +555,7 @@ for (const gallery of document.querySelectorAll("[data-photo-carousel]")) {
   track.after(sheet);
   select(0);
   applyView();
+  syncMotion();
   navigation.hidden = false;
   new ResizeObserver(() => {
     if (view === "grid") return;

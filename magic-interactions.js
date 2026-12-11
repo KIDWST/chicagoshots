@@ -18,6 +18,9 @@
     return root.dataset.pageMotion === 'on' && !reduced.matches && !document.hidden &&
       !document.body.classList.contains('menu-open') && ![...dialogs].some(dialog => dialog.open);
   }
+  function fullEffects() {
+    return root.dataset.chicagoEffects !== 'soft' && root.dataset.chicagoEffects !== 'off';
+  }
   function eligible(record) {
     if (!motionAllowed() || record.host.closest('[hidden], [inert]')) return false;
     if (record.kind === 'photo' && record.scope.dataset.photoView !== 'grid') return false;
@@ -137,12 +140,23 @@
       if (record.kind === 'cta' || !eligible(record) || (record.seen && !force)) continue;
       const now = performance.now();
       if (now - record.lastReveal < 320) continue;
+      const entering = !force && !record.seen;
       record.lastReveal = now;
       record.seen = true;
       const delay = Math.min(order++, 5) * 55;
       record.revealAnimation?.cancel();
       record.revealAnimation = play(record, record.card, [{ opacity: .58 }, { opacity: 1 }],
         { duration: 440, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+      if (entering && fullEffects() && record.kind === 'project' && record.order > 0 && record.order < 5 && record.scope.dataset.scope === 'featured') {
+        // Keep the lead poster level for the cover transition and let the next few pieces settle into their frames.
+        const poster = record.card.querySelector('.project-art');
+        const direction = record.order % 2 === 0 ? 1 : -1;
+        if (poster) record.tumbleAnimation = play(record, poster, [
+          { transform: `perspective(840px) translate3d(${direction * 24}px, 34px, 0) rotateX(18deg) rotateY(${direction * 22}deg) rotateZ(${direction * 8}deg) scale(.89)` },
+          { transform: `perspective(840px) translate3d(${-direction * 5}px, -5px, 0) rotateX(-3deg) rotateY(${-direction * 5}deg) rotateZ(${-direction}deg) scale(.99)`, offset: .71 },
+          { transform: 'none' },
+        ], { duration: 650, delay, easing: 'cubic-bezier(.17,.77,.26,1)', fill: 'backwards' });
+      }
       sweep(record, delay + 30, 660);
     }
   }
@@ -191,6 +205,7 @@
     for (const record of members) {
       record.flipAnimation?.cancel();
       record.revealAnimation?.cancel();
+      record.tumbleAnimation?.cancel();
       revealQueue.delete(record);
     }
     collectionStates.set(collection, { members, boxes });
@@ -213,7 +228,9 @@
       record.flipAnimation = play(record, record.card, [
         { transform: `translate3d(${dx}px, ${dy}px, 0)` },
         { transform: 'translate3d(0, 0, 0)' },
-      ], { duration: Math.min(620, 380 + Math.hypot(dx, dy) * .18), easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+      ], fullEffects()
+        ? { duration: Math.min(660, 410 + Math.hypot(dx, dy) * .18), easing: 'cubic-bezier(.18,.9,.31,1.055)', fill: 'backwards' }
+        : { duration: 250, easing: 'ease-out', fill: 'backwards' });
     }
   });
 

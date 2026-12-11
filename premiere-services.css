@@ -1,0 +1,313 @@
+/* A dark production index, a bright booking desk, and a final end card. */
+.home :is(#services, #contact, .footer) {
+  --closing-ink: #0b0c0d;
+  --closing-paper: #f3eee2;
+  --closing-red: #fb5038;
+  --closing-condensed: "Studio Condensed", Impact, "Arial Narrow", sans-serif;
+  --closing-serif: "Studio Editorial", Georgia, serif;
+}
+
+.home #services {
+  color: var(--closing-paper);
+  background: #101113;
+  padding-block: clamp(4.5rem, 9.5vw, 9rem);
+}
+
+.home #services .commission-layout {
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: clamp(2.6rem, 7vw, 8rem);
+}
+
+.home #services .commission-intro h2,
+.home #contact .contact-intro h2 {
+  max-width: none;
+  font: 400 clamp(3rem, 6.3vw, 7.25rem)/.95 var(--closing-condensed);
+  letter-spacing: -.025em;
+  text-transform: uppercase;
+}
+
+.home #services .commission-intro h2 em,
+.home #contact .contact-intro h2 em {
+  font: italic 500 1.04em/.88 var(--closing-serif);
+  text-transform: none;
+  letter-spacing: -.05em;
+}
+
+.home #services .commission-intro h2 em {
+  display: block;
+  margin-top: .07em;
+  color: var(--closing-red);
+}
+
+.home #services .commission-intro > p,
+.home #services .studio-process p {
+  color: #cec6b8;
+  line-height: 1.65;
+}
+
+.home #services .commission-intro > p {
+  margin: clamp(1.25rem, 3vw, 2.5rem) 0 1rem;
+}
+
+.home #services .studio-process summary {
+  gap: .75rem;
+  color: var(--closing-paper);
+  text-decoration: underline;
+  text-underline-offset: .28em;
+  text-decoration-color: #928a7a;
+}
+
+.home #services .studio-process summary::after { color: var(--closing-red); }
+.home #services .studio-process summary:hover { text-decoration-color: var(--closing-red); }
+
+.home #services .commission-list {
+  border-top: 1px solid #9a9181;
+}
+
+.home #services .commission-list li { border-bottom-color: #463f39; }
+
+.home #services .commission-list a {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr) 2.4rem;
+  align-items: start;
+  gap: .36rem 1rem;
+  padding: clamp(1rem, 2.4vw, 2rem) clamp(.1rem, 1.5vw, 1.15rem);
+}
+
+.home #services .commission-list a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #f3eee20c;
+  box-shadow: inset 2px 0 var(--closing-red);
+  opacity: 0;
+}
+
+.home #services .commission-list a::after {
+  content: "↗" / "";
+  grid-area: 1 / 2 / span 2;
+  justify-self: end;
+  align-self: center;
+  font: 400 clamp(1.35rem, 2.45vw, 2.1rem)/1 var(--body);
+  color: var(--closing-red);
+}
+
+.home #services .commission-list a:is(:hover, :focus-visible)::before { opacity: 1; }
+
+.home #services .commission-list strong {
+  font: 650 clamp(1.5rem, 2.55vw, 2.65rem)/1.07 var(--display);
+  letter-spacing: -.055em;
+}
+
+.home #services .commission-list span {
+  grid-column: 1;
+  color: #cec6b8;
+  line-height: 1.45;
+}
+
+.home #services :is(a, summary):focus-visible {
+  outline: 2px solid var(--closing-red);
+  outline-offset: 3px;
+}
+
+@media (min-width: 821px) {
+  .home #services .commission-intro::after {
+    content: "";
+    display: block;
+    margin-top: clamp(1.4rem, 3.3vw, 3.15rem);
+    width: min(100%, 28rem);
+    aspect-ratio: 2.55;
+    background:
+      linear-gradient(90deg, #12121253, transparent 35%),
+      #191919 url("assets/studio-reel/training-day.webp") 50% 34% / cover no-repeat;
+    border: 1px solid #a2968257;
+    filter: grayscale(1);
+  }
+}
+
+.home #contact {
+  color: var(--closing-ink);
+  background: var(--closing-red);
+  padding-block: clamp(4.2rem, 8.5vw, 8.2rem);
+}
+
+.home #contact .contact-layout {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(2.4rem, 6vw, 7rem);
+}
+
+.home #contact .contact-intro { padding-top: clamp(.1rem, 1.8vw, 1.6rem); }
+
+.home #contact .contact-intro .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin-bottom: clamp(1rem, 2.8vw, 2.3rem);
+  color: #221410;
+  font: 650 .78rem/1.25 ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .12em;
+}
+
+.home #contact .contact-intro .eyebrow::before {
+  content: "";
+  width: 1.8rem;
+  height: 1px;
+  background: currentColor;
+}
+
+.home #contact .contact-intro h2 {
+  font-size: clamp(2.65rem, 5.85vw, 6.55rem);
+  line-height: 1.01;
+}
+
+.home #contact .contact-intro p:not(.eyebrow) {
+  max-width: 34ch;
+  margin: clamp(1.15rem, 2.95vw, 2.55rem) 0 1.15rem;
+  color: #23150f;
+  font-size: clamp(1rem, 1.25vw, 1.16rem);
+  line-height: 1.62;
+}
+
+.home #contact .contact-intro .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--closing-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .26em;
+}
+
+.home #contact .contact-intro .text-link:focus-visible {
+  outline-color: var(--closing-ink);
+}
+
+.home #contact .inquiry-form {
+  --booking-line: #b7ac99;
+  --line: #b7ac99;
+  --accent: #a73221;
+  --muted: #625648;
+  padding: clamp(1.15rem, 3.5vw, 3.35rem);
+  background: #fffaf0;
+  color: var(--closing-ink);
+  border: 1px solid #312019;
+  border-radius: 0;
+  box-shadow: 5px 5px 0 #31120e30;
+}
+
+.home #contact .booking-form-heading h3 {
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  letter-spacing: -.055em;
+}
+
+.home #contact .inquiry-form .form-grid { gap: clamp(.8rem, 1.55vw, 1.35rem); }
+
+.home #contact .inquiry-form .form-grid :is(input, select, textarea) {
+  border-color: #958978;
+  border-radius: 0;
+  background-color: #f4eddf;
+  color: var(--closing-ink);
+}
+
+.home #contact .inquiry-form .form-grid :is(input, select, textarea):focus-visible {
+  border-color: var(--closing-ink);
+  outline: 2px solid #a73221;
+  outline-offset: 2px;
+}
+
+.home #contact .inquiry-form .booking-choice {
+  border-radius: 0;
+}
+
+.home #contact .inquiry-form .form-submit {
+  align-self: start;
+  min-height: 3.15rem;
+  padding-inline: 1.4rem;
+  background: var(--closing-ink);
+  color: var(--closing-paper);
+  border-color: var(--closing-ink);
+}
+
+.home #contact .inquiry-form .form-submit:hover:not(:disabled) {
+  background: var(--closing-red);
+  color: var(--closing-ink);
+}
+
+.home #contact .inquiry-form .form-submit:disabled {
+  background: #63584d;
+  color: #fffaf0;
+  border-color: #63584d;
+}
+
+.home .footer {
+  --line: #494440;
+  --muted: #c9c0b1;
+  --accent: var(--closing-red);
+  background: var(--closing-ink);
+  color: var(--closing-paper);
+  border-top: 0;
+  padding-top: clamp(2.9rem, 7vw, 6.9rem);
+}
+
+.home .footer .footer-wordmark {
+  justify-content: center;
+  align-items: baseline;
+  padding-bottom: clamp(1.4rem, 4vw, 3.45rem);
+  color: var(--closing-paper);
+  font: 400 clamp(2.1rem, 16vw, 13rem)/1.02 var(--closing-condensed);
+  letter-spacing: -.039em;
+}
+
+.home .footer .footer-wordmark span:not(.footer-wordmark-first) {
+  color: var(--closing-red);
+}
+
+.home .footer .footer-inner {
+  gap: clamp(.95rem, 2vw, 1.8rem);
+  min-height: 0;
+  padding-block: clamp(1.25rem, 3.05vw, 2.5rem);
+}
+
+.home .footer nav { gap: .25rem clamp(.8rem, 1.5vw, 1.35rem); }
+
+.home .footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: .87rem;
+  font-weight: 650;
+}
+
+.home .footer nav a:hover { text-decoration: underline; text-underline-offset: .22em; }
+
+.home .footer .studio-preferences { flex-wrap: wrap; }
+
+html[data-page-motion="on"] .home #services .commission-list a::before {
+  transition: opacity 180ms ease-out;
+}
+
+html[data-page-motion="on"] .home #services .commission-list a::after {
+  transition: translate 220ms ease-out;
+}
+
+html[data-page-motion="on"] .home #services .commission-list a:is(:hover, :focus-visible)::after {
+  translate: .15em -.15em;
+}
+
+@media (max-width: 820px) {
+  .home #services .commission-layout,
+  .home #contact .contact-layout { grid-template-columns: minmax(0, 1fr); }
+
+  .home #services .commission-intro h2,
+  .home #contact .contact-intro h2 { font-size: clamp(2.72rem, 12.75vw, 5.4rem); }
+
+  .home #services .commission-list a { padding-inline: .5rem; }
+
+  .home .footer .footer-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

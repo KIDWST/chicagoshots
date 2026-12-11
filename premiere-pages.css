@@ -1,0 +1,119 @@
+/* Carry the main edition into the project indexes and their existing players. */
+.portfolio-premiere {
+  --paper: #f3eee2;
+  --ink: #0b0c0d;
+  --muted: #4c4943;
+  --rule: #bfb7a8;
+  --olive: #982c20;
+  --edition-red: #fb5038;
+}
+.portfolio-premiere .masthead, .sports-portfolio .site-header {
+  background: #0b0c0d;
+  color: #f3eee2;
+  border-color: #f3eee234;
+}
+.portfolio-premiere .masthead nav a:is(:hover, [aria-current]) {
+  color: #f3eee2;
+  text-decoration-color: var(--edition-red);
+}
+.portfolio-premiere .masthead .book, .sports-portfolio .sports-nav .sports-book {
+  background: #fb5038;
+  border-color: #fb5038;
+  color: #0b0c0d;
+  border-radius: .2rem;
+}
+.portfolio-premiere .masthead .book:is(:hover, :focus-visible), .sports-portfolio .sports-nav .sports-book:is(:hover, :focus-visible) {
+  background: #f3eee2;
+  border-color: #f3eee2;
+  color: #0b0c0d;
+}
+.portfolio-premiere .introduction {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: clamp(.85rem, 2vw, 2rem);
+  padding-block: clamp(2.7rem, 6vw, 6rem) clamp(1.3rem, 3vw, 2.85rem);
+}
+.portfolio-premiere .introduction h1 {
+  font-size: clamp(4.3rem, 11vw, 11rem);
+  line-height: .85;
+  letter-spacing: -.08em;
+}
+.portfolio-premiere .contents {
+  width: 100%;
+  gap: .05rem clamp(.8rem, 2.3vw, 2.5rem);
+  border-block: 1px solid var(--rule);
+}
+.portfolio-premiere .contents a { font: 650 .77rem/1.2 ui-monospace, monospace; text-transform: uppercase; }
+.portfolio-premiere .sports-feature {
+  gap: clamp(1.3rem, 5vw, 5rem);
+  padding: clamp(.65rem, 1.3vw, 1.25rem);
+  padding-inline-end: clamp(1.15rem, 4vw, 4rem);
+  margin-bottom: clamp(3rem, 7vw, 7rem);
+  background: var(--ink);
+  color: var(--paper);
+}
+.portfolio-premiere .sports-feature .feature-copy h2 {
+  font: 500 clamp(3.2rem, 7vw, 8rem)/.87 "Studio Editorial", Georgia, serif;
+  letter-spacing: -.065em;
+}
+.portfolio-premiere .sports-feature .feature-copy p { color: #dfd6c7; }
+.portfolio-premiere .sports-feature .text-link { text-decoration-color: var(--edition-red); }
+.portfolio-premiere .sports-feature .text-link:hover { color: #ffa08d; }
+.portfolio-premiere .feature-copy h2, .portfolio-premiere .portfolio-portraits h2 { letter-spacing: -.065em; }
+.portfolio-premiere .wedding img, .portfolio-premiere .portrait-photo img {
+  outline: 1px solid #0b0c0d28;
+  outline-offset: -1px;
+}
+.sports-portfolio {
+  --sports-ink: #0b0c0d;
+  --sports-text: #f3eee2;
+  --sports-blue: #fb5038;
+  --sports-surface: #171718;
+}
+.sports-portfolio .sports-opening {
+  border-block-end: 1px solid #f3eee25c;
+}
+.sports-portfolio .sports-opening-photo picture {
+  outline: 1px solid #f3eee246;
+  outline-offset: -1px;
+}
+.sports-portfolio .sports-opening-copy h1 { color: var(--sports-text); }
+.sports-portfolio .sports-opening { background: var(--sports-ink); }
+.sports-portfolio .sports-opening-copy::before {
+  content: "";
+  display: block;
+  width: 2rem;
+  height: 2px;
+  margin-bottom: clamp(.85rem, 2vw, 1.6rem);
+  background: var(--sports-blue);
+}
+@media (min-width: 691px) {
+  .sports-portfolio .sports-opening-photo {
+    width: min(58vw, 39rem);
+    inset: .9rem var(--gutter) .9rem auto;
+  }
+  .sports-portfolio .sports-opening::after {
+    background: linear-gradient(90deg, #0b0c0d 0%, #0b0c0d7a 41%, transparent 62%),
+                linear-gradient(0deg,#0b0c0da8,transparent 37%);
+  }
+  .sports-portfolio .sports-opening-copy h1 { font-size: clamp(5.3rem, 13.6vw, 13.2rem); line-height: .84; }
+}
+@media (max-width: 690px) {
+  .sports-portfolio .sports-opening-photo::after {
+    background: linear-gradient(0deg, #0b0c0d, #0b0c0d45 12%, transparent 26%);
+  }
+}
+.sports-portfolio .sports-opening-actions a {
+  text-decoration-thickness: .075em;
+  text-decoration-color: var(--sports-blue);
+}
+.sports-portfolio .sports-section-heading h2 {
+  font: italic 500 clamp(2.85rem, 6.2vw, 6.65rem)/.87 "Studio Editorial", Georgia, serif;
+  letter-spacing: -.06em;
+}
+.sports-portfolio .sports-film, .sports-portfolio .sports-film-lead { background: var(--sports-surface); }
+.sports-portfolio .sports-film:is(:focus-within, .is-playing) { border-color: var(--sports-blue); }
+@media (max-width: 700px) {
+  .portfolio-premiere .sports-feature { padding: .65rem .65rem 1.35rem; }
+  .portfolio-premiere .sports-feature .feature-copy { padding-inline: .5rem; }
+}

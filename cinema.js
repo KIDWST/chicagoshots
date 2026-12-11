@@ -30,6 +30,8 @@
   let project = 'wedding';
   let currentFilm = null;
   let opener = null;
+  let openingScroll = null;
+  let portal = null;
   let generation = 0;
   let inView = !('IntersectionObserver' in window);
   let motionPaused = false;
@@ -47,6 +49,94 @@
   function stopPanelMotion() {
     panelAnimation?.cancel();
     panelAnimation = null;
+  }
+
+  function portalAllowed() {
+    const preference = document.documentElement.dataset.chicagoEffects;
+    return preference !== 'soft' && preference !== 'off' && !reducedMotion?.matches
+      && !document.hidden && decorationAllowed() && typeof dialog.animate === 'function';
+  }
+
+  function posterAt(trigger) {
+    const image = trigger?.querySelector('.project-art > img, img')
+      || trigger?.closest('[data-cover-panel]')?.querySelector('.wedding-frame img, .cover-frame img')
+      || trigger?.closest('[data-hero-explorer]')?.querySelector('.showcase-cover.is-current');
+    if (!image?.naturalWidth || !image.naturalHeight || !image.currentSrc) return null;
+    const frame = image.closest('.project-art, .wedding-frame, .cover-frame') || image;
+    const rect = frame.getBoundingClientRect();
+    if (rect.width < 12 || rect.height < 12 || rect.bottom <= 0 || rect.right <= 0
+      || rect.top >= window.innerHeight || rect.left >= window.innerWidth) return null;
+    const style = getComputedStyle(image);
+    return { image, rect, fit: style.objectFit, position: style.objectPosition, radius: getComputedStyle(frame).borderTopLeftRadius };
+  }
+
+  function imageBox(image, frame, fit, position = '50% 50%') {
+    const scaleX = frame.width / image.naturalWidth;
+    const scaleY = frame.height / image.naturalHeight;
+    const scale = fit === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const [horizontal, vertical] = position.split(' ');
+    const offset = (value, gap) => value?.endsWith('%') ? gap * parseFloat(value) / 100
+      : value?.endsWith('px') ? parseFloat(value) : gap / 2;
+    return { left: frame.left + offset(horizontal, frame.width - width), top: frame.top + offset(vertical, frame.height - height), width, height };
+  }
+
+  function settlePortal(close = true) {
+    if (!portal) return;
+    const active = portal;
+    portal = null;
+    for (const animation of active.animations) animation.cancel();
+    active.layer.remove();
+    delete dialog.dataset.cinemaPortal;
+    if (active.closing && close && dialog.open) dialog.close();
+  }
+
+  function playPortal(anchor, closing = false) {
+    const screen = player.getBoundingClientRect();
+    if (screen.width < 12 || screen.height < 12) return false;
+    const poster = imageBox(anchor.image, anchor.rect, anchor.fit, anchor.position);
+    const destination = imageBox(anchor.image, screen, 'contain');
+    const layer = element('div', 'cinema-portal-layer');
+    const shade = element('div', 'cinema-portal-shade');
+    const frame = element('div', 'cinema-portal-frame');
+    const art = element('img', 'cinema-portal-poster');
+    layer.setAttribute('aria-hidden', 'true');
+    art.alt = '';
+    art.src = anchor.image.currentSrc;
+    art.style.left = `${destination.left}px`;
+    art.style.top = `${destination.top}px`;
+    art.style.width = `${destination.width}px`;
+    art.style.height = `${destination.height}px`;
+    frame.append(art);
+    layer.append(shade, frame);
+    dialog.dataset.cinemaPortal = closing ? 'closing' : 'opening';
+    dialog.dataset.cinemaPortalUsed = '';
+    dialog.append(layer);
+
+    const clip = (rect, radius) => `inset(${rect.top}px ${layer.clientWidth - rect.right}px ${layer.clientHeight - rect.bottom}px ${rect.left}px round ${radius})`;
+    const travel = 'cubic-bezier(.22,.82,.24,1)';
+    const options = { duration: closing ? 310 : 470, fill: 'both', direction: closing ? 'reverse' : 'normal' };
+    const atScreen = clip(screen, '0px');
+    const frameAnimation = frame.animate([
+      { clipPath: clip(anchor.rect, anchor.radius), opacity: 1, easing: travel },
+      { clipPath: atScreen, opacity: 1, offset: .86 },
+      { clipPath: atScreen, opacity: 0 },
+    ], options);
+    const artAnimation = art.animate([
+      { transform: `translate3d(${poster.left - destination.left}px, ${poster.top - destination.top}px, 0) scale(${poster.width / destination.width})`, easing: travel },
+      { transform: 'none', offset: .86 },
+      { transform: 'none' },
+    ], options);
+    const shadeAnimation = shade.animate([{ opacity: 0 }, { opacity: .82, offset: .33 }, { opacity: 1 }], options);
+    const reveal = [dialog.querySelector('.stage-screen-bar'), projectContext, media, status, afterFilm, toolbar, shareStatus]
+      .filter(Boolean).map(control => control.animate([
+        { opacity: 0 }, { opacity: 0, offset: .77 }, { opacity: 1 },
+      ], { ...options, easing: 'linear' }));
+    const active = { animations: [frameAnimation, artAnimation, shadeAnimation, ...reveal], layer, closing };
+    portal = active;
+    frameAnimation.finished.then(() => { if (portal === active) settlePortal(); }, () => {});
+    return true;
   }
 
   function resolvedSource(source) {
@@ -239,7 +329,7 @@
     afterFilm.hidden = true;
     syncCinemaArt();
     stopContextMotion();
-    if (pageMotionAllowed() && !document.hidden && !reducedMotion?.matches && decorationAllowed()) {
+    if (!dialog.dataset.cinemaPortal && pageMotionAllowed() && !document.hidden && !reducedMotion?.matches && decorationAllowed()) {
       contextAnimations.push(contextCopy.animate?.([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }));
       contextAnimations.push(media?.animate?.([{ opacity: .6 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }));
     }
@@ -384,20 +474,55 @@
 
   function openFilm(film, trigger) {
     if (!canOpenDialog || !film) return false;
-    opener = trigger;
-    dialog.hidden = false;
     if (!dialog.open) {
+      opener = trigger;
+      openingScroll = { x: window.scrollX, y: window.scrollY };
+      const anchor = portalAllowed() ? posterAt(trigger) : null;
+      if (anchor) {
+        dialog.dataset.cinemaPortal = 'opening';
+        dialog.dataset.cinemaPortalUsed = '';
+      }
+      dialog.hidden = false;
       try { dialog.showModal(); }
-      catch { dialog.hidden = true; return false; }
+      catch {
+        dialog.hidden = true;
+        opener = openingScroll = null;
+        delete dialog.dataset.cinemaPortal;
+        delete dialog.dataset.cinemaPortalUsed;
+        return false;
+      }
+      document.body.classList.add('cinema-open');
+      loadFilm(film);
+      if (anchor && !playPortal(anchor)) {
+        delete dialog.dataset.cinemaPortal;
+        delete dialog.dataset.cinemaPortalUsed;
+      }
+    } else {
+      if (portal?.closing) return false;
+      settlePortal(false);
+      loadFilm(film);
     }
-    document.body.classList.add('cinema-open');
-    loadFilm(film);
     title.focus({ preventScroll: true });
     return true;
   }
 
+  function returnToPoster() {
+    if (!dialog.open || document.fullscreenElement || player.webkitDisplayingFullscreen) return false;
+    if (portal?.closing) return true;
+    if (portal) {
+      settlePortal(false);
+      return false;
+    }
+    const anchor = portalAllowed() ? posterAt(opener) : null;
+    if (!anchor || !playPortal(anchor, true)) return false;
+    player.pause();
+    return true;
+  }
+
   function releaseFilm() {
+    if (dialog.open) return;
     ++generation;
+    settlePortal(false);
     stopContextMotion();
     stopPanelMotion();
     player.pause();
@@ -412,11 +537,16 @@
     nextArt.hidden = true;
     dialog.hidden = true;
     dialog.dataset.playback = 'closed';
+    delete dialog.dataset.cinemaPortalUsed;
     document.body.classList.remove('cinema-open');
     currentFilm = null;
-    const restore = [opener, featureOpen, buttons.find(button => button.getAttribute('aria-pressed') === 'true')].find(item =>
+    const restore = opener && [opener, featureOpen, buttons.find(button => button.getAttribute('aria-pressed') === 'true')].find(item =>
       item && !item.disabled && !item.hidden && item.isConnected !== false && !item.closest('[hidden]') && !item.closest('[inert]'));
     opener = null;
+    if (openingScroll && (openingScroll.x !== window.scrollX || openingScroll.y !== window.scrollY)) {
+      window.scrollTo?.({ left: openingScroll.x, top: openingScroll.y, behavior: 'instant' });
+    }
+    openingScroll = null;
     restore?.focus({ preventScroll: true });
     syncBackdrop();
   }
@@ -460,9 +590,10 @@
     });
   }
 
-  closeButton?.addEventListener('click', () => dialog.close());
+  closeButton?.addEventListener('click', () => { if (!returnToPoster()) dialog.close(); });
   dialog.addEventListener('close', releaseFilm);
-  // Leave native cancel behavior intact for Escape and fullscreen playback.
+  dialog.addEventListener('cancel', event => { if (event.cancelable && returnToPoster()) event.preventDefault(); });
+  window.addEventListener('resize', () => settlePortal());
   previous.addEventListener('click', () => {
     if (currentFilm) loadFilm(films[(films.indexOf(currentFilm) - 1 + films.length) % films.length]);
   });
@@ -505,6 +636,7 @@
     history.replaceState(history.state, '', url.href);
     event.preventDefault();
     opener = null;
+    openingScroll = null;
     dialog.close();
     document.body.classList.remove('cinema-open');
     // Immediate section navigation also prevents the hero's close alignment from
@@ -584,14 +716,16 @@
     syncBackdrop();
   });
   function syncMotion() {
+    if (portal && !portalAllowed()) settlePortal();
     if (!pageMotionAllowed() || reducedMotion?.matches || document.hidden) { stopContextMotion(); stopPanelMotion(); }
     syncBackdrop();
   }
   reducedMotion?.addEventListener('change', syncMotion);
-  connection?.addEventListener?.('change', syncBackdrop);
+  connection?.addEventListener?.('change', syncMotion);
   connection?.addEventListener?.('change', syncCinemaArt);
   document.addEventListener('visibilitychange', syncMotion);
   document.addEventListener('chicagoshots:motion-change', syncMotion);
+  window.addEventListener('chicagoshots:effectschange', syncMotion);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => { inView = entry.intersectionRatio >= .23; syncBackdrop(); }, { threshold: .23 }).observe(showcase);
   }

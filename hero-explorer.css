@@ -82,3 +82,38 @@
   .hero-scroll-track.is-scroll-story > .showcase { position: relative; top: auto; }
   .hero-chapter-progress i { transition: none; }
 }
+
+.home .stage-picker.has-cover-flow {
+  --flow-card: clamp(8.8rem, 17vw, 13rem);
+  --flow-gap: clamp(.35rem, 1vw, .8rem);
+  gap: var(--flow-gap);
+  scroll-snap-type: x mandatory;
+  touch-action: pan-x pan-y pinch-zoom;
+  padding-block: .7rem .9rem;
+}
+
+.home .stage-picker.has-cover-flow::before,
+.home .stage-picker.has-cover-flow::after {
+  content: '';
+  flex: 0 0 max(0px, calc((100% - var(--flow-card)) / 2 - var(--flow-gap)));
+  pointer-events: none;
+}
+
+.home .stage-picker.has-cover-flow button {
+  flex: 0 0 var(--flow-card);
+  scroll-snap-align: center;
+  transform-origin: center;
+}
+
+.home .stage-picker.has-flow-depth button {
+  transform: perspective(720px) translateZ(var(--flow-z, 0px)) rotateY(var(--flow-angle, 0deg));
+  filter: brightness(var(--flow-light, 1));
+}
+
+.has-cover-flow ~ .stage-tools .stage-step { display: grid; }
+
+@media (max-width: 680px) {
+  .home .stage-dock:has(.has-cover-flow) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .home .stage-picker.has-cover-flow { --flow-card: clamp(8.8rem, 41vw, 10.5rem); }
+  .has-cover-flow ~ .stage-tools { justify-content: center; padding-top: 0; }
+}

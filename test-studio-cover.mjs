@@ -13,28 +13,47 @@ const huddleSource = 'assets/studio-reel/huddle-preview.mp4';
 const studioReel = 'assets/studio-reel/chicagoshots-reel.mp4';
 const attribute = (tag, name) => tag?.match(new RegExp('\\s' + name + '="([^"]+)"'))?.[1];
 
-test('the first cover is the original wedding excerpt, with a Sports destination', () => {
+test('the first cover is the original wedding excerpt, with navigation and film details below', () => {
   const wedding = home.indexOf('data-cover-panel="wedding"');
   const flag = home.indexOf('data-cover-panel="flag"');
+  const header = home.indexOf('<header class="site-header"');
+  const main = home.indexOf('<main id="main"');
+  const weddingDetails = home.indexOf('data-cover-details="wedding"');
+  const sportsDetails = home.indexOf('data-cover-details="flag"');
   const work = home.indexOf('<section class="work-library"');
-  assert.ok(wedding > 0 && wedding < flag && flag < work);
+  assert.ok(wedding > 0 && wedding < flag && flag < header && header < main);
+  assert.ok(main < weddingDetails && weddingDetails < sportsDetails && sportsDetails < work);
   const opening = home.slice(wedding, flag);
-  const football = home.slice(flag, work);
+  const football = home.slice(flag, header);
+  const details = home.slice(main, work);
+  const weddingCopy = home.slice(weddingDetails, sportsDetails);
+  const sportsCopy = home.slice(sportsDetails, work);
   assert.match(home, /<script\b[^>]*src="studio-cover\.js[?"][^>]*defer/);
-  const links = [...home.matchAll(/<a\b[^>]*data-cover-select="[^"]+"[^>]*>/g)].map(match => match[0]);
+  const links = [...details.matchAll(/<a\b[^>]*data-cover-select="[^"]+"[^>]*>/g)].map(match => match[0]);
   assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'wedding'), 'href'), '#wedding-film');
   assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'flag'), 'href'), '#sports');
-  assert.match(home, /data-cover-select="flag"[^>]*>Sports<\/a>/);
-  assert.match(football, /class="cover-intro">[^<]*basketball/);
+  assert.match(details, /data-cover-select="flag"[^>]*>Sports<\/a>/);
+  assert.match(details, /class="cover-intro">[^<]*basketball/);
+  assert.match(details, /Moments that\s+<em>last forever\.<\/em>/);
+  assert.match(details, /High-impact\s+<em>sports content\.<\/em>/);
+  assert.doesNotMatch(opening + football, /data-cover-select|cover-headline|cover-feature-credit|data-cover-motion|<button\b/);
+  assert.doesNotMatch(details, /Watch with sound|wedding-watch|cover-play/);
+  assert.match(weddingCopy, />The Reinhofers</);
+
+  const weddingProject = home.slice(work).match(/<a\b[^>]*id="project-wedding"[^>]*>/)?.[0];
+  assert.equal(attribute(weddingProject, 'href'), weddingClip);
+  assert.equal(attribute(weddingProject, 'data-film-src'), weddingClip);
+  const reelCredit = sportsCopy.match(/(<a\b[^>]*id="project-studio-reel"[^>]*>)(.*?)<\/a>/s);
+  assert.equal(attribute(reelCredit?.[1], 'href'), studioReel);
+  assert.equal(attribute(reelCredit?.[1], 'data-film-src'), studioReel);
+  assert.equal(reelCredit?.[2].replace(/<[^>]+>/g, '').trim(), 'ChicagoShots Studio Reel');
 
   for (const [screen, preview, full] of [[opening, previewSource, weddingClip], [football, huddleSource, studioReel]]) {
     const video = screen.match(/<video\b[^>]*\bdata-cover-preview\b[^>]*>/)?.[0];
     assert.equal(attribute(video, 'data-src'), preview);
     assert.match(video, /\spreload="none"/);
-    assert.doesNotMatch(video, /\s(?:src|autoplay)\b/);
+    assert.doesNotMatch(video, /\s(?:src|autoplay|controls)\b/);
     for (const name of ['muted', 'loop', 'playsinline']) assert.match(video, new RegExp('\\s' + name + '\\b'));
-    assert.ok([...screen.matchAll(/<a\b[^>]*>/g)].some(match => attribute(match[0], 'href') === full));
-    assert.match(screen, /<button\b[^>]*data-cover-motion\b[^>]*hidden/);
     for (const path of [full, preview]) assert.ok(statSync(new URL(path, import.meta.url)).size > 0, path);
   }
   const weddingVideo = opening.match(/<video\b[^>]*data-cover-preview[^>]*>/)?.[0];
@@ -44,11 +63,9 @@ test('the first cover is the original wedding excerpt, with a Sports destination
   assert.equal(attribute(portraitPoster, 'srcset'), 'assets/wedding-feature/opening-portrait.webp');
   assert.ok(statSync(new URL(portraitSource, import.meta.url)).size > 0);
   assert.ok(statSync(new URL(attribute(portraitPoster, 'srcset'), import.meta.url)).size > 0);
-  const frame = opening.slice(0, opening.indexOf('<video'));
-  assert.doesNotMatch(frame, /class="[^"]*\bshell\b/, 'The first wedding frame extends beyond the text column');
   const landscapePoster = opening.match(/<img\b[^>]*fetchpriority="high"[^>]*>/)?.[0];
   assert.equal(attribute(landscapePoster, 'sizes'), '100vw');
-  assert.match(football, /Soldier Field, Chicago/);
+  assert.match(details, /Soldier Field, Chicago/);
 });
 
 function element() {
@@ -70,15 +87,20 @@ function element() {
 
 function fixture({ observer = true, hash = '', portrait = false } = {}) {
   const intersections = new Map();
+  const scrolls = [];
+  const focusChanges = [];
   function screen(key, id, src) {
     const panel = element();
     panel.id = id;
     panel.dataset.coverPanel = key;
+    panel.focus = options => focusChanges.push({ panel: id, options });
+    panel.scrollIntoView = options => scrolls.push({ panel: id, options });
+    const details = element();
+    details.dataset.coverDetails = key;
     const link = element();
     link.dataset.coverSelect = key;
     link.hash = '#' + id;
     const video = element();
-    const toggle = element();
     const plays = [];
     const sources = [];
     const setAttribute = video.setAttribute.bind(video);
@@ -102,9 +124,8 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
         return new Promise((resolve, reject) => plays.push({ resolve, reject }));
       },
     });
-    panel.querySelector = selector => ({ '[data-cover-preview]': video, '[data-cover-motion]': toggle })[selector];
-    toggle.hidden = true;
-    return { panel, link, video, toggle, plays, sources,
+    panel.querySelector = selector => selector === '[data-cover-preview]' ? video : null;
+    return { panel, details, link, video, plays, sources,
       intersect(value) { intersections.get(video)([{ target: video, isIntersecting: value }]); },
     };
   }
@@ -112,15 +133,19 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
   wedding.video.dataset.portraitSrc = portraitSource;
   const flag = screen('flag', 'sports', huddleSource);
   const root = element();
+  const detailRegion = element();
   root.querySelectorAll = selector => ({
-    '[data-cover-panel]': [wedding.panel, flag.panel], '[data-cover-select]': [wedding.link, flag.link],
+    '[data-cover-panel]': [wedding.panel, flag.panel],
+  })[selector] ?? [];
+  detailRegion.querySelectorAll = selector => ({
+    '[data-cover-details]': [wedding.details, flag.details], '[data-cover-select]': [wedding.link, flag.link],
   })[selector] ?? [];
   const reduced = Object.assign(element(), { matches: false });
   const aspectRatio = Object.assign(element(), { matches: portrait, media: portraitQuery });
   const connection = Object.assign(element(), { saveData: false, effectiveType: '4g' });
   const document = Object.assign(element(), { hidden: false, modal: false, documentElement: { dataset: {} } });
   document.querySelector = selector => ({
-    '.studio-cover': root, 'dialog[open]': document.modal ? {} : null,
+    '.studio-cover': root, '.cover-details': detailRegion, 'dialog[open]': document.modal ? {} : null,
   })[selector] ?? null;
   class IntersectionObserver {
     constructor(callback) { this.callback = callback; }
@@ -133,10 +158,13 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
   const window = Object.assign(element(), {
     matchMedia: query => query.replace(/\s/g, '') === portraitQuery.replace(/\s/g, '') ? aspectRatio : reduced,
     location,
+    history: { pushState(_value, _unused, newHash) { location.hash = newHash; } },
+    scrollTo(...args) { scrolls.push(args); },
+    requestAnimationFrame(callback) { callback(0); },
   });
   if (observer) window.IntersectionObserver = IntersectionObserver;
   vm.runInNewContext(code, { window, document, navigator: { connection }, location, IntersectionObserver });
-  return { ...wedding, root, wedding, flag, document, reduced, connection, window,
+  return { ...wedding, root, wedding, flag, document, reduced, connection, window, scrolls, focusChanges,
     visit(next) { location.hash = next; window.emit('hashchange'); },
     rotate(portraitMode) { aspectRatio.matches = portraitMode; aspectRatio.emit('change'); },
   };
@@ -145,9 +173,26 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
 function assertSelected(chosen, other) {
   assert.equal(chosen.panel.hidden, false);
   assert.equal(other.panel.hidden, true);
+  assert.equal(chosen.details.hidden, false);
+  assert.equal(other.details.hidden, true);
   assert.equal(chosen.link.getAttribute('aria-current'), 'true');
   assert.equal(other.link.getAttribute('aria-current'), null);
 }
+
+test('choosing a different cover from the details updates the URL and returns focus to the film', () => {
+  const f = fixture();
+  assert.deepEqual(f.scrolls, []);
+  assert.deepEqual(f.focusChanges, []);
+  f.flag.link.emit('click');
+  assertSelected(f.flag, f.wedding);
+  assert.equal(f.window.location.hash, '#sports');
+  assert.equal(f.scrolls.length, 1);
+  assert.equal(f.focusChanges.length, 1);
+  assert.equal(f.focusChanges[0].panel, 'sports');
+  f.flag.link.emit('click');
+  assert.equal(f.scrolls.length, 1, 'choosing the active cover keeps the reader in the details');
+  assert.equal(f.focusChanges.length, 1);
+});
 
 test('wedding leads first visits; choosing Sports stops its playback', () => {
   const f = fixture();
@@ -191,20 +236,6 @@ test('existing studio-reel links reveal the flag screen and ordinary section lin
   assertSelected(work.wedding, work.flag);
 });
 
-test('pausing the wedding preview leaves the flag screen playable and persists on return', () => {
-  const f = fixture();
-  f.intersect(true);
-  f.toggle.emit('click');
-  assert.ok(f.video.paused);
-  f.visit('#flag-football');
-  f.flag.intersect(true);
-  assert.equal(f.flag.video.paused, false);
-  f.visit('#wedding-film');
-  f.intersect(true);
-  assert.equal(f.video.paused, true);
-  assert.equal(f.flag.video.paused, true);
-});
-
 test('portrait arrivals request the vertical excerpt and rotating switches only the wedding source', () => {
   const f = fixture({ portrait: true });
   f.intersect(true);
@@ -225,16 +256,16 @@ test('portrait arrivals request the vertical excerpt and rotating switches only 
   assert.equal(f.video.src, portraitSource);
 });
 
-test('rotating while paused preserves the visitor’s choice and defers the new film until play', () => {
+test('rotating offscreen defers the new film until the cover is visible', () => {
   const f = fixture();
   f.intersect(true);
-  f.toggle.emit('click');
+  f.intersect(false);
   const playsBefore = f.plays.length;
   f.rotate(true);
   assert.equal(f.video.paused, true);
   assert.equal(f.plays.length, playsBefore);
   assert.deepEqual(f.sources, [previewSource]);
-  f.toggle.emit('click');
+  f.intersect(true);
   assert.equal(f.video.src, portraitSource);
   assert.equal(f.video.paused, false);
 });
@@ -264,16 +295,16 @@ test('preview waits for visibility and exposes the picture until a frame plays',
   assert.ok(f.video.classList.contains('has-frame'));
   const unsupported = fixture({ observer: false });
   assert.equal(unsupported.video.src, undefined);
-  assert.ok(unsupported.toggle.hidden);
+  assert.equal(unsupported.plays.length, 0);
 });
 
-for (const [name, apply, release, visibleControl] of [
-  ['reduced motion', f => { f.reduced.matches = true; }, f => { f.reduced.matches = false; f.reduced.emit('change'); }, false],
-  ['save data', f => { f.connection.saveData = true; }, f => { f.connection.saveData = false; f.connection.emit('change'); }, false],
-  ['slow connection', f => { f.connection.effectiveType = '2g'; }, f => { f.connection.effectiveType = '4g'; f.connection.emit('change'); }, false],
-  ['site motion preference', f => { f.document.documentElement.dataset.pageMotion = 'off'; }, f => { f.document.documentElement.dataset.pageMotion = 'on'; f.document.emit('chicagoshots:motion-change'); }, false],
-  ['hidden tab', f => { f.document.hidden = true; }, f => { f.document.hidden = false; f.document.emit('visibilitychange'); }, true],
-  ['open cinema', f => { f.document.modal = true; }, f => { f.document.modal = false; f.document.emit('chicagoshots:motion-change'); }, true],
+for (const [name, apply, release] of [
+  ['reduced motion', f => { f.reduced.matches = true; }, f => { f.reduced.matches = false; f.reduced.emit('change'); }],
+  ['save data', f => { f.connection.saveData = true; }, f => { f.connection.saveData = false; f.connection.emit('change'); }],
+  ['slow connection', f => { f.connection.effectiveType = '2g'; }, f => { f.connection.effectiveType = '4g'; f.connection.emit('change'); }],
+  ['site motion preference', f => { f.document.documentElement.dataset.pageMotion = 'off'; }, f => { f.document.documentElement.dataset.pageMotion = 'on'; f.document.emit('chicagoshots:motion-change'); }],
+  ['hidden tab', f => { f.document.hidden = true; }, f => { f.document.hidden = false; f.document.emit('visibilitychange'); }],
+  ['open cinema', f => { f.document.modal = true; }, f => { f.document.modal = false; f.document.emit('chicagoshots:motion-change'); }],
 ]) {
   test(name + ' suppresses the initial network request and playback', () => {
     const f = fixture();
@@ -281,7 +312,6 @@ for (const [name, apply, release, visibleControl] of [
     f.intersect(true);
     assert.equal(f.video.src, undefined);
     assert.equal(f.plays.length, 0);
-    assert.equal(f.toggle.hidden, !visibleControl);
     release(f);
     assert.equal(f.video.src, previewSource);
     assert.equal(f.plays.length, 1);
@@ -291,38 +321,46 @@ for (const [name, apply, release, visibleControl] of [
   });
 }
 
-test('a visitor pause survives scrolling away and returning', () => {
+test('the preview pauses offscreen and resumes from the same playhead when the visitor returns', () => {
   const f = fixture();
   f.intersect(true);
+  f.video.currentTime = 3.5;
   f.intersect(false);
   assert.ok(f.video.paused);
   f.intersect(true);
   assert.equal(f.plays.length, 2);
-  f.toggle.emit('click');
-  assert.equal(f.toggle.getAttribute('aria-label'), 'Play cover motion');
-  assert.ok(f.video.paused);
-  f.intersect(false);
-  f.intersect(true);
-  assert.equal(f.plays.length, 2);
-  f.toggle.emit('click');
-  assert.equal(f.toggle.getAttribute('aria-label'), 'Pause cover motion');
-  assert.equal(f.plays.length, 3);
+  assert.equal(f.video.currentTime, 3.5);
+  assert.equal(f.video.paused, false);
 });
 
-test('play policy rejection offers manual retry and a media error restores the poster', async () => {
+test('play policy rejection restores the poster and retries when the cover re-enters view', async () => {
   const f = fixture();
   f.intersect(true);
+  f.video.emit('playing');
   f.plays[0].reject(new DOMException('Gesture required', 'NotAllowedError'));
   await Promise.resolve();
-  assert.equal(f.toggle.getAttribute('aria-label'), 'Play cover motion');
-  assert.ok(f.video.paused && !f.toggle.hidden);
-  f.toggle.emit('click');
+  assert.ok(f.video.paused);
+  assert.equal(f.video.classList.contains('has-frame'), false);
+  assert.equal(f.plays.length, 1, 'Autoplay refusal must not keep retrying while the page is idle');
+  f.intersect(false);
+  f.intersect(true);
   assert.equal(f.plays.length, 2);
+  f.video.emit('playing');
+  assert.ok(f.video.classList.contains('has-frame'));
+});
+
+test('a media error restores the poster and skips further playback for the failed source', () => {
+  const f = fixture();
+  f.intersect(true);
   f.video.emit('playing');
   f.video.emit('error');
   assert.equal(f.video.classList.contains('has-frame'), false);
-  assert.ok(f.video.paused && f.toggle.hidden);
+  assert.ok(f.video.paused);
+  f.intersect(false);
   f.intersect(true);
+  assert.equal(f.plays.length, 1);
+  f.rotate(true);
+  assert.equal(f.video.src, portraitSource);
   assert.equal(f.plays.length, 2);
 });
 
@@ -333,7 +371,6 @@ test('late rejection from an earlier play request leaves the newer playback acti
   f.intersect(true);
   f.plays[0].reject(new DOMException('Old request', 'NotAllowedError'));
   await Promise.resolve();
-  assert.equal(f.toggle.getAttribute('aria-label'), 'Pause cover motion');
   assert.equal(f.video.paused, false);
   assert.equal(f.plays.length, 2);
 });

@@ -1,20 +1,20 @@
 (() => {
   const root = document.querySelector('.studio-cover');
-  if (!root) return;
+  const details = document.querySelector('.cover-details');
+  if (!root || !details) return;
   const panels = [...root.querySelectorAll('[data-cover-panel]')];
-  const links = [...root.querySelectorAll('[data-cover-select]')];
+  const links = [...details.querySelectorAll('[data-cover-select]')];
+  const credits = [...details.querySelectorAll('[data-cover-details]')];
   if (!panels.length || !links.length) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
 
   function preparePreview(panel) {
     const video = panel.querySelector('[data-cover-preview]');
-    const toggle = panel.querySelector('[data-cover-motion]');
-    if (!video || !toggle || !('IntersectionObserver' in window)) return () => {};
+    if (!video || !('IntersectionObserver' in window)) return () => {};
 
     const portrait = video.dataset.portraitSrc && window.matchMedia('(max-aspect-ratio: 4/5)');
     let inView = false;
-    let pausedByVisitor = false;
     let loadedSource;
     let failedSource;
     let generation = 0;
@@ -25,12 +25,8 @@
       if (source !== loadedSource) video.classList.remove('has-frame');
       const allowed = source !== failedSource && !reduced.matches && !connection?.saveData &&
         !['2g', 'slow-2g'].includes(connection?.effectiveType) && document.documentElement.dataset.pageMotion !== 'off';
-      toggle.hidden = !allowed;
-      toggle.classList.toggle('is-paused', pausedByVisitor);
-      toggle.title = pausedByVisitor ? 'Play cover motion' : 'Pause cover motion';
-      toggle.setAttribute('aria-label', toggle.title);
 
-      if (panel.hidden || !allowed || pausedByVisitor || !inView || document.hidden || document.querySelector('dialog[open]')) {
+      if (panel.hidden || !allowed || !inView || document.hidden || document.querySelector('dialog[open]')) {
         video.pause();
         return;
       }
@@ -42,8 +38,8 @@
       }
       video.play().catch(error => {
         if (attempt !== generation || error.name === 'AbortError') return;
-        pausedByVisitor = true;
-        sync();
+        video.pause();
+        video.classList.remove('has-frame');
       });
     }
     video.addEventListener('playing', () => video.classList.add('has-frame'));
@@ -52,7 +48,6 @@
       video.classList.remove('has-frame');
       sync();
     });
-    toggle.addEventListener('click', () => { pausedByVisitor = !pausedByVisitor; sync(); });
     portrait?.addEventListener('change', sync);
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
@@ -64,16 +59,23 @@
   const previews = panels.map(preparePreview);
   const syncPreviews = () => previews.forEach(sync => sync());
   let current;
-  function select(name) {
-    if (name === current || !panels.some(panel => panel.dataset.coverPanel === name)) return;
+  function select(name, announceCut = false) {
+    const selected = panels.find(panel => panel.dataset.coverPanel === name);
+    if (!selected || name === current) return;
+    const previous = current;
     current = name;
-    for (const panel of panels) panel.hidden = panel.dataset.coverPanel !== name;
+    for (const panel of panels) panel.hidden = panel !== selected;
+    for (const credit of credits) credit.hidden = credit.dataset.coverDetails !== name;
     for (const link of links) {
       if (link.dataset.coverSelect === name) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     }
     root.dataset.coverReady = 'true';
+    if (announceCut && previous && typeof window.CustomEvent === 'function') {
+      root.dispatchEvent(new CustomEvent('chicagoshots:cover-change'));
+    }
     syncPreviews();
+    return selected;
   }
 
   function readLocation() {
@@ -85,10 +87,21 @@
   }
   for (const link of links) link.addEventListener('click', event => {
     if (!event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-      select(link.dataset.coverSelect);
+      const selected = select(link.dataset.coverSelect, true);
+      if (typeof window.history?.pushState === 'function') {
+        try {
+          if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash);
+        } catch { return; }
+        event.preventDefault();
+        if (selected) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          selected.focus({ preventScroll: true });
+        }
+      }
     }
   });
   window.addEventListener('hashchange', readLocation);
+  window.addEventListener('popstate', readLocation);
   document.addEventListener('visibilitychange', syncPreviews);
   document.addEventListener('chicagoshots:motion-change', syncPreviews);
   reduced.addEventListener('change', syncPreviews);
