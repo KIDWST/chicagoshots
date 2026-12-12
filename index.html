@@ -66,7 +66,7 @@
     <link rel="stylesheet" href="studio-mark.css?v=20261203">
     <link rel="stylesheet" href="project-booking.css?v=20261207-project">
     <link rel="stylesheet" href="chicago-effects.css?v=20261210-slate">
-    <link rel="stylesheet" href="premiere-cover.css?v=20261211-scroll-cue">
+    <link rel="stylesheet" href="premiere-cover.css?v=20261212-screening">
     <link rel="stylesheet" href="premiere-work.css?v=20261210-premiere">
     <link rel="stylesheet" href="premiere-gallery.css?v=20261210-premiere">
     <link rel="stylesheet" href="premiere-services.css?v=20261210-premiere">
@@ -85,16 +85,18 @@
         </div>
       </template>
       <section class="wedding-premiere" id="wedding-film" data-cover-panel="wedding" tabindex="-1" aria-labelledby="wedding-title">
-        <div class="wedding-frame cover-media">
-          <picture>
-            <source media="(max-aspect-ratio: 4/5)" srcset="assets/wedding-feature/opening-portrait.webp" width="720" height="900">
-            <img src="assets/wedding-feature/opening-1440.webp" srcset="assets/wedding-feature/opening-768.webp 768w, assets/wedding-feature/opening-1440.webp 1440w, assets/wedding-feature/opening-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="The groom lifts the bride in a field at sunset.">
-          </picture>
-          <video data-cover-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-1080-preview.mp4" data-portrait-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-portrait-preview.mp4" muted playsinline loop preload="none" aria-label="A moment from the Reinhofers' wedding film"></video>
+        <div class="cover-mat">
+          <div class="wedding-frame cover-media">
+            <picture>
+              <source media="(max-aspect-ratio: 4/5)" srcset="assets/wedding-feature/opening-portrait.webp" width="720" height="900">
+              <img src="assets/wedding-feature/opening-1440.webp" srcset="assets/wedding-feature/opening-768.webp 768w, assets/wedding-feature/opening-1440.webp 1440w, assets/wedding-feature/opening-1920.webp 1920w" sizes="min(960px, calc(100vw - clamp(2.25rem, 8vw, 7rem) - 18px))" width="1920" height="1080" fetchpriority="high" alt="The groom lifts the bride in a field at sunset.">
+            </picture>
+            <video data-cover-preview data-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-1080-preview.mp4" data-portrait-src="assets/wedding-feature/the-reinhofers-1m09s-1m23s-portrait-preview.mp4" muted playsinline loop preload="none" aria-label="A moment from the Reinhofers' wedding film"></video>
+          </div>
         </div>
       </section>
       <section id="sports" data-cover-panel="flag" tabindex="-1" aria-labelledby="studio-heading">
-        <div class="studio-poster" id="flag-football">
+        <div class="studio-poster cover-mat" id="flag-football">
           <div class="cover-frame cover-media">
             <picture>
               <source media="(max-width: 700px)" srcset="assets/studio-reel/soldier-field-960.webp">
@@ -104,9 +106,11 @@
           </div>
         </div>
       </section>
-      <a class="cover-scroll-cue" href="#main" aria-label="Scroll down to the studio">
-        <span class="cover-scroll-arrow" aria-hidden="true"></span>
-      </a>
+      <div class="cover-scroll-rail">
+        <a class="cover-scroll-cue" href="#main" aria-label="Scroll down to the studio">
+          <span class="cover-scroll-arrow" aria-hidden="true"></span>
+        </a>
+      </div>
     </section>
 
     <header class="site-header" data-header>
@@ -724,7 +728,7 @@
     <script src="immersive.js?v=20261130-natural-v2" defer></script>
     <script src="work-library.js?v=20261210-motion" defer></script>
     <script src="magic-interactions.js?v=20261210-motion" defer></script>
-    <script src="chicago-effects.js?v=20261210-slate" defer></script>
+    <script src="chicago-effects.js?v=20261212-screening" defer></script>
     <script type="module" src="project-booking.js?v=20261207-project"></script>
   </body>
 </html>

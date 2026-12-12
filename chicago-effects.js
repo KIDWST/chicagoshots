@@ -78,13 +78,14 @@
   }
 
   function renderCoverCut() {
-    const bottom = activeArtwork()?.getBoundingClientRect().bottom;
+    const artwork = activeArtwork()?.getBoundingClientRect();
     const imageTop = workImage?.getBoundingClientRect().top;
     const viewport = window.innerHeight;
-    if (bottom === undefined || imageTop === undefined || !viewport) return;
+    const filmHeight = Math.min(artwork?.height || 0, viewport);
+    if (!filmHeight || imageTop === undefined) return;
 
     // Keep the live media in its frame and draw the cut inside the artwork.
-    const shade = smooth((.75 * viewport - bottom) / (.47 * viewport));
+    const shade = smooth((.75 * filmHeight - artwork.bottom) / (.47 * filmHeight));
     const reveal = smooth((.98 * viewport - imageTop) / (.43 * viewport));
     cover.style.setProperty('--cover-cut-shade', shade.toFixed(3));
     workHeader.style.setProperty('--work-cut', reveal.toFixed(3));

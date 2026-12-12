@@ -64,7 +64,7 @@ test('the first cover is the original wedding excerpt, with navigation and film 
   assert.ok(statSync(new URL(portraitSource, import.meta.url)).size > 0);
   assert.ok(statSync(new URL(attribute(portraitPoster, 'srcset'), import.meta.url)).size > 0);
   const landscapePoster = opening.match(/<img\b[^>]*fetchpriority="high"[^>]*>/)?.[0];
-  assert.equal(attribute(landscapePoster, 'sizes'), '100vw');
+  assert.match(attribute(landscapePoster, 'sizes'), /^min\(960px, calc\(100vw - /);
   assert.match(details, /Soldier Field, Chicago/);
 });
 
