@@ -160,6 +160,43 @@ async function verifyHomeSportsQuote() {
   await followQuoteLink(point, null);
 }
 
+async function verifySportsCoverageOffers(width, height) {
+  const routes = [
+    {
+      path: basketballCoveragePath,
+      sport: 'basketball',
+      coverage: width === 390 ? 'single-game' : 'multi-date',
+    },
+    {
+      path: footballCoveragePath,
+      sport: 'football',
+      coverage: width === 390 ? 'multi-date' : 'single-game',
+    },
+  ];
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  for (const { path: offerPath, sport, coverage } of routes) {
+    const offerLink = `.sports-opening a[href$="${sport}-coverage/"]`;
+    await cdp.send('Page.navigate', { url: origin + '/sports/' });
+    await waitFor(`location.pathname === '/sports/' && document.readyState === 'complete' &&
+      document.querySelector(${JSON.stringify(offerLink)})`, 'The Sports hero contains the structure for ' + sport + ' coverage');
+    await evaluate('document.fonts.ready.then(() => true)');
+    const point = await anchorPoint(offerLink);
+    check(await evaluate(`scrollY === 0 && innerWidth === ${width} && innerHeight === ${height}`) &&
+      point.href === offerPath && new RegExp(sport, 'i').test(point.label) && point.hit && point.height >= 44 &&
+      point.left >= 0 && point.right <= width && point.top >= 0 && point.bottom <= height,
+    'The ' + sport + ' coverage link can be clicked without scrolling at ' + width + '×' + height + ': ' + JSON.stringify(point));
+    if (sport === 'basketball') await saveShot('sports-offer-entry-' + width);
+
+    await clickPoint(point);
+    const requestLink = `main a[data-${sport}-request="${coverage}"]`;
+    await waitFor(`location.pathname === ${JSON.stringify(offerPath)} && document.readyState === 'complete' &&
+      document.querySelector(${JSON.stringify(requestLink)})`, 'The Sports hero opens the ' + sport + ' coverage page');
+    await evaluate('document.fonts.ready.then(() => true)');
+    const request = await quoteLink(requestLink, width, height, coverage, { scroll: true });
+    await followQuoteLink(request, coverage);
+  }
+}
+
 async function verifyFootballCoverage(width, height) {
   const primary = 'main a[data-football-request="multi-date"]';
   const secondary = 'main a[data-football-request="single-game"]';
@@ -856,6 +893,9 @@ try{
    check(await evaluate('projectQA.calls.every(call => call.method === "GET")'), 'reviewing optional details does not submit');
  }
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyProofQuoteLinks(width, height);
+ await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+ for (const [width, height] of [[390, 844], [1440, 1000]]) await verifySportsCoverageOffers(width, height);
+ await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
  await verifyHomeSportsQuote();
  for (const [width, height] of [[390, 844], [1440, 1000]]) await verifyFootballCoverage(width, height);
  useBasketballOrigin = true;
