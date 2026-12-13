@@ -4,6 +4,8 @@ const OPAQUE = /^[A-Za-z0-9_-]{43}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
 const TYPES = new Set(['text', 'textarea', 'email', 'phone', 'url', 'number', 'date', 'time', 'select', 'multiselect', 'checkbox']);
 const ROLES = new Set(['name', 'email', 'phone', 'projectType', 'dateStart', 'dateEnd', 'timeStart', 'timeEnd', 'location', 'budget', 'brief', 'deliverables', 'reference']);
+const SPORTS_PROJECT = 'Sports or athlete';
+const SPORTS_PRIMARY_ROLES = new Set(['projectType', 'name', 'email', 'brief', 'dateStart', 'location']);
 const LEGACY_ROLES = { name: 'name', email: 'email', phone: 'phone', project_type: 'projectType', event_date: 'dateStart', location: 'location', budget: 'budget', message: 'brief' };
 function invalid() { throw new Error('invalid_response'); }
 function text(value, max, empty = true) { return typeof value === 'string' && value.length <= max && (empty || value.trim().length > 0) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value); }
@@ -60,7 +62,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
   const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'booking-reference-add'; retry.textContent = 'Retry loading the form'; retry.hidden = true;
   form.prepend(schemaStatus, retry);
-  let fieldsRoot = null;
+  let fieldsRoot = null, heading = null, projectField = null, optionalDetails = null, sportsLayout = false;
   function node(tag, value, className) { const result = doc.createElement(tag); if (value !== undefined) result.textContent = value; if (className) result.className = className; return result; }
   function current(run) { return mounted && form.isConnected && generation === run; }
   function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
@@ -104,13 +106,44 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     if (field.help) { const help = node('small', field.help, 'booking-help'); help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
     return { field, wrapper, input, read, write };
   }
+  function revealOptional(input) {
+    if (input && optionalDetails?.contains(input)) optionalDetails.open = true;
+  }
+  function arrangeFields() {
+    const sports = projectField?.read() === SPORTS_PROJECT;
+    if (sports === sportsLayout) return;
+    const focused = doc.activeElement;
+    const entries = [...activeFields.values()];
+    if (sports) {
+      const required = [], basics = [], optional = [];
+      for (const { field, wrapper } of entries) {
+        if (field.required) required.push(wrapper);
+        else if (SPORTS_PRIMARY_ROLES.has(field.role)) basics.push(wrapper);
+        else optional.push(wrapper);
+      }
+      optionalDetails.lastElementChild.append(...optional);
+      heading.after(...required, ...basics, ...(optional.length ? [optionalDetails] : []));
+    } else {
+      heading.after(...entries.map(entry => entry.wrapper));
+      optionalDetails.remove();
+    }
+    sportsLayout = sports;
+    if (fieldsRoot.contains(focused) && doc.activeElement !== focused) {
+      revealOptional(focused);
+      focused.focus({ preventScroll: true });
+    }
+  }
   function render(next) {
     remember(); const wasFocused = doc.activeElement, focusedId = wasFocused?.id;
     const focusedRole = LEGACY_ROLES[wasFocused?.name];
-    const old = published; published = next; activeFields = new Map(); removed = [];
+    const old = published, wasOptionalOpen = optionalDetails?.open;
+    published = next; activeFields = new Map(); removed = []; sportsLayout = false;
     for (const root of [...form.querySelectorAll('.form-grid, .booking-form-fields, .inquiry-extras')]) if (root.parentElement === form) root.remove();
     fieldsRoot = node('div', undefined, 'form-grid booking-form-fields');
-    const heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node('h3', next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);
+    heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node('h3', next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);
+    optionalDetails = node('details', undefined, 'form-wide inquiry-extras booking-optional-details');
+    optionalDetails.open = wasOptionalOpen === true;
+    optionalDetails.append(node('summary', 'Add optional details'), node('div', undefined, 'form-grid'));
     const visible = next.fields.filter(field => field.visible);
     for (const field of visible) {
       const entry = buildField(field); let value;
@@ -119,6 +152,9 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       else if (!old && field.role && visible.filter(item => item.role === field.role).length === 1 && initialRoles.has(field.role) && projectBookingAnswerValid({ ...field, required: false }, initialRoles.get(field.role))) value = initialRoles.get(field.role);
       entry.write(value); activeFields.set(field.id, entry); fieldsRoot.append(entry.wrapper);
     }
+    const projectFields = [...activeFields.values()].filter(entry => entry.field.role === 'projectType');
+    projectField = projectFields.length === 1 ? projectFields[0] : null;
+    arrangeFields();
     for (const [id, saved] of previous) if (!activeFields.has(id) || activeFields.get(id).field.type !== saved.type || !projectBookingAnswerValid({ ...activeFields.get(id).field, required: false }, saved.value)) removed.push([old?.fields.find(field => field.id === id)?.label || id, saved.value]);
     if (removed.length) { const details = node('details', undefined, 'form-wide'); details.append(node('summary', 'Previous answers kept for reference')); const copy = node('p', removed.map(([label, value]) => `${label}: ${Array.isArray(value) ? value.join(', ') : value}`).join('\n'), 'booking-previous-answers'); details.append(copy); fieldsRoot.append(details); }
     let trap = form.querySelector('[name="website"]'); if (!trap) { const trapLabel = node('label', undefined, 'form-trap'); trapLabel.setAttribute('aria-hidden', 'true'); trap = node('input'); trap.name = 'website'; trap.tabIndex = -1; trap.autocomplete = 'off'; trapLabel.append(node('span', 'Website'), trap); fieldsRoot.append(trapLabel); }
@@ -126,8 +162,13 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     form.insertBefore(fieldsRoot, submit);
     stale = false; schemaStatus.textContent = next.enabled ? '' : 'Project requests are currently paused. You can email your project details below.';
     retry.hidden = next.enabled; retry.textContent = 'Refresh the form'; updateSubmit();
-    if (focusedId) form.querySelector(`#${CSS.escape(focusedId)}`)?.focus({ preventScroll: true });
-    else if (focusedRole) [...activeFields.values()].find(entry => entry.field.role === focusedRole)?.input.focus({ preventScroll: true });
+    const restoredFocus = focusedId
+      ? form.querySelector(`#${CSS.escape(focusedId)}`)
+      : focusedRole && [...activeFields.values()].find(entry => entry.field.role === focusedRole)?.input;
+    if (restoredFocus) {
+      revealOptional(restoredFocus);
+      restoredFocus.focus({ preventScroll: true });
+    }
   }
   async function request(options = {}) {
     const currentController = new AbortController(); controller = currentController;
@@ -170,8 +211,15 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       const receipt = parseProjectBookingReceipt(await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(original.payload) }), original.payload.formVersion);
       if (!current(run) || attempt !== original) return;
       const newer = projectBookingSignature(published, collect(), form.querySelector('[name="website"]')?.value || '') !== original.signature;
-      if (!newer) { for (const entry of activeFields.values()) entry.write(undefined); previous.clear(); removed = []; }
+      const arrangedSportsForm = sportsLayout;
+      if (!newer) {
+        for (const entry of activeFields.values()) entry.write(undefined);
+        previous.clear();
+        removed = [];
+        arrangeFields();
+      }
       attempt = null; uncertain = false; startedAt = Date.now(); message(`${receipt.message}${newer ? ' Your newer edits are still here; send them separately if needed.' : ''}`);
+      if (arrangedSportsForm && !sportsLayout) status.scrollIntoView({ block: 'nearest' });
       win.ChicagoShotsMeasurement?.track?.('inquiry_submit');
     } catch (error) {
       if (!current(run) || attempt !== original) return;
@@ -185,12 +233,19 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   function chooseProject(event) {
     const value = event.detail?.projectType;
     if (!published) { if (typeof value === 'string') { initialRoles.set('projectType', value); const input = form.elements.namedItem('project_type'); if (input) input.value = value; } return; }
-    const matches = [...activeFields.values()].filter(entry => entry.field.role === 'projectType'); if (matches.length === 1 && projectBookingAnswerValid({ ...matches[0].field, required: false }, value)) matches[0].write(value);
+    if (projectField && projectBookingAnswerValid({ ...projectField.field, required: false }, value)) {
+      projectField.write(value);
+      arrangeFields();
+    }
   }
   const onInput = event => { if (event.target?.setCustomValidity) event.target.setCustomValidity(''); };
+  const onChange = event => { if (event.target === projectField?.input) arrangeFields(); };
+  const onInvalid = event => { revealOptional(event.target); };
+  const onReset = () => { setTimeout(() => { if (mounted) arrangeFields(); }, 0); };
   const onRetry = () => { if (stale) attempt = null; void load(); };
+  form.addEventListener('change', onChange); form.addEventListener('invalid', onInvalid, true); form.addEventListener('reset', onReset);
   form.addEventListener('submit', send); form.addEventListener('input', onInput); form.addEventListener('chicagoshots:project-select', chooseProject); retry.addEventListener('click', onRetry);
   void load();
-  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
+  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('change', onChange); form.removeEventListener('invalid', onInvalid, true); form.removeEventListener('reset', onReset); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
 }
 export const projectBookingController = typeof document !== 'undefined' ? mountProjectBooking() : null;

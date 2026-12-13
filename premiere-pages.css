@@ -96,7 +96,6 @@
     background: linear-gradient(90deg, #0b0c0d 0%, #0b0c0d7a 41%, transparent 62%),
                 linear-gradient(0deg,#0b0c0da8,transparent 37%);
   }
-  .sports-portfolio .sports-opening-copy h1 { font-size: clamp(5.3rem, 13.6vw, 13.2rem); line-height: .84; }
 }
 @media (max-width: 690px) {
   .sports-portfolio .sports-opening-photo::after {

@@ -652,7 +652,8 @@
 }
 .sports-portfolio .sports-opening h1 {
   max-width: none;
-  font: 400 clamp(4rem, 8.5vw, 9.75rem)/.98 "Studio Condensed", Impact, sans-serif;
+  font: 400 clamp(3.2rem, 7.2vw, 7.5rem)/.96 "Studio Condensed", Impact, sans-serif;
+  text-wrap: balance;
   text-transform: uppercase;
   letter-spacing: -.035em;
   color: inherit;
@@ -784,7 +785,7 @@
     margin-top: -2.1rem;
     padding: 0 var(--gutter) 1.15rem;
   }
-  .sports-portfolio .sports-opening h1 { font-size: clamp(3.45rem, 16.1vw, 6.5rem); }
+  .sports-portfolio .sports-opening h1 { font-size: clamp(2.65rem, 8.6vw, 4.85rem); }
   .sports-portfolio .sports-intro { margin-top: .65rem; }
   .sports-portfolio .sports-opening-actions { margin-inline: var(--gutter); }
 }

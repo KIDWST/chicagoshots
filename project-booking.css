@@ -2,6 +2,9 @@
 [data-project-booking] .form-grid { gap: 1rem; }
 [data-project-booking] .booking-form-heading h3 { margin: 0 0 .65rem; font: 700 1.5rem/1.2 var(--display, system-ui); letter-spacing: -.035em; }
 [data-project-booking] .booking-form-heading p { margin: 0 0 .4rem; color: #625e54; font-size: .94rem; line-height: 1.6; }
+[data-project-booking] .booking-optional-details { border-color: var(--booking-line); padding-block: 0; }
+[data-project-booking] .booking-optional-details > summary { align-content: center; min-height: 2.75rem; }
+[data-project-booking] .booking-optional-details > summary:focus-visible { outline: 2px solid #b43e26; outline-offset: 3px; }
 [data-project-booking] .booking-previous-answers { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .75rem; color: #625e54; font-size: .875rem; }
 [data-project-booking] .form-grid label > span { font-size: .875rem; line-height: 1.45; }
 .home [data-project-booking] .form-grid :is(input, select, textarea) { color: #20211c; border: 1px solid #c8c0b1; border-radius: .3rem; min-height: 3rem; background-color: #f8f6ef; }
