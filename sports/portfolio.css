@@ -663,6 +663,10 @@
   color: #e7e7df;
   font: 500 clamp(1rem, 1.2vw, 1.2rem)/1.5 var(--body);
 }
+.sports-portfolio .sports-opening-copy .sports-book {
+  margin-top: 1.2rem;
+  border-radius: 2rem;
+}
 .sports-portfolio .sports-opening-photo {
   position: absolute;
   z-index: -2;
