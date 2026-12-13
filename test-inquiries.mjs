@@ -353,7 +353,8 @@ for (const href of ['https://attacker.example/#contact', '#sports-reels', 'mailt
   const f = fixture(); f.click(href);
   assert.equal(f.calls.length, 1, 'Unrelated links are not booking conversions');
 }
-for (const href of ['#contact', '/?project=sports#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
+for (const href of ['#contact', '/?project=sports#contact', '/?project=sports&coverage=single-game#contact',
+  '/?project=sports&coverage=multi-date#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
   const f = fixture(); f.click(href);
   assert.equal(f.calls.at(-1).payload.event, 'cta_click');
 }

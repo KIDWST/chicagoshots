@@ -6,6 +6,10 @@ const TYPES = new Set(['text', 'textarea', 'email', 'phone', 'url', 'number', 'd
 const ROLES = new Set(['name', 'email', 'phone', 'projectType', 'dateStart', 'dateEnd', 'timeStart', 'timeEnd', 'location', 'budget', 'brief', 'deliverables', 'reference']);
 const SPORTS_PROJECT = 'Sports or athlete';
 const SPORTS_PRIMARY_ROLES = new Set(['projectType', 'name', 'email', 'brief', 'dateStart', 'location']);
+const SPORTS_BRIEF_GUIDANCE = {
+  'single-game': 'Tell us which game and venue to cover, and what you need delivered.',
+  'multi-date': 'For nonconsecutive dates, list the games and venues or link a schedule. Tell us which games to cover and what you need delivered.',
+};
 const LEGACY_ROLES = { name: 'name', email: 'email', phone: 'phone', project_type: 'projectType', event_date: 'dateStart', location: 'location', budget: 'budget', message: 'brief' };
 function invalid() { throw new Error('invalid_response'); }
 function text(value, max, empty = true) { return typeof value === 'string' && value.length <= max && (empty || value.trim().length > 0) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value); }
@@ -56,6 +60,10 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   const doc = documentObject, win = windowObject, form = doc.querySelector('[data-project-booking]');
   if (!form) return { destroy() {} };
   const live = win.location.origin === 'https://chicagoshots.com';
+  const params = new URLSearchParams(win.location.search);
+  const projects = params.getAll('project'), modes = params.getAll('coverage');
+  const coverage = projects.length === 1 && projects[0] === 'sports' &&
+    modes.length === 1 && Object.hasOwn(SPORTS_BRIEF_GUIDANCE, modes[0]) ? modes[0] : '';
   let published = null, activeFields = new Map(), mounted = true, busy = false, loading = false, stale = false, uncertain = false, attempt = null, controller = null, generation = 0, startedAt = Date.now(), previous = new Map(), removed = [];
   const initialRoles = new Map();
   const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
@@ -103,8 +111,17 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       read = () => field.type === 'checkbox' ? input.checked : field.type === 'number' ? input.value === '' ? undefined : input.valueAsNumber : input.value;
       write = value => { if (field.type === 'checkbox') input.checked = value === true; else input.value = value === undefined ? '' : String(value); };
     }
-    if (field.help) { const help = node('small', field.help, 'booking-help'); help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
-    return { field, wrapper, input, read, write };
+    const help = field.help ? node('small', field.help, 'booking-help') : null;
+    if (help) { help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
+    const guidance = field.role === 'brief' && coverage ? node('small', SPORTS_BRIEF_GUIDANCE[coverage], 'booking-help') : null;
+    if (guidance) {
+      label.id = `${id}-label`;
+      input.setAttribute('aria-labelledby', label.id);
+      guidance.id = `${id}-coverage-help`;
+      guidance.hidden = true;
+      wrapper.append(guidance);
+    }
+    return { field, wrapper, input, read, write, help, guidance };
   }
   function revealOptional(input) {
     if (input && optionalDetails?.contains(input)) optionalDetails.open = true;
@@ -114,12 +131,28 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     if (sports === sportsLayout) return;
     const focused = doc.activeElement;
     const entries = [...activeFields.values()];
+    const multiDate = sports && coverage === 'multi-date';
+    const firstDate = entries.find(entry => entry.field.role === 'dateStart');
+    const lastDate = entries.find(entry => entry.field.role === 'dateEnd');
+    const pairDates = multiDate && firstDate && lastDate && !firstDate.field.required && !lastDate.field.required;
+    firstDate?.wrapper.classList.toggle('booking-date-range-start', Boolean(pairDates));
+    for (const { input, help, guidance } of entries) {
+      if (!guidance) continue;
+      guidance.hidden = !sports;
+      const descriptions = [help?.id, sports && guidance.id].filter(Boolean);
+      if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
+      else input.removeAttribute('aria-describedby');
+    }
     if (sports) {
       const required = [], basics = [], optional = [];
       for (const { field, wrapper } of entries) {
         if (field.required) required.push(wrapper);
-        else if (SPORTS_PRIMARY_ROLES.has(field.role)) basics.push(wrapper);
+        else if (SPORTS_PRIMARY_ROLES.has(field.role) || (multiDate && field.role === 'dateEnd')) basics.push(wrapper);
         else optional.push(wrapper);
+      }
+      if (pairDates) {
+        basics.splice(basics.indexOf(lastDate.wrapper), 1);
+        basics.splice(basics.indexOf(firstDate.wrapper) + 1, 0, lastDate.wrapper);
       }
       optionalDetails.lastElementChild.append(...optional);
       heading.after(...required, ...basics, ...(optional.length ? [optionalDetails] : []));

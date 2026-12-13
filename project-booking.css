@@ -1,5 +1,6 @@
 .home [data-project-booking] { --booking-line: #d9d3c7; color-scheme: light; padding: clamp(1.2rem, 3.2vw, 2.5rem); background: #fffdf7; color: #171914; border: 1px solid #d4cec1; border-radius: .55rem; box-shadow: 0 20px 70px #1719140b; }
 [data-project-booking] .form-grid { gap: 1rem; }
+[data-project-booking] .booking-date-range-start { grid-column: 1; }
 [data-project-booking] .booking-form-heading h3 { margin: 0 0 .65rem; font: 700 1.5rem/1.2 var(--display, system-ui); letter-spacing: -.035em; }
 [data-project-booking] .booking-form-heading p { margin: 0 0 .4rem; color: #625e54; font-size: .94rem; line-height: 1.6; }
 [data-project-booking] .booking-optional-details { border-color: var(--booking-line); padding-block: 0; }
