@@ -1,5 +1,8 @@
 const API = 'https://app.phantomforce.online/api/public/chicagoshots/booking-form';
 const MIN_SUBMISSION_AGE_MS = 1500;
+const RECEIPT_KEY = 'chicagoshots-project-receipt-v1';
+const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const UUID_V4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u;
 const ID = /^[a-z][a-z0-9_]{0,59}$/;
 const OPAQUE = /^[A-Za-z0-9_-]{43}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
@@ -58,6 +61,34 @@ export function projectBookingAttribution(measurement) {
   return Object.fromEntries(Object.entries(mapping).filter(([key]) => typeof incoming[key] === 'string' && incoming[key]).map(([key, target]) => [target, incoming[key]]));
 }
 
+function readPendingReceipt(win) {
+  try {
+    const raw = win.sessionStorage.getItem(RECEIPT_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw), now = Date.now();
+    if (value && Object.keys(value).length === 2 && typeof value.idempotencyKey === 'string' && UUID_V4.test(value.idempotencyKey) &&
+        Number.isSafeInteger(value.savedAt) && value.savedAt > 0 && value.savedAt <= now && now - value.savedAt <= RECEIPT_MAX_AGE_MS) {
+      return value;
+    }
+    win.sessionStorage.removeItem(RECEIPT_KEY);
+  } catch { /* Storage is optional and lookup never depends on stored answers. */ }
+  return null;
+}
+
+function keepPendingReceipt(win, idempotencyKey) {
+  try {
+    if (readPendingReceipt(win)?.idempotencyKey !== idempotencyKey) {
+      win.sessionStorage.setItem(RECEIPT_KEY, JSON.stringify({ idempotencyKey, savedAt: Date.now() }));
+    }
+  } catch { /* The current page can still retry the original request. */ }
+}
+
+function forgetPendingReceipt(win, idempotencyKey) {
+  try {
+    if (readPendingReceipt(win)?.idempotencyKey === idempotencyKey) win.sessionStorage.removeItem(RECEIPT_KEY);
+  } catch { /* Recovery remains optional when browser storage is unavailable. */ }
+}
+
 export function mountProjectBooking({ documentObject = document, windowObject = window, fetcher = (...args) => fetch(...args) } = {}) {
   const doc = documentObject, win = windowObject, form = doc.querySelector('[data-project-booking]');
   if (!form) return { destroy() {} };
@@ -68,16 +99,92 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     modes.length === 1 && Object.hasOwn(SPORTS_BRIEF_GUIDANCE, modes[0]) ? modes[0] : '';
   let published = null, activeFields = new Map(), mounted = true, busy = false, loading = false, stale = false, uncertain = false, attempt = null, controller = null, generation = 0, startedAt = Date.now(), previous = new Map(), removed = [];
   let refreshTimer;
+  let previousReceipt = live ? readPendingReceipt(win) : null;
   const initialRoles = new Map();
   const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
   const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
   const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'booking-reference-add'; retry.textContent = 'Retry loading the form'; retry.hidden = true;
   form.prepend(schemaStatus, retry);
+  const recovery = previousReceipt ? createRecoveryPanel() : null;
+  if (recovery) form.prepend(recovery.panel);
   let fieldsRoot = null, heading = null, projectField = null, optionalDetails = null, sportsLayout = false;
   function node(tag, value, className) { const result = doc.createElement(tag); if (value !== undefined) result.textContent = value; if (className) result.className = className; return result; }
   function current(run) { return mounted && form.isConnected && generation === run; }
   function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
-  function updateSubmit() { submit.disabled = loading || busy || !published?.enabled || stale || refreshTimer !== undefined; submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request'; }
+  function updateSubmit() {
+    submit.disabled = Boolean(previousReceipt) || loading || busy || !published?.enabled || stale || refreshTimer !== undefined;
+    submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request';
+    if (recovery) {
+      recovery.check.disabled = busy || loading;
+      recovery.start.disabled = busy;
+    }
+  }
+  function createRecoveryPanel() {
+    const panel = node('section', undefined, 'form-wide booking-recovery');
+    panel.dataset.bookingPreviousRequest = '';
+    const note = node('p', 'Check whether ChicagoShots received the request you sent before reloading.');
+    note.setAttribute('role', 'status');
+    const check = node('button', 'Check previous request', 'booking-reference-add');
+    check.type = 'button';
+    check.dataset.bookingReceiptCheck = '';
+    const start = node('button', 'Start a new request', 'booking-reference-add');
+    start.type = 'button';
+    start.dataset.bookingReceiptStartNew = '';
+    start.hidden = true;
+    const actions = node('div', undefined, 'booking-recovery-actions');
+    actions.append(check, start);
+    panel.append(note, actions);
+    check.addEventListener('click', checkPreviousReceipt);
+    start.addEventListener('click', startNewRequest);
+    return { panel, note, check, start };
+  }
+  async function checkPreviousReceipt() {
+    if (!mounted || !previousReceipt || busy || loading || recovery.check.hidden) return;
+    const original = previousReceipt, run = ++generation;
+    busy = true;
+    recovery.start.hidden = true;
+    recovery.note.textContent = 'Checking the previous request…';
+    updateSubmit();
+    let confirmed = false;
+    try {
+      const result = await request({
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idempotencyKey: original.idempotencyKey }),
+      }, '/receipt');
+      if (result?.ok !== true || typeof result.received !== 'boolean' || Object.keys(result).length !== 2) return invalid();
+      if (!current(run) || previousReceipt !== original) return;
+      confirmed = result.received;
+      if (confirmed) {
+        forgetPendingReceipt(win, original.idempotencyKey);
+        recovery.note.textContent = 'ChicagoShots received your previous request.';
+        recovery.check.hidden = true;
+      } else {
+        recovery.note.textContent = 'We found no receipt for your previous request. You can check again or start a new request.';
+        recovery.check.textContent = 'Check again';
+      }
+      recovery.start.hidden = false;
+    } catch {
+      if (current(run)) {
+        recovery.note.textContent = 'We couldn’t check the previous request. Try again.';
+        recovery.check.textContent = 'Try again';
+      }
+    } finally {
+      if (current(run)) {
+        busy = false;
+        updateSubmit();
+        if (confirmed && doc.activeElement === doc.body) recovery.start.focus();
+      }
+    }
+  }
+  function startNewRequest() {
+    if (!mounted || !previousReceipt || busy || recovery.start.hidden) return;
+    forgetPendingReceipt(win, previousReceipt.idempotencyKey);
+    previousReceipt = null;
+    recovery.panel.remove();
+    updateSubmit();
+    const first = fieldsRoot?.querySelector('select:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
+    (first || retry).focus();
+  }
   function collect() {
     const answers = {};
     for (const [id, entry] of activeFields) { const value = entry.read(); if (value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)) answers[id] = value; }
@@ -225,11 +332,11 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       restoredFocus.focus({ preventScroll: true });
     }
   }
-  async function request(options = {}) {
+  async function request(options = {}, path = options.method === 'POST' ? '/submissions' : '') {
     const currentController = new AbortController(); controller = currentController;
     const timeout = setTimeout(() => currentController.abort(), 20_000);
     try {
-      const response = await fetcher(API + (options.method === 'POST' ? '/submissions' : ''), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', ...options, signal: currentController.signal });
+      const response = await fetcher(API + path, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', ...options, signal: currentController.signal });
       const reader = response.body?.getReader?.(); let source = '';
       if (reader) { const decoder = new TextDecoder(); let bytes = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; bytes += value.byteLength; if (bytes > 512 * 1024) { void reader.cancel(); return invalid(); } source += decoder.decode(value, { stream: true }); } source += decoder.decode(); }
       else source = await response.text();
@@ -275,7 +382,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     finally { if (current(run)) { loading = false; updateSubmit(); } }
   }
   async function send(event) {
-    event.preventDefault(); if (!mounted || loading || busy || !published?.enabled || stale || refreshTimer !== undefined) return;
+    event.preventDefault(); if (!mounted || previousReceipt || loading || busy || !published?.enabled || stale || refreshTimer !== undefined) return;
     let answers = collect();
     if (!uncertain) {
       for (const [, entry] of activeFields) { const value = entry.read(); if (!projectBookingAnswerValid(entry.field, value)) { entry.input.setCustomValidity(`Check ${entry.field.label}.`); entry.input.reportValidity(); return; } entry.input.setCustomValidity(''); }
@@ -304,6 +411,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       }
     }
     const original = attempt, run = ++generation;
+    keepPendingReceipt(win, original.payload.idempotencyKey);
     let focusRetry = false;
     busy = true; form.classList.add('is-sending'); form.setAttribute('aria-busy', 'true'); message(uncertain ? 'Checking the original project request…' : 'Sending your project request…');
     const controls = [...form.querySelectorAll('input, select, textarea, button')].map(control => [control, control.disabled]); for (const [control] of controls) control.disabled = true;
@@ -318,14 +426,16 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
         removed = [];
         arrangeFields();
       }
+      forgetPendingReceipt(win, original.payload.idempotencyKey);
       attempt = null; uncertain = false; startedAt = Date.now(); message(`${receipt.message}${newer ? ' Your newer edits are still here; send them separately if needed.' : ''}`);
       if (arrangedSportsForm && !sportsLayout) status.scrollIntoView({ block: 'nearest' });
       win.ChicagoShotsMeasurement?.track?.('inquiry_submit');
     } catch (error) {
       if (!current(run) || attempt !== original) return;
-      if (error.status === 400 && error.code === 'PROJECT_BOOKING_INPUT') { uncertain = false; message('Check your answers, then try again. Your entries are still here.', true); }
+      if (error.status === 400 && error.code === 'PROJECT_BOOKING_INPUT') { forgetPendingReceipt(win, original.payload.idempotencyKey); uncertain = false; message('Check your answers, then try again. Your entries are still here.', true); }
       else if (error.status === 409 && ['PROJECT_BOOKING_EXPIRED', 'PROJECT_BOOKING_CONFLICT', 'PROJECT_BOOKING_PAUSED'].includes(error.code)) {
         const expired = error.code === 'PROJECT_BOOKING_EXPIRED';
+        forgetPendingReceipt(win, original.payload.idempotencyKey);
         uncertain = false;
         stale = true;
         message(expired ? 'This form expired while it was open. Refresh it to keep your answers, then send your request.'
@@ -362,6 +472,6 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   form.addEventListener('change', onChange); form.addEventListener('invalid', onInvalid, true); form.addEventListener('reset', onReset);
   form.addEventListener('submit', send); form.addEventListener('input', onInput); form.addEventListener('chicagoshots:project-select', chooseProject); retry.addEventListener('click', onRetry);
   void load();
-  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); clearTimeout(refreshTimer); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('change', onChange); form.removeEventListener('invalid', onInvalid, true); form.removeEventListener('reset', onReset); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
+  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); clearTimeout(refreshTimer); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('change', onChange); form.removeEventListener('invalid', onInvalid, true); form.removeEventListener('reset', onReset); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); recovery?.panel.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
 }
 export const projectBookingController = typeof document !== 'undefined' ? mountProjectBooking() : null;

@@ -9,8 +9,10 @@ mkdirSync(runDir,{recursive:true});
 const chromePath=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium'].filter(Boolean).find(existsSync);assert.ok(chromePath,'owned headless Chrome required');
 let origin,browser,cdp,checks=0;const screenshots=[],blocked=[],networkApi=[],mediaRequests=[],interceptionErrors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const check=(v,label)=>{assert.ok(v,label);checks++;};
+const bookingReceiptStorageKey = 'chicagoshots-project-receipt-v1';
+const bookingApiPath = '/api/public/chicagoshots/booking-form';
 const bootstrap=`
-window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',calls:[],tracks:[],ready:false,clockOffset:0};
+window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',receipt:'received',calls:[],tracks:[],ready:false,clockOffset:0};
 const fixtureClock=Date.now.bind(Date);
 Date.now=()=>fixtureClock()+projectQA.clockOffset;
 const f=(id,type,label,role,required=false,options=[])=>({id,type,label,role,required,visible:true,help:'',placeholder:'',options});
@@ -18,7 +20,13 @@ projectQA.schema={formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:
 projectQA.schema.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
 projectQA.schema.fields.find(field => field.id === 'references').help = 'Use a public or shareable link.';
 if (document.referrer.startsWith(location.origin + '/sports/')) projectQA.schema.fields.push(f('team_name', 'text', 'Team name published by the owner', undefined, true));
-projectQA.fetcher=async(url,options={})=>{const q=projectQA,u=new URL(url),post=options.method==='POST';if(u.origin!=='https://app.phantomforce.online'||u.pathname!==(post?'/api/public/chicagoshots/booking-form/submissions':'/api/public/chicagoshots/booking-form'))throw Error('Unexpected fixture endpoint: '+url);q.calls.push({url,method:options.method||'GET',body:options.body?JSON.parse(options.body):null,at:Date.now()});
+projectQA.fetcher=async(url,options={})=>{
+const q=projectQA,u=new URL(url),method=options.method||'GET',api='${bookingApiPath}',post=method==='POST';
+const receipt=post&&u.pathname===api+'/receipt',submission=post&&u.pathname===api+'/submissions';
+if(u.origin!=='https://app.phantomforce.online'||!(receipt||submission||method==='GET'&&u.pathname===api))throw Error('Unexpected fixture endpoint: '+url);
+q.calls.push({url,method,body:options.body?JSON.parse(options.body):null,at:Date.now()});
+if(receipt){if(q.receipt==='error')return new Response('Unavailable',{status:503});return Response.json({ok:true,received:q.receipt==='received'});}
+if(submission)q.storageAtSubmission=sessionStorage.getItem('${bookingReceiptStorageKey}');
 if(!post){if(q.mode==='error')return new Response('Unavailable',{status:503});if(q.mode==='hold')return new Promise((resolve,reject)=>{q.release=()=>resolve(new Response(JSON.stringify({ok:true,form:q.schema})));options.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true})});return new Response(JSON.stringify({ok:true,form:{...q.schema,enabled:q.mode!=='paused'}}));}
 if(q.send==='timeout')throw Error('Synthetic lost response');if(q.send==='held')return new Promise(resolve=>{q.finish=()=>resolve(new Response(JSON.stringify({ok:true,received:true,submission:{id:'s'.repeat(43),status:'requested',createdAt:'2026-12-07T10:00:00.000Z',formVersion:JSON.parse(options.body).formVersion},message:q.schema.successMessage,replayed:false}))) });
 if(q.send==='expired')return new Response(JSON.stringify({ok:false,code:'PROJECT_BOOKING_EXPIRED',error:'Refresh this form before sending a new project request.'}),{status:409});
@@ -50,7 +58,7 @@ function serveElginFilm(request, response) {
 }
 const server=createServer((request,response)=>{const u=new URL(request.url,origin);
 if(u.pathname===elginFilmPath&&request.method==='GET')return serveElginFilm(request,response);
-const name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
+const name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},get sessionStorage(){return window.sessionStorage;},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 function connect(url){const socket=new WebSocket(url),calls=new Map(),handlers=new Map(),errors=[];let seq=0;const opened=new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method)handlers.get(m.method)?.(m.params);const call=calls.get(m.id);if(!call)return;calls.delete(m.id);clearTimeout(call.timer);m.error?call.reject(Object.assign(Error(m.error.message),{code:m.error.code})):call.resolve(m.result);});return{errors,on:(name,fn)=>handlers.set(name,fn),close:()=>socket.close(),async send(method,params={}){await opened;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{calls.delete(id);reject(Error('CDP timeout '+method));},20000);calls.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});}};}
 async function evaluate(expression){const r=await cdp.send('Runtime.evaluate',{expression:'{'+expression+'}',awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
@@ -574,6 +582,116 @@ async function auditDeliveredReplay() {
   assert.deepEqual(delivered[1].body, delivered[0].body); checks++;
 }
 
+const priorReceiptPanel = '[data-booking-previous-request]';
+const priorReceiptCheck = '[data-booking-receipt-check]';
+const priorReceiptStart = '[data-booking-receipt-start-new]';
+const storageExpression = 'sessionStorage.getItem(' + JSON.stringify(bookingReceiptStorageKey) + ')';
+
+function receiptControl(selector) {
+  return 'document.querySelector(' + JSON.stringify(selector) + ')';
+}
+
+function visibleReceiptControl(selector) {
+  return 'Boolean(' + receiptControl(selector) + '?.getClientRects().length)';
+}
+
+async function reloadBookingDocument(condition, description) {
+  await evaluate('window.previousBookingDocument=true');
+  await cdp.send('Page.reload', { ignoreCache: true });
+  await waitFor('!window.previousBookingDocument&&window.projectQA?.ready&&' + condition, description);
+}
+
+async function auditRequestReceiptRecovery(width, wasReceived) {
+  await navigate(width, '?project=sports&coverage=multi-date&qa=receipt-' + width + '#contact');
+  await fill();
+  await evaluate('document.querySelector("#project-booking-references").value=' + JSON.stringify(fixtureScheduleLink));
+  await submit('timeout');
+  await waitFor(currentSubmit + '.textContent==="Check original request"', 'The original live send lost its receipt');
+
+  const { original, stored } = await evaluate('({ original: ' + postsExpression + '[0], stored: projectQA.storageAtSubmission })');
+  const saved = JSON.parse(stored);
+  assert.deepEqual(Object.keys(saved).sort(), ['idempotencyKey', 'savedAt']); checks++;
+  check(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(saved.idempotencyKey) &&
+    saved.idempotencyKey === original.body.idempotencyKey && Number.isSafeInteger(saved.savedAt) &&
+    Math.abs(original.at - saved.savedAt) < 5000,
+    'The submit saw only a canonical random receipt handle and current local timestamp in session storage');
+  check(stored === await evaluate(storageExpression) && await evaluate('projectQA.tracks.length===0'),
+    'The lost response kept the handle and emitted no confirmation event');
+
+  const checkButton = receiptControl(priorReceiptCheck);
+  await reloadBookingDocument(visibleReceiptControl(priorReceiptPanel) + '&&' +
+    visibleReceiptControl(priorReceiptCheck) + '&&' + currentSubmit + '.disabled',
+    'Reload offers a receipt check and disables ordinary Send');
+  const reloaded = await evaluate('({' +
+    'brief: document.querySelector("#project-booking-brief")?.value,' +
+    'name: document.querySelector("#project-booking-name")?.value,' +
+    'email: document.querySelector("#project-booking-email")?.value,' +
+    'schedule: document.querySelector("#project-booking-references")?.value,' +
+    'restored:' + storageExpression + ',calls:projectQA.calls,tracks:projectQA.tracks})');
+  check(reloaded.brief === '' && reloaded.name === '' && reloaded.email === '' && reloaded.schedule === '' &&
+    reloaded.restored === stored, 'A same-tab reload restores the opaque handle without restoring entered details');
+  check(reloaded.calls.length === 1 && reloaded.calls[0].method === 'GET' && reloaded.tracks.length === 0,
+    'A reload alone reads the schema without a receipt lookup, new submission or conversion');
+
+  await fill();
+  await evaluate('document.querySelector(' + JSON.stringify(expiryForm) + ').requestSubmit()');
+  check(await evaluate(postsExpression + '.length===0&&projectQA.tracks.length===0'),
+    'An ordinary submit event is blocked while the previous request is unresolved');
+
+  await evaluate('projectQA.receipt=' + JSON.stringify(wasReceived ? 'error' : 'missing') + ';' + checkButton + '.focus()');
+  await enterBookingButton();
+  await waitFor(postsExpression + '.length===1&&!' + checkButton + '.disabled', 'The explicit lookup returns and releases the control');
+  const assertReceiptOnly = call => {
+    assert.equal(new URL(call.url).pathname, bookingApiPath + '/receipt'); checks++;
+    assert.deepEqual(call.body, { idempotencyKey: saved.idempotencyKey }); checks++;
+  };
+  assertReceiptOnly(await evaluate(postsExpression + '[0]'));
+  check(await evaluate(storageExpression) === stored && await evaluate(currentSubmit + '.disabled&&projectQA.tracks.length===0'),
+    'An unresolved receipt keeps the same handle and ordinary Send disabled, without a conversion');
+
+  if (wasReceived) {
+    check(!await evaluate(visibleReceiptControl(priorReceiptStart)), 'Transient lookup failure never offers to start a new request');
+    await evaluate('projectQA.receipt="received";' + checkButton + '.focus()');
+    await enterBookingButton();
+    await waitFor(storageExpression + '===null&&' + visibleReceiptControl(priorReceiptStart), 'Receipt confirmation clears the handle');
+    assertReceiptOnly(await evaluate(postsExpression + '[1]'));
+    check(await evaluate(postsExpression + '.length===2&&projectQA.tracks.length===0&&' + currentSubmit + '.disabled') &&
+      !await evaluate(visibleReceiptControl(priorReceiptCheck)) &&
+      await evaluate(receiptControl(priorReceiptPanel) + '.querySelector("[role=status]").textContent.includes("received your previous request")'),
+      'Confirming the original request leaves only the deliberate start action without a new request or conversion');
+  } else {
+    await waitFor(visibleReceiptControl(priorReceiptStart), 'A missing receipt offers a deliberate new request');
+    check(await evaluate(visibleReceiptControl(priorReceiptCheck)), 'A missing receipt can still be checked again');
+  }
+
+  const callsBeforeStart = wasReceived ? 2 : 1;
+  await evaluate(receiptControl(priorReceiptStart) + '.focus()');
+  await enterBookingButton();
+  await waitFor(storageExpression + '===null&&!' + currentSubmit + '.disabled', 'Starting new unlocks the ordinary form');
+  check(await evaluate(postsExpression + '.length===' + callsBeforeStart +
+    '&&projectQA.tracks.length===0&&document.querySelector("#project-booking-brief").value.includes("full game")'),
+    'Starting new keeps current edits without submitting or tracking anything');
+  if (wasReceived) return;
+
+  await fill();
+  await submit();
+  await waitFor('projectQA.tracks.length===1&&' + storageExpression + '===null', 'A separately submitted request confirms normally');
+  const newCalls = await evaluate(postsExpression);
+  check(newCalls.length === 2 && new URL(newCalls[1].url).pathname === bookingApiPath + '/submissions' &&
+    newCalls[1].body.idempotencyKey !== saved.idempotencyKey && newCalls[1].body.sportsCoverage === 'multi-date',
+    'Only the later explicit Send creates one different request through the original coverage path');
+}
+
+async function auditExpiredReceiptHandle() {
+  const key = JSON.stringify(bookingReceiptStorageKey);
+  await evaluate('sessionStorage.setItem(' + key + ',JSON.stringify({idempotencyKey:crypto.randomUUID(),savedAt:Date.now()-86400001}))');
+  await reloadBookingDocument(storageExpression + '===null&&!' + currentSubmit + '.disabled',
+    'An expired saved receipt handle is discarded');
+  check(!await evaluate(visibleReceiptControl(priorReceiptPanel)) &&
+    await evaluate('projectQA.calls.length===1&&projectQA.calls[0].method==="GET"&&projectQA.tracks.length===0'),
+    'An expired handle neither locks the form nor triggers lookup, submission or conversion');
+}
+
 async function shot(label,at='[data-project-booking]'){await evaluate(`document.querySelector(${JSON.stringify(at)}).scrollIntoView({block:'start',behavior:'instant'})`);const geometry=await evaluate(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,controls:[...document.querySelectorAll('[data-project-booking] input:not([name=website]),[data-project-booking] select,[data-project-booking] textarea,[data-project-booking] button')].filter(e=>e.getClientRects().length&&e.type!=='checkbox').map(e=>{let r=e.getBoundingClientRect();return{left:r.left,right:r.right,height:r.height}})})`);check(geometry.scrollWidth<=geometry.width+1,label+' no overflow');for(const c of geometry.controls)check(c.left>=-1&&c.right<=geometry.width+1&&c.height>=40,label+' usable control');await saveShot(label);}
 async function saveShot(label){const image=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});const name=path.join(runDir,label+'.png');writeFileSync(name,Buffer.from(image.data,'base64'));screenshots.push(name);}
 try{
@@ -807,6 +925,9 @@ try{
  await auditExpiredBooking(390,844,true);
  await auditExpiredBooking(1440,1000,false);
  await auditDeliveredReplay();
+ await auditRequestReceiptRecovery(390,true);
+ await auditRequestReceiptRecovery(1440,false);
+ await auditExpiredReceiptHandle();
  await navigate(390);await fill();await submit('input');await waitFor('document.querySelector("[data-form-status]").textContent.includes("Check your answers")','preclaim validation editable');check(await evaluate('!document.querySelector("#project-booking-brief").disabled&&document.querySelector("#project-booking-brief").value.includes("full game")'),'invalid submission keeps answers');
  await navigate(390);await fill();await submit('conflict');await waitFor('document.querySelector(".form-submit").disabled&&[...document.querySelectorAll("button")].some(e=>e.textContent==="Review updated questions")','stale schema requires explicit review');await evaluate(`projectQA.schema.version=2;projectQA.schema.digest='e'.repeat(64);projectQA.schema.fields.unshift({id:'approval',type:'checkbox',label:'Owner custom approval',help:'A required published question',placeholder:'',required:true,visible:true,options:[]});[...document.querySelectorAll('button')].find(e=>e.textContent==='Review updated questions').click()`);await waitFor('document.querySelector("#project-booking-approval")&&!document.querySelector(".form-submit").disabled','owner custom field loaded');check(await evaluate('document.querySelector("#project-booking-brief").value.includes("full game")'),'schema refresh preserves common answers');await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===1'),'required owner question cannot be bypassed');await evaluate(`document.querySelector('#project-booking-approval').click()`);await submit();await waitFor('projectQA.calls.filter(c=>c.method==="POST").length===2&&document.querySelector("[data-form-status]").textContent.includes("saved")','custom answer submitted');check(await evaluate('projectQA.calls.filter(c=>c.method==="POST")[1].body.answers.approval===true'),'typed owner answer');
  await navigate(390);await evaluate(`projectQA.controller.destroy();projectQA.mode='error';projectQA.controller=projectQA.mount()`);await waitFor('document.querySelector(".booking-schema-status").textContent.includes("couldn’t load")','config error visible');check(await evaluate('document.querySelector(".form-submit").disabled'),'schema failure cannot use legacy endpoint');await evaluate(`projectQA.mode='ready';[...document.querySelectorAll('button')].find(e=>e.textContent==='Retry loading the form').click()`);await waitFor('!document.querySelector(".form-submit").disabled','explicit config recovery');

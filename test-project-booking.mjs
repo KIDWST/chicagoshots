@@ -32,7 +32,11 @@ check(parseProjectBookingReceipt(receipt,1).status==='requested','saved project 
 for(const change of [{ok:false},{received:false},{submission:{...receipt.submission,status:'confirmed'}},{submission:{...receipt.submission,id:'bad'}},{submission:{...receipt.submission,formVersion:2}},{submission:{...receipt.submission,createdAt:'not a date'}},{message:''},{replayed:'false'}])rejects(()=>parseProjectBookingReceipt({...receipt,...change},1),'invalid receipt refused');
 assert.deepEqual(projectBookingAttribution({attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',utm_medium:'social',utm_campaign:'film',landing_url:'https://chicagoshots.com/',referrer_url:'https://instagram.com',private_answer:'never'})}),{campaignTag:'pf_campaign_123',utmSource:'instagram',utmMedium:'social',utmCampaign:'film',landingUrl:'https://chicagoshots.com/',referrerUrl:'https://instagram.com'});checks++;
 assert.deepEqual(projectBookingAttribution(null),{});checks++;
-check(!/localStorage|sessionStorage|document\.cookie|sendBeacon/.test(source),'project answers never persisted/tracked');
+check(!/localStorage|indexedDB|document\.cookie|sendBeacon/.test(source),'no durable form storage or direct analytics transmission');
+const storageWrites = source.match(/^[^\n]*\bsessionStorage\.setItem\([^\n]*$/gmu) || [];
+check(storageWrites.length === 1 && storageWrites[0].includes(
+  'sessionStorage.setItem(RECEIPT_KEY, JSON.stringify({ idempotencyKey, savedAt: Date.now() }))'
+), 'only the receipt handle and timestamp may be kept in session storage');
 const home = fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
 check((home.match(/<form\b/g)||[]).length===1,'one in-page form');
 check(home.includes('data-project-booking')&&home.includes('data-inquiry'),'retained form and attribution integration');

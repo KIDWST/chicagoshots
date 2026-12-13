@@ -24,6 +24,11 @@
 [data-project-booking] .booking-actions .form-submit { margin-top: 0; min-height: 3.1rem; }
 [data-project-booking] .booking-schema-status { margin: 0 0 1.2rem; color: #625e54; font-size: .875rem; }
 [data-project-booking] .booking-schema-status:empty { display: none; }
+[data-project-booking] .booking-recovery { margin: 0 0 1rem; padding: .85rem 1rem; border: 1px solid var(--booking-line); border-radius: .35rem; background: #f8f6ef; }
+[data-project-booking] .booking-recovery p { margin: 0; font-size: .9rem; line-height: 1.5; }
+[data-project-booking] .booking-recovery-actions { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+[data-project-booking] .booking-recovery-actions [hidden] { display: none; }
+[data-project-booking] .booking-recovery-actions button:disabled { opacity: .65; cursor: wait; }
 [data-project-booking] .booking-error-summary { margin: 1rem 0; padding: 1rem; border: 1px solid #c68e84; border-radius: .35rem; color: #8e291c; background: #fff1ed; }
 [data-project-booking] .booking-error-summary:empty { display: none; }
 [data-project-booking] .booking-error-summary a { text-underline-offset: .2em; }
