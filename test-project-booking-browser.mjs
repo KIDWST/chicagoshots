@@ -193,6 +193,8 @@ try{
      'Full-motion desktop reaches the booking section through the page’s film stage');
    check(await evaluate('location.search==="?project=sports&coverage='+coverage+'"&&projectQA.calls.every(call=>call.method==="GET")'),
      'Passive film motion leaves the exact booking query and network read-only');
+   check(await evaluate('getComputedStyle(document.documentElement).scrollBehavior==="auto"'),
+     'Only the booking jump skips the smooth scroll through the film stage');
  }
  await evaluate('history.back()');
  await waitFor('location.pathname==="/sports/"&&document.querySelector(".sports-nav .sports-book")',
@@ -208,6 +210,9 @@ try{
    'Generic Sports booking reaches the same form in full motion');
  check((await coverageFormState()).guidance===''&&await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
    'The generic link carries no coverage mode and performs no writes');
+ await evaluate('location.hash="#main"');
+ await waitFor('location.hash==="#main"&&getComputedStyle(document.documentElement).scrollBehavior==="smooth"',
+   'Other home anchors retain smooth scrolling in full motion');
  await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
 
  await openSportsChoice(1440,1000,'multi-date');

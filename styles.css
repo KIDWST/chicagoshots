@@ -11,6 +11,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+/* Land on the booking section without animating through the expanding film stage. */
+html:has(body.home #contact:target) { scroll-behavior: auto; }
 body { margin: 0; background: var(--ink); color: var(--paper); font: 1rem/1.6 var(--body); }
 body.menu-open { overflow: hidden; }
 [hidden] { display: none !important; }
