@@ -5,7 +5,7 @@
   const visitKey = "chicagoshots-visit";
   const lifetime = 30 * 60 * 1000;
   const sources = ["instagram", "facebook", "tiktok", "youtube", "linkedin", "google", "email", "direct", "referral", "other"];
-  const pages = ["/", "/sports", "/sports/elgin-steelers-playoffs", "/sports/football-coverage", "/events", "/podcasts", "/weddings"];
+  const pages = ["/", "/sports", "/sports/elgin-steelers-playoffs", "/sports/football-coverage", "/sports/basketball-coverage", "/events", "/podcasts", "/weddings"];
   const landingRoutes = new Set([...pages, "/portfolio", "/reviews"]);
   const route = location.pathname.replace(/\/index\.html$/, "/").replace(/\/+$/, "") || "/";
   const landingUrl = location.origin + (route === "/" ? "/" : route + "/");

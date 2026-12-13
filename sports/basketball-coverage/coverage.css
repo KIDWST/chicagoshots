@@ -1,0 +1,120 @@
+.basketball-coverage {
+  --basketball-bg: #11100f;
+  --basketball-text: #fcf7f0;
+  --basketball-muted: #ccc1b6;
+  --basketball-border: #473831;
+  --basketball-accent: #ff745d;
+  background: radial-gradient(ellipse at 86% 5%, #2c1c16 0, var(--basketball-bg) 43rem);
+  color: var(--basketball-text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.basketball-coverage .shell { width: min(100% - clamp(2rem, 7vw, 6rem), 74rem); }
+.basketball-coverage :focus-visible { outline-color: #ffab8f; }
+.basketball-coverage h1, .basketball-coverage h2 { font-family: inherit; }
+
+.basketball-header { border-bottom: 1px solid var(--basketball-border); }
+.basketball-nav, .basketball-footer {
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  flex-wrap: wrap;
+}
+.basketball-nav nav a, .basketball-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-underline-offset: .25em;
+  color: var(--basketball-muted);
+  font-weight: 600;
+  font-size: .94rem;
+}
+.basketball-nav nav a:hover, .basketball-link:hover { color: var(--basketball-text); }
+
+.basketball-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 7vw, 6rem);
+  padding-block: clamp(2.25rem, 6vw, 5rem);
+}
+.basketball-hero h1 {
+  max-width: 13ch;
+  font-weight: 750;
+  line-height: .98;
+  font-size: clamp(2.55rem, 6.1vw, 5.6rem);
+}
+.basketball-intro p {
+  max-width: 37ch;
+  margin-block: 1.15rem 1.4rem;
+  color: var(--basketball-muted);
+  font-size: clamp(1.02rem, 1.55vw, 1.24rem);
+  line-height: 1.55;
+}
+.basketball-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.basketball-coverage .basketball-quote {
+  background: var(--basketball-accent);
+  color: #1c100d;
+}
+.basketball-quote:hover { background: #ff9b83; }
+.basketball-hero-photo, .basketball-film { min-width: 0; margin: 0; }
+.basketball-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 6;
+  object-fit: cover;
+  object-position: center 36%;
+  border-radius: .3rem;
+}
+.basketball-hero-photo figcaption, .basketball-film figcaption time {
+  color: var(--basketball-muted);
+  font-size: .85rem;
+}
+.basketball-hero-photo figcaption { margin-top: .6rem; }
+
+.basketball-work, .basketball-planning {
+  border-top: 1px solid var(--basketball-border);
+  padding-block: clamp(1.65rem, 5vw, 3.6rem);
+}
+.basketball-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(1rem, 4vw, 3rem);
+}
+.basketball-coverage h2 {
+  font-size: clamp(1.75rem, 3.8vw, 3.1rem);
+  line-height: 1.1;
+  font-weight: 700;
+}
+.basketball-film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #080706;
+  border-radius: .3rem;
+}
+.basketball-film figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .65rem;
+  padding-top: .7rem;
+  font-weight: 650;
+}
+.basketball-planning p {
+  margin-top: .75rem;
+  color: var(--basketball-muted);
+  max-width: 64ch;
+}
+.basketball-planning .basketball-quote { margin-top: 1.15rem; }
+.basketball-footer { border-top: 1px solid var(--basketball-border); padding-block: .75rem; }
+
+@media (max-width: 720px) {
+  .basketball-hero, .basketball-work { grid-template-columns: minmax(0, 1fr); }
+  .basketball-hero-image { aspect-ratio: 5 / 4; object-position: center 25%; }
+  .basketball-intro p { margin-block: 1rem 1.2rem; }
+}

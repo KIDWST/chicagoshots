@@ -11,14 +11,19 @@ let origin,browser,cdp,checks=0;const screenshots=[],blocked=[],networkApi=[],me
 const check=(v,label)=>{assert.ok(v,label);checks++;};
 const bookingReceiptStorageKey = 'chicagoshots-project-receipt-v1';
 const bookingApiPath = '/api/public/chicagoshots/booking-form';
+function fixtureField(id, type, label, role, required = false, options = []) {
+  return { id, type, label, role, required, visible: true, help: '', placeholder: '', options };
+}
+const fixtureForm = {formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[fixtureField('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Other production']),fixtureField('brief','textarea','Describe exactly what you need','brief',true),fixtureField('goals','textarea','Goals'),fixtureField('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),fixtureField('date_start','date','First project date','dateStart'),fixtureField('date_end','date','Last project date','dateEnd'),fixtureField('time_start','time','Approximate start','timeStart'),fixtureField('location','text','Location','location'),fixtureField('references','url','Reference link','reference'),fixtureField('name','text','Your name','name',true),fixtureField('email','email','Project email','email',true),fixtureField('phone','phone','Phone','phone')]};
+fixtureForm.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
+fixtureForm.fields.find(field => field.id === 'references').help = 'Use a public or shareable link.';
+
 const bootstrap=`
 window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',receipt:'received',calls:[],tracks:[],ready:false,clockOffset:0};
 const fixtureClock=Date.now.bind(Date);
 Date.now=()=>fixtureClock()+projectQA.clockOffset;
-const f=(id,type,label,role,required=false,options=[])=>({id,type,label,role,required,visible:true,help:'',placeholder:'',options});
-projectQA.schema={formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[f('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Other production']),f('brief','textarea','Describe exactly what you need','brief',true),f('goals','textarea','Goals'),f('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),f('date_start','date','First project date','dateStart'),f('date_end','date','Last project date','dateEnd'),f('time_start','time','Approximate start','timeStart'),f('location','text','Location','location'),f('references','url','Reference link','reference'),f('name','text','Your name','name',true),f('email','email','Project email','email',true),f('phone','phone','Phone','phone')]};
-projectQA.schema.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
-projectQA.schema.fields.find(field => field.id === 'references').help = 'Use a public or shareable link.';
+const f=${fixtureField.toString()};
+projectQA.schema=${JSON.stringify(fixtureForm)};
 if (document.referrer.startsWith(location.origin + '/sports/')) projectQA.schema.fields.push(f('team_name', 'text', 'Team name published by the owner', undefined, true));
 projectQA.fetcher=async(url,options={})=>{
 const q=projectQA,u=new URL(url),method=options.method||'GET',api='${bookingApiPath}',post=method==='POST';
@@ -38,6 +43,12 @@ window.fetch=projectQA.fetcher;
 const elginFilmPath = '/assets/sports-films/elgin-steelers-playoffs.mp4';
 const elginWatchPath = '/sports/elgin-steelers-playoffs/';
 const footballCoveragePath = '/sports/football-coverage/';
+const basketballCoveragePath = '/sports/basketball-coverage/';
+const publicSite = 'https://chicagoshots.com';
+const publicApi = 'https://app.phantomforce.online';
+const measurementApiPath = '/api/public/chicagoshots/website-events';
+const basketballEvents = [], basketballSubmissions = [];
+let useBasketballOrigin = false;
 function serveElginFilm(request, response) {
   const file = path.resolve(root, '.' + elginFilmPath);
   const { size } = statSync(file);
@@ -58,7 +69,7 @@ function serveElginFilm(request, response) {
 }
 const server=createServer((request,response)=>{const u=new URL(request.url,origin);
 if(u.pathname===elginFilmPath&&request.method==='GET')return serveElginFilm(request,response);
-const name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},get sessionStorage(){return window.sessionStorage;},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
+const name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'&&request.headers['x-booking-fixture']!=='basketball-production-origin'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},get sessionStorage(){return window.sessionStorage;},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 function connect(url){const socket=new WebSocket(url),calls=new Map(),handlers=new Map(),errors=[];let seq=0;const opened=new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method)handlers.get(m.method)?.(m.params);const call=calls.get(m.id);if(!call)return;calls.delete(m.id);clearTimeout(call.timer);m.error?call.reject(Object.assign(Error(m.error.message),{code:m.error.code})):call.resolve(m.result);});return{errors,on:(name,fn)=>handlers.set(name,fn),close:()=>socket.close(),async send(method,params={}){await opened;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{calls.delete(id);reject(Error('CDP timeout '+method));},20000);calls.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});}};}
 async function evaluate(expression){const r=await cdp.send('Runtime.evaluate',{expression:'{'+expression+'}',awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
@@ -203,6 +214,90 @@ async function verifyFootballCoverage(width, height) {
   await clickPoint(proof);
   await waitFor('location.pathname===' + JSON.stringify(elginWatchPath) + '&&document.querySelector("#elgin-playoffs-video")',
     'The proof link opens the existing Elgin watch page');
+}
+
+async function verifyBasketballCoverage(width, height) {
+  const primary = '.basketball-hero a[data-basketball-request="single-game"]';
+  const secondary = '.basketball-hero a[data-basketball-request="multi-date"]';
+  const campaign = 'qa_basketball_' + width;
+  const canonical = publicSite + basketballCoveragePath;
+  const before = { events: basketballEvents.length, submissions: basketballSubmissions.length, media: mediaRequests.length };
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  await cdp.send('Page.navigate', { url: canonical + '?utm_source=email&utm_campaign=' + campaign });
+  const basketballPage = 'location.origin===' + JSON.stringify(publicSite) + '&&location.pathname===' + JSON.stringify(basketballCoveragePath);
+  await waitFor(basketballPage + '&&document.readyState==="complete"&&document.querySelector(' + JSON.stringify(primary) + ')',
+    'The Basketball coverage page opens directly under the public origin fixture');
+  await evaluate('document.fonts.ready.then(() => true)');
+  await waitFor('document.querySelector(".basketball-hero-image")?.naturalWidth>0', 'A responsive action photo loads');
+  check(await evaluate('document.querySelector("[rel=canonical]")?.href === ' + JSON.stringify(canonical) +
+    '&&document.documentElement.scrollWidth<=innerWidth+1' +
+    '&&document.querySelector(".basketball-hero-image").currentSrc.includes("/assets/sports-photos/basketball-action-v2-")'), 'Basketball coverage has the exact public URL and no horizontal overflow at ' + width);
+  check(await evaluate(`(() => {
+    const video = document.querySelector('main video');
+    return video?.controls && video.playsInline && video.preload === 'none' && video.paused && !video.autoplay &&
+      video.poster.endsWith('/assets/sports-films/ehs-holiday-2025.webp') &&
+      video.querySelector('source')?.src.endsWith('/assets/sports-films/ehs-holiday-2025.mp4');
+  })()`) && mediaRequests.length === before.media, 'Basketball proof retains native playback controls without downloading video on arrival');
+  await quoteLink(primary, width, height, 'single-game');
+  await saveShot('basketball-coverage-' + width);
+  const league = await quoteLink(secondary, width, height, 'multi-date', { scroll: true });
+  const coverage = width === 390 ? 'multi-date' : 'single-game';
+  const action = width === 390 ? league : await quoteLink(primary, width, height, coverage, { scroll: true });
+  await clickPoint(action);
+  await waitFor('location.origin===' + JSON.stringify(publicSite) + '&&location.pathname+location.search+location.hash===' + JSON.stringify(action.href) +
+    '&&document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&!document.querySelector(".form-submit")?.disabled',
+    'Basketball quote opens the existing Sports form with the selected game scope');
+  const form = await coverageFormState();
+  check(!form.value && !form.firstDate && !form.lastDate &&
+    form.guidance.includes(coverage === 'multi-date' ? 'nonconsecutive dates' : 'which game and venue') &&
+    form.optionalLastDate === (coverage === 'single-game') && basketballSubmissions.length === before.submissions,
+    'The form starts in the correct mode with blank answers and opening it never submits');
+  const activity = basketballEvents.slice(before.events).filter(event => event.page === basketballCoveragePath.slice(0, -1));
+  assert.deepEqual(activity.map(event => [event.event, event.source, event.campaign]),
+    [['page_view', 'email', campaign], ['cta_click', 'email', campaign]],
+    'The public-origin measurement keeps the exact basketball path and campaign for page and click'); checks++;
+  check(activity[0].session === activity[1].session && !Object.hasOwn(activity[0], 'sports_opening_available'),
+    'Basketball measurement retains the session without claiming a home-page opening');
+  await fill();
+  await evaluate('document.querySelector("[data-project-booking]").requestSubmit()');
+  await waitFor('document.querySelector("[data-form-status]")?.textContent.includes("request is saved")',
+    'Only the explicit basketball quote sends the synthetic request and receives a receipt');
+  const sent = basketballSubmissions.slice(before.submissions);
+  check(sent.length === 1 && sent[0].sportsCoverage === coverage && sent[0].answers.project_type === 'Sports or athlete' &&
+    !Object.hasOwn(sent[0].answers, 'date_start') && !Object.hasOwn(sent[0].answers, 'date_end'),
+    'The receipt relates to one request with the chosen scope and no invented dates');
+  assert.deepEqual(sent[0].attribution, { utmSource: 'email', utmCampaign: campaign, landingUrl: canonical },
+    'The durable form submission carries the exact basketball landing across the navigation'); checks++;
+}
+
+async function fulfillBasketballFixture(event) {
+  const { request, requestId } = event;
+  const url = new URL(request.url);
+  const fulfill = (responseCode, headers, body = '') => cdp.send('Fetch.fulfillRequest', {
+    requestId, responseCode, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })),
+    body: Buffer.from(body).toString('base64'),
+  });
+  if (url.origin === publicSite && request.method === 'GET') {
+    const local = await fetch(origin + url.pathname + url.search, { headers: { 'x-booking-fixture': 'basketball-production-origin' } });
+    return fulfill(local.status, Object.fromEntries(local.headers.entries()), await local.arrayBuffer());
+  }
+  const cors = { 'access-control-allow-origin': publicSite, 'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type', 'cache-control': 'no-store', 'content-type': 'application/json' };
+  if (request.method === 'OPTIONS') return fulfill(204, cors);
+  if (url.pathname === measurementApiPath && request.method === 'POST') {
+    basketballEvents.push(JSON.parse(request.postData));
+    return fulfill(204, cors);
+  }
+  if (url.pathname === bookingApiPath && request.method === 'GET') {
+    return fulfill(200, cors, JSON.stringify({ ok: true, form: fixtureForm }));
+  }
+  if (url.pathname === bookingApiPath + '/submissions' && request.method === 'POST') {
+    basketballSubmissions.push(JSON.parse(request.postData));
+    return fulfill(200, cors, JSON.stringify({ ok: true, received: true,
+      submission: { id: 's'.repeat(43), status: 'requested', createdAt: '2026-12-07T10:00:00.000Z', formVersion: fixtureForm.version },
+      message: fixtureForm.successMessage, replayed: false }));
+  }
+  throw new Error('Unexpected request in the isolated basketball fixture');
 }
 
 async function verifyElginWatch(width, height) {
@@ -696,7 +791,27 @@ async function shot(label,at='[data-project-booking]'){await evaluate(`document.
 async function saveShot(label){const image=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});const name=path.join(runDir,label+'.png');writeFileSync(name,Buffer.from(image.data,'base64'));screenshots.push(name);}
 try{
  const profile=path.join(runDir,'browser-profile');mkdirSync(profile,{recursive:true});browser=spawn(chromePath,['--headless=new','--remote-debugging-port=0','--remote-allow-origins=*','--user-data-dir='+profile,'--disable-gpu','--disable-extensions','--disable-background-networking','--disable-component-update','--no-first-run','--no-default-browser-check','about:blank'],{windowsHide:true,stdio:'ignore'});const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<100&&!existsSync(portFile);i++)await sleep(100);check(existsSync(portFile),'owned Chrome started');const debug='http://127.0.0.1:'+readFileSync(portFile,'utf8').split('\n')[0],target=await fetch(debug+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());cdp=connect(target.webSocketDebuggerUrl);await cdp.send('Page.enable');await cdp.send('Page.bringToFront');await cdp.send('Runtime.enable');await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*'}]});await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- cdp.on('Fetch.requestPaused',e=>{const allowed=e.request.url.startsWith(origin+'/')||e.request.url==='about:blank'||e.request.url.startsWith('data:');if(!allowed)blocked.push(e.request.url);if(e.request.url.includes('/api/'))networkApi.push(e.request.url);if(/\.(?:mp4|webm)(?:[?#]|$)/iu.test(e.request.url))mediaRequests.push(e.request.url);cdp.send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:e.requestId}:{requestId:e.requestId,errorReason:'BlockedByClient'}).catch(error=>{if(!(error.code===-32602&&error.message==='Invalid InterceptionId.'))interceptionErrors.push(error.message);});});
+ cdp.on('Fetch.requestPaused', event => {
+   const { request, requestId } = event;
+   const url = new URL(request.url);
+   const reportError = error => {
+     if (!(error.code === -32602 && error.message === 'Invalid InterceptionId.')) interceptionErrors.push(error.message);
+   };
+   if (/\.(?:mp4|webm)(?:[?#]|$)/iu.test(request.url)) mediaRequests.push(request.url);
+   const basketballApi = url.origin === publicApi && [measurementApiPath, bookingApiPath, bookingApiPath + '/submissions'].includes(url.pathname) && !url.search;
+   if (useBasketballOrigin && ((url.origin === publicSite && request.method === 'GET') || basketballApi)) {
+     fulfillBasketballFixture(event).catch(error => {
+       reportError(error);
+       void cdp.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(reportError);
+     });
+     return;
+   }
+   const allowed = url.origin === origin || request.url === 'about:blank' || url.protocol === 'data:';
+   if (!allowed) blocked.push(request.url);
+   if (url.pathname.includes('/api/')) networkApi.push(request.url);
+   const action = allowed ? 'Fetch.continueRequest' : 'Fetch.failRequest';
+   void cdp.send(action, allowed ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(reportError);
+ });
  for (const width of [390, 1440]) {
    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: width < 500 ? 844 : 1000, deviceScaleFactor: 1, mobile: width < 500 });
    await cdp.send('Page.navigate', { url: origin + '/sports/' });
@@ -743,6 +858,11 @@ try{
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyProofQuoteLinks(width, height);
  await verifyHomeSportsQuote();
  for (const [width, height] of [[390, 844], [1440, 1000]]) await verifyFootballCoverage(width, height);
+ useBasketballOrigin = true;
+ for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyBasketballCoverage(width, height);
+ await cdp.send('Page.navigate', {url: origin + '/sports/'});
+ await waitFor('location.origin===' + JSON.stringify(origin) + '&&document.readyState==="complete"', 'The isolated live-origin scenarios are finished');
+ useBasketballOrigin = false;
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyElginWatch(width, height);
  await openSportsChoice(320,640,'single-game');
  const singleGame=await coverageFormState();
