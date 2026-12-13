@@ -117,12 +117,28 @@ html[data-page-motion="off"]:has(.home > #main:target) { scroll-behavior: auto; 
   gap: clamp(.7rem, 2.25vw, 1.6rem);
   margin-block-start: clamp(.85rem, 1.8vw, 1.4rem);
 }
-.home .cover-scroll-rail::before, .home .cover-scroll-rail::after {
+.home .cover-scroll-rail::before {
   content: "";
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--cover-mat-border));
 }
-.home .cover-scroll-rail::after { rotate: 180deg; }
+.home .cover-sports-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  min-block-size: 44px;
+  color: var(--premiere-paper);
+  font-size: clamp(.75rem, 1.3vw, .95rem);
+  font-weight: 650;
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.home .cover-sports-link:is(:hover, :focus-visible) { color: var(--premiere-red); }
+.home .cover-sports-link:focus-visible {
+  outline: 2px solid var(--premiere-paper);
+  outline-offset: 4px;
+}
 .home .cover-scroll-cue {
   position: relative;
   display: grid;
