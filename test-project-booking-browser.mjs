@@ -320,6 +320,15 @@ try{
  check(singleGame.value===''&&singleGame.required&&singleGame.firstDate===''&&singleGame.lastDate===''&&
    singleGame.optionalLastDate&&!singleGame.optionalOpen&&!singleGame.dateEndRequired&&singleGame.guidance.includes('which game and venue'),
    'One game keeps the compact form, with an empty required brief and dates unfilled');
+ await fill();
+ await evaluate('document.querySelector("#project-booking-team_name").value="Fixture team"');
+ await submit();
+ await waitFor('document.querySelector("[data-form-status]").textContent.includes("saved")',
+   'The one-game test request is acknowledged without dates');
+ const oneGameRequest=await evaluate('projectQA.calls.find(call=>call.method==="POST").body');
+ check(oneGameRequest.sportsCoverage==='single-game'&&oneGameRequest.answers.project_type==='Sports or athlete'&&
+   !Object.hasOwn(oneGameRequest.answers,'sportsCoverage')&&!Object.hasOwn(oneGameRequest.answers,'date_start'),
+   'The one-game choice is separate request metadata even before the customer knows a date');
 
  await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
  const contactAligned='(() => { const top=document.querySelector("#contact")?.getBoundingClientRect().top; return top>=-4&&top<Math.min(200,innerHeight/2); })()';
@@ -384,18 +393,51 @@ try{
  await submit();
  await waitFor('document.querySelector("[data-form-status]").textContent.includes("request is saved")','Multi-date synthetic form gets its normal receipt');
  const leagueRequest=await evaluate('projectQA.calls.find(call=>call.method==="POST").body');
- assert.deepEqual(Object.keys(leagueRequest).sort(),['answers','attribution','formDigest','formId','formVersion','idempotencyKey','startedAt','website']); checks++;
+ assert.deepEqual(Object.keys(leagueRequest).sort(),['answers','attribution','formDigest','formId','formVersion','idempotencyKey','sportsCoverage','startedAt','website']); checks++;
+ check(leagueRequest.sportsCoverage==='multi-date','The explicit multi-date request carries the chosen coverage alongside its actual dates');
  assert.deepEqual(leagueRequest.answers,{project_type:'Sports or athlete',brief:nonSportsAfterEdit.value,
    date_start:'2027-01-10',date_end:'2027-03-14',name:'Fixture Client',email:'fixture@example.invalid',team_name:'Fixture league'}); checks++;
  assert.deepEqual(leagueRequest.attribution,{campaignTag:'pf_campaign_123',utmSource:'instagram',landingUrl:'https://chicagoshots.com/'}); checks++;
 
  await openSportsChoice(390,844,'multi-date');
  await shot('multi-date-booking-390');
+ await fill();
+ await evaluate('document.querySelector("#project-booking-team_name").value="Fixture league"');
+ await submit('timeout');
+ await waitFor('document.querySelector(".form-submit").textContent==="Check original request"',
+   'An uncertain multi-date request keeps its original attempt');
+ const noDatesRequest=await evaluate('projectQA.calls.find(call=>call.method==="POST").body');
+ check(noDatesRequest.sportsCoverage==='multi-date'&&
+   !Object.hasOwn(noDatesRequest.answers,'date_start')&&!Object.hasOwn(noDatesRequest.answers,'date_end'),
+   'A league request preserves its coverage choice even when dates are unknown');
+ await evaluate(`const projectType=document.querySelector('#project-booking-project_type');
+   projectType.value='Wedding or milestone';projectType.dispatchEvent(new Event('change',{bubbles:true}));`);
+ await submit();
+ await waitFor('document.querySelector("[data-form-status]").textContent.includes("newer edits")',
+   'Checking receipt keeps the newer non-Sports project edit');
+ const exactRetries=await evaluate('projectQA.calls.filter(call=>call.method==="POST").map(call=>call.body)');
+ assert.deepEqual(exactRetries,[noDatesRequest,noDatesRequest]); checks++;
+ check(await evaluate('projectQA.tracks.length===1'),
+   'Exact retry acknowledges the original request once and adds no separate conversion');
+ await submit();
+ await waitFor('projectQA.calls.filter(call=>call.method==="POST").length===3&&projectQA.tracks.length===2',
+   'Sending the edited wedding requires its own explicit submission');
+ const changedProject=await evaluate('projectQA.calls.filter(call=>call.method==="POST").at(-1).body');
+ check(changedProject.answers.project_type==='Wedding or milestone'&&
+   !Object.hasOwn(changedProject,'sportsCoverage')&&changedProject.idempotencyKey!==noDatesRequest.idempotencyKey,
+   'The new non-Sports request omits coverage from its old Sports link');
+
  for(const query of ['?project=sports&coverage=unknown','?project=sports&coverage=single-game&coverage=multi-date',
    '?project=sports&project=wedding&coverage=multi-date','?project=wedding&coverage=multi-date']){
    await navigate(390,query+'#contact');
    check((await coverageFormState()).guidance===''&&await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
      'Unknown, ambiguous and non-Sports links leave the form neutral without doing any writes');
+   await fill();
+   await submit();
+   await waitFor('projectQA.calls.filter(call=>call.method==="POST").length===1&&projectQA.tracks.length===1',
+     'The neutral test request remains usable');
+   check(await evaluate('!Object.hasOwn(projectQA.calls.find(call=>call.method==="POST").body,"sportsCoverage")'),
+     'Invalid coverage links never add request metadata, even when the customer selects Sports');
  }
 
  await cdp.send('Page.navigate',{url:origin+'/?qa=hold&project=sports&coverage=multi-date#contact'});
@@ -410,7 +452,7 @@ try{
  check(await evaluate('document.querySelector("#project-booking-project_type").value === "Wedding or milestone" && !document.querySelector("[data-project-booking] details.inquiry-extras")'), 'wedding booking keeps the regular form');
  const weddingOrder = await evaluate(`[...new Set([...document.querySelectorAll('[data-project-booking] [name^="answer_"]')].map(input => input.name))]`);
  assert.deepEqual(weddingOrder, ['answer_project_type', 'answer_brief', 'answer_goals', 'answer_deliverables', 'answer_date_start', 'answer_date_end', 'answer_time_start', 'answer_location', 'answer_references', 'answer_name', 'answer_email', 'answer_phone'], 'wedding form preserves the published question order'); checks++;
- for(const [width,height] of [[320,640],[390,844],[1440,1000]]){await sportsBookingFromOpening(width,height);check(await evaluate('document.querySelectorAll("form").length===1&&!document.querySelector("dialog.quick-booking")'),'one form no call modal');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Sports or athlete"'),'sports semantic preselection');await shot('form-'+width);await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===0'),'required answers block send');await fill();await evaluate(`document.querySelector('#project-booking-team_name').value='Fixture team';document.querySelector('[data-project-booking] details.inquiry-extras summary').click();document.querySelector('#project-booking-deliverables-0').click();document.querySelector('#project-booking-deliverables-1').click()`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("request is saved")','real receipt acknowledgment');const payload=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');check(payload.answers.deliverables.length===2&&payload.answers.project_type==='Sports or athlete','typed multiselect and service delivered');check(payload.attribution.campaignTag==='pf_campaign_123'&&payload.attribution.utmSource==='instagram','campaign identity retained');check(await evaluate('document.querySelector("#project-booking-brief").value===""&&projectQA.tracks.length===1'),'only acknowledged request clears answers and tracks');check(await evaluate('!projectQA.calls.some(c=>c.url.includes("/inquiries")||c.url.includes("quick-booking"))'),'no legacy or call double send');await shot('received-'+width,'[data-form-status]');}
+ for(const [width,height] of [[320,640],[390,844],[1440,1000]]){await sportsBookingFromOpening(width,height);check(await evaluate('document.querySelectorAll("form").length===1&&!document.querySelector("dialog.quick-booking")'),'one form no call modal');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Sports or athlete"'),'sports semantic preselection');await shot('form-'+width);await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===0'),'required answers block send');await fill();await evaluate(`document.querySelector('#project-booking-team_name').value='Fixture team';document.querySelector('[data-project-booking] details.inquiry-extras summary').click();document.querySelector('#project-booking-deliverables-0').click();document.querySelector('#project-booking-deliverables-1').click()`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("request is saved")','real receipt acknowledgment');const payload=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');check(payload.answers.deliverables.length===2&&payload.answers.project_type==='Sports or athlete','typed multiselect and service delivered');check(!Object.hasOwn(payload,'sportsCoverage'),'ordinary Sports booking does not infer a coverage choice');check(payload.attribution.campaignTag==='pf_campaign_123'&&payload.attribution.utmSource==='instagram','campaign identity retained');check(await evaluate('document.querySelector("#project-booking-brief").value===""&&projectQA.tracks.length===1'),'only acknowledged request clears answers and tracks');check(await evaluate('!projectQA.calls.some(c=>c.url.includes("/inquiries")||c.url.includes("quick-booking"))'),'no legacy or call double send');await shot('received-'+width,'[data-form-status]');}
  for(const failure of['timeout','view']){await navigate(390);await fill();await submit(failure);await waitFor('document.querySelector(".form-submit").textContent==="Check original request"','unknown outcome stays original');const original=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');await evaluate(`document.querySelector('#project-booking-brief').value='Newer edit that must stay local while original is checked'`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("newer edits")','exact retry preserves newer edits');assert.deepEqual(await evaluate('projectQA.calls.filter(c=>c.method==="POST").map(c=>c.body)'),[original,original]);checks++;check(await evaluate('document.querySelector("#project-booking-brief").value.startsWith("Newer edit")'),'newer edits retained');}
  await navigate(390);await fill();await evaluate(`document.querySelector('[data-show-project="wedding"]').click()`);await waitFor('document.querySelector("[data-stage-screen]").open','real cinema opened');await evaluate(`document.querySelector('[data-cinema-inquiry]').click()`);await waitFor('!document.querySelector("[data-stage-screen]").open','film handoff closes cinema');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Wedding or milestone"&&document.querySelector("#project-booking-brief").value.includes("full game")&&document.activeElement.id==="contact"'),'film handoff preserves brief and semantic selection without reload');
  await navigate(390);await fill();await submit('input');await waitFor('document.querySelector("[data-form-status]").textContent.includes("Check your answers")','preclaim validation editable');check(await evaluate('!document.querySelector("#project-booking-brief").disabled&&document.querySelector("#project-booking-brief").value.includes("full game")'),'invalid submission keeps answers');

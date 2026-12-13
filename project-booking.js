@@ -235,7 +235,23 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       if (new TextEncoder().encode(JSON.stringify(answers)).byteLength > 65536) { message('Your answers are too long to send together. Shorten the details and keep reference links where helpful.', true); return; }
       if (!live) { message('Preview complete. Your project details stayed in this browser and were not sent.'); return; }
       const website = form.querySelector('[name="website"]')?.value || '', signature = projectBookingSignature(published, answers, website);
-      if (!attempt || attempt.signature !== signature) attempt = { signature, payload: Object.freeze({ idempotencyKey: crypto.randomUUID(), formId: published.formId, formVersion: published.version, formDigest: published.digest, answers: structuredClone(answers), website, startedAt, attribution: projectBookingAttribution(win.ChicagoShotsMeasurement) }) };
+      if (!attempt || attempt.signature !== signature) {
+        const sportsCoverage = projectField?.read() === SPORTS_PROJECT ? coverage : '';
+        attempt = {
+          signature,
+          payload: Object.freeze({
+            idempotencyKey: crypto.randomUUID(),
+            formId: published.formId,
+            formVersion: published.version,
+            formDigest: published.digest,
+            answers: structuredClone(answers),
+            website,
+            startedAt,
+            attribution: projectBookingAttribution(win.ChicagoShotsMeasurement),
+            ...(sportsCoverage ? { sportsCoverage } : {}),
+          }),
+        };
+      }
     }
     const original = attempt, run = ++generation;
     busy = true; form.classList.add('is-sending'); form.setAttribute('aria-busy', 'true'); message(uncertain ? 'Checking the original project request…' : 'Sending your project request…');
