@@ -91,9 +91,8 @@
   function id() {
     return globalThis.crypto?.randomUUID?.();
   }
-  function track(event) {
-    if (!live || privateVisit() || !events.includes(event)) return;
-    if (!pages.includes(route)) return;
+  function record(event) {
+    if (!live || privateVisit() || !pages.includes(route)) return;
     const current = currentAttribution();
     let session;
     try {
@@ -107,8 +106,13 @@
     const eventId = id();
     if (!eventId) return;
     const payload = { id: eventId, session, event, page: route, source: current.source, campaign: current.campaign_tag || current.utm_campaign };
+    if (event === "page_view" && sportsOpeningLink) payload.sports_opening_available = true;
     void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events", { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
   }
+  function track(event) {
+    if (events.includes(event)) record(event);
+  }
+
   function isBookingLink(href) {
     try {
       const url = new URL(href, `${location.origin}${location.pathname}`);
@@ -118,12 +122,20 @@
     } catch { return false; }
   }
 
+  const sportsOpeningLink = live && !privateVisit() && route === "/"
+    ? document.querySelector('.cover-scroll-rail a.cover-sports-link[href="sports/"]') : null;
   window.ChicagoShotsMeasurement = Object.freeze({ attributionFields, track });
   if (!live || privateVisit() || !landingRoutes.has(route)) return;
   currentAttribution();
   track("page_view");
   document.addEventListener("click", event => {
-    const link = event.target.closest?.("a");
-    if (link && isBookingLink(link.getAttribute("href") || "")) track("cta_click");
+    const link = event.target?.closest?.("a");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (link === sportsOpeningLink && href === "sports/" && event.isTrusted && !event.defaultPrevented) {
+      record("sports_opening_click");
+    } else if (isBookingLink(href)) {
+      track("cta_click");
+    }
   });
 })();

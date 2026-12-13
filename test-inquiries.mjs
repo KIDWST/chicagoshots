@@ -12,7 +12,7 @@ for (const path of ['./index.html', './sports/index.html', './portfolio/index.ht
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
   assert.match(trackers[0][0], /website-analytics\.js/);
 }
-function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false } = {}) {
+function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
   let storageAccesses = 0;
   let mode = 'failure', nextTimer = 0, resets = 0;
@@ -48,6 +48,11 @@ function fixture({ dnt = false, gpc = false, score = false, origin = 'https://ch
   const cardPreview = { paused: false, ended: false, tagName: 'VIDEO', hasAttribute: name => name === 'data-card-preview' };
   const scoreStatus = { textContent: '' };
   const nodes = { '[data-inquiry]': form, '[data-form-status]': status, '[data-year]': {} };
+  const sportsOpening = { getAttribute: name => name === 'href' ? sportsOpeningHref : null };
+  if (sportsOpeningHref === 'sports/') nodes['.cover-scroll-rail a.cover-sports-link[href="sports/"]'] = sportsOpening;
+  function clickLink(link, { isTrusted = true, defaultPrevented = false } = {}) {
+    listeners['document-click']?.({ target: { closest: () => link }, isTrusted, defaultPrevented });
+  }
   if (score) Object.assign(nodes, { '[data-site-score]': soundtrack, '[data-score-toggle]': toggle, '[data-score-label]': {}, '[data-score-status]': scoreStatus });
   const context = {
     URL, URLSearchParams, Date, Math, console, crypto: { randomUUID }, location, AbortController,
@@ -94,7 +99,8 @@ function fixture({ dnt = false, gpc = false, score = false, origin = 'https://ch
     submit: () => listeners.submit({ preventDefault() {} }),
     toggleScore: () => toggleHandlers.click(),
     playEvent: target => listeners['document-play']({ target }),
-    click(href) { listeners['document-click']({ target: { closest: () => ({ getAttribute: () => href, dataset: {} }) } }); },
+    click(href) { clickLink({ getAttribute: () => href, dataset: {} }); },
+    clickOpening(options) { clickLink(sportsOpening, options); },
     fields: () => context.window.ChicagoShotsMeasurement.attributionFields(),
     track: event => context.window.ChicagoShotsMeasurement.track(event),
   };
@@ -286,6 +292,54 @@ for (const route of ['/portfolio/', '/sports/', '/reviews/']) {
     assert.deepEqual(Object.keys(f.fields()), [], 'Private visits leave tracking fields out of the inquiry');
     assert.equal(f.storageAccesses, 0);
   }
+}
+
+{
+  const f = fixture({ pathname: '/index.html', search: '?utm_source=instagram&utm_campaign=sports_december',
+    sportsOpeningHref: 'sports/', measurementOnly: true });
+  assert.equal(f.calls.length, 1, 'An available opening link does not itself record a click');
+  const [load] = f.calls;
+  assert.equal(load.payload.page, '/');
+  assert.equal(load.payload.sports_opening_available, true);
+  f.click('sports/');
+  f.click('#sports');
+  f.click('#main');
+  f.clickOpening({ isTrusted: false });
+  f.clickOpening({ defaultPrevented: true });
+  f.track('sports_opening_click');
+  assert.equal(f.calls.length, 1, 'Other navigation, script clicks and canceled clicks cannot count as Sports opening clicks');
+
+  f.clickOpening();
+  const click = f.calls.at(-1);
+  assert.equal(f.calls.length, 2);
+  assert.equal(click.url, 'https://app.phantomforce.online/api/public/chicagoshots/website-events');
+  assert.deepEqual(click.payload, { id: click.payload.id, session: load.payload.session,
+    event: 'sports_opening_click', page: '/', source: 'instagram', campaign: 'sports_december' });
+  assert.match(click.payload.id, /^[a-f0-9-]{36}$/u);
+  assert.notEqual(click.payload.id, load.payload.id);
+  assert.equal(click.options.credentials, 'omit');
+  assert.equal(click.options.referrerPolicy, 'no-referrer');
+  assert.equal(click.options.keepalive, true);
+
+  f.click('/?project=sports#contact');
+  assert.deepEqual(f.calls.map(call => call.payload.event), ['page_view', 'sports_opening_click', 'cta_click']);
+  assert.equal(f.calls.at(-1).payload.sports_opening_available, undefined);
+}
+
+for (const options of [{}, { sportsOpeningHref: 'sports/?utm_campaign=wrong' },
+  { pathname: '/sports/', sportsOpeningHref: 'sports/' }, { pathname: '/portfolio/', sportsOpeningHref: 'sports/' }]) {
+  const f = fixture({ ...options, measurementOnly: true });
+  const before = f.calls.length;
+  f.clickOpening();
+  assert.equal(f.calls.length, before, 'Only the exact canonical opening link on Home can send the new event');
+  assert.ok(f.calls.every(call => call.payload.sports_opening_available === undefined));
+}
+
+for (const restrictions of [{ dnt: true }, { gpc: true }, { origin: 'http://localhost:9999' }, { blockedStorage: true }]) {
+  const f = fixture({ ...restrictions, sportsOpeningHref: 'sports/', measurementOnly: true });
+  f.clickOpening();
+  assert.equal(f.calls.length, 0, 'Opening Sports measurement respects the existing collection gates');
+  if (!restrictions.blockedStorage) assert.equal(f.storageAccesses, 0);
 }
 
 for (const [referrer, source] of [
