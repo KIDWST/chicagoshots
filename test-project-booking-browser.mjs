@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root=path.resolve(fileURLToPath(new URL('./',import.meta.url))),runDir=path.resolve(root,'..','project-booking-qa',new Date().toISOString().replace(/[:.]/g,'-'));
 mkdirSync(runDir,{recursive:true});
 const chromePath=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium'].filter(Boolean).find(existsSync);assert.ok(chromePath,'owned headless Chrome required');
-let origin,browser,cdp,checks=0;const screenshots=[],blocked=[],networkApi=[],interceptionErrors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let origin,browser,cdp,checks=0;const screenshots=[],blocked=[],networkApi=[],mediaRequests=[],interceptionErrors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const check=(v,label)=>{assert.ok(v,label);checks++;};
 const bootstrap=`
 window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',calls:[],tracks:[],ready:false,clockOffset:0};
@@ -29,6 +29,7 @@ window.fetch=projectQA.fetcher;
 `;
 const elginFilmPath = '/assets/sports-films/elgin-steelers-playoffs.mp4';
 const elginWatchPath = '/sports/elgin-steelers-playoffs/';
+const footballCoveragePath = '/sports/football-coverage/';
 function serveElginFilm(request, response) {
   const file = path.resolve(root, '.' + elginFilmPath);
   const { size } = statSync(file);
@@ -138,6 +139,62 @@ async function verifyHomeSportsQuote() {
   await navigate(390);
   const point = await quoteLink('.cover-scroll-rail a[data-home-sports-quote]', 390, 844, null, { label: 'Request sports coverage' });
   await followQuoteLink(point, null);
+}
+
+async function verifyFootballCoverage(width, height) {
+  const primary = 'main a[data-football-request="multi-date"]';
+  const secondary = 'main a[data-football-request="single-game"]';
+  const direct = origin + footballCoveragePath + '?utm_source=email&utm_campaign=team_coverage';
+  const open = async () => {
+    const mediaBefore = mediaRequests.length;
+    await cdp.send('Page.navigate', { url: direct });
+    await waitFor('location.pathname===' + JSON.stringify(footballCoveragePath) +
+      '&&document.readyState==="complete"&&document.querySelector(' + JSON.stringify(primary) + ')',
+    'The canonical Football coverage page opens directly');
+    await evaluate('document.fonts.ready.then(() => true)');
+    return mediaBefore;
+  };
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  const mediaBefore = await open();
+  assert.equal(await evaluate('document.querySelector("[rel=canonical]")?.href'), 'https://chicagoshots.com' + footballCoveragePath);
+  checks++;
+  await quoteLink(primary, width, height, 'multi-date');
+  check(mediaRequests.length === mediaBefore, 'Opening the Football coverage page does not load video');
+  await saveShot('football-coverage-' + width);
+  const oneGame = await quoteLink(secondary, width, height, 'single-game', { scroll: true });
+
+  if (width === 390) {
+    const league = await quoteLink(primary, width, height, 'multi-date', { scroll: true });
+    await followQuoteLink(league, 'multi-date');
+    const initial = await coverageFormState();
+    check(!initial.optionalReference && !initial.optionalDeliverables && !initial.referenceRequired,
+      'The league handoff exposes optional schedule and output choices');
+    await fill();
+    await evaluate('document.querySelector("#project-booking-team_name").value="Fixture tournament";' +
+      'document.querySelector("#project-booking-references").value=' + JSON.stringify(fixtureScheduleLink) + ';' +
+      'document.querySelector("#project-booking-deliverables-2").click()');
+    await submit();
+    await waitFor('document.querySelector("[data-form-status]").textContent.includes("saved")',
+      'A tournament buyer can send the synthetic coverage request with dates still undecided');
+    const requests = await evaluate(postsExpression);
+    check(requests.length === 1 && requests[0].body.sportsCoverage === 'multi-date' &&
+      requests[0].body.answers.references === fixtureScheduleLink &&
+      requests[0].body.answers.deliverables?.join() === 'Social clips' &&
+      !Object.hasOwn(requests[0].body.answers, 'date_start') && !Object.hasOwn(requests[0].body.answers, 'date_end'),
+    'The existing form preserves the league booking choice, schedule link and selected output in one receipt');
+  } else {
+    await followQuoteLink(oneGame, 'single-game');
+    const initial = await coverageFormState();
+    check(initial.optionalReference && initial.optionalDeliverables, 'The secondary link retains the compact One game form');
+  }
+
+  const mediaBeforeProof = await open();
+  const proof = await anchorPoint('main a[href$="/elgin-steelers-playoffs/"]', true);
+  check(proof.hit && proof.href === elginWatchPath && mediaRequests.length === mediaBeforeProof,
+    'Existing Elgin proof is a clickable link that leaves its media unloaded before activation');
+  await clickPoint(proof);
+  await waitFor('location.pathname===' + JSON.stringify(elginWatchPath) + '&&document.querySelector("#elgin-playoffs-video")',
+    'The proof link opens the existing Elgin watch page');
 }
 
 async function verifyElginWatch(width, height) {
@@ -521,7 +578,7 @@ async function shot(label,at='[data-project-booking]'){await evaluate(`document.
 async function saveShot(label){const image=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});const name=path.join(runDir,label+'.png');writeFileSync(name,Buffer.from(image.data,'base64'));screenshots.push(name);}
 try{
  const profile=path.join(runDir,'browser-profile');mkdirSync(profile,{recursive:true});browser=spawn(chromePath,['--headless=new','--remote-debugging-port=0','--remote-allow-origins=*','--user-data-dir='+profile,'--disable-gpu','--disable-extensions','--disable-background-networking','--disable-component-update','--no-first-run','--no-default-browser-check','about:blank'],{windowsHide:true,stdio:'ignore'});const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<100&&!existsSync(portFile);i++)await sleep(100);check(existsSync(portFile),'owned Chrome started');const debug='http://127.0.0.1:'+readFileSync(portFile,'utf8').split('\n')[0],target=await fetch(debug+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());cdp=connect(target.webSocketDebuggerUrl);await cdp.send('Page.enable');await cdp.send('Page.bringToFront');await cdp.send('Runtime.enable');await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*'}]});await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- cdp.on('Fetch.requestPaused',e=>{const allowed=e.request.url.startsWith(origin+'/')||e.request.url==='about:blank'||e.request.url.startsWith('data:');if(!allowed)blocked.push(e.request.url);if(e.request.url.includes('/api/'))networkApi.push(e.request.url);cdp.send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:e.requestId}:{requestId:e.requestId,errorReason:'BlockedByClient'}).catch(error=>{if(!(error.code===-32602&&error.message==='Invalid InterceptionId.'))interceptionErrors.push(error.message);});});
+ cdp.on('Fetch.requestPaused',e=>{const allowed=e.request.url.startsWith(origin+'/')||e.request.url==='about:blank'||e.request.url.startsWith('data:');if(!allowed)blocked.push(e.request.url);if(e.request.url.includes('/api/'))networkApi.push(e.request.url);if(/\.(?:mp4|webm)(?:[?#]|$)/iu.test(e.request.url))mediaRequests.push(e.request.url);cdp.send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:e.requestId}:{requestId:e.requestId,errorReason:'BlockedByClient'}).catch(error=>{if(!(error.code===-32602&&error.message==='Invalid InterceptionId.'))interceptionErrors.push(error.message);});});
  for (const width of [390, 1440]) {
    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: width < 500 ? 844 : 1000, deviceScaleFactor: 1, mobile: width < 500 });
    await cdp.send('Page.navigate', { url: origin + '/sports/' });
@@ -567,6 +624,7 @@ try{
  }
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyProofQuoteLinks(width, height);
  await verifyHomeSportsQuote();
+ for (const [width, height] of [[390, 844], [1440, 1000]]) await verifyFootballCoverage(width, height);
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyElginWatch(width, height);
  await openSportsChoice(320,640,'single-game');
  const singleGame=await coverageFormState();

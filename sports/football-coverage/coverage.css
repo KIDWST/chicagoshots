@@ -1,0 +1,91 @@
+.football-coverage {
+  --football-bg: #0d0e10;
+  --football-ink: #fff9f0;
+  --football-muted: #d0c7bd;
+  --football-line: #373333;
+  --football-accent: #ffc067;
+  margin: 0;
+  color: var(--football-ink);
+  background: var(--football-bg);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.football-coverage .shell { width: min(100% - clamp(2rem, 7vw, 6rem), 74rem); }
+.football-coverage a { color: inherit; }
+.football-coverage a:focus-visible { outline: 3px solid var(--football-accent); outline-offset: 4px; }
+.football-header { border-bottom: 1px solid var(--football-line); }
+.football-nav, .football-footer {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.football-nav nav a, .football-footer > a:last-child {
+  color: var(--football-muted);
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.football-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 6vw, 6rem);
+  padding-block: clamp(2rem, 7vw, 5rem);
+}
+.football-coverage h1, .football-coverage h2, .football-coverage h3 {
+  color: var(--football-ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.055em;
+}
+.football-coverage h1 { margin: 0; max-width: 12ch; font-size: clamp(2.65rem, 6.3vw, 5.8rem); line-height: .97; }
+.football-hero p { max-width: 34ch; margin: 1.25rem 0 1.55rem; color: var(--football-muted); font-size: clamp(1rem, 1.65vw, 1.24rem); line-height: 1.55; }
+.football-coverage .football-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: .75rem 1.2rem;
+  border-radius: .25rem;
+  background: #fc634d;
+  color: #160b09;
+  font-weight: 750;
+  text-decoration: none;
+}
+.football-coverage .football-button:hover { background: #ff8a72; }
+.football-hero figure { position: relative; margin: 0; min-width: 0; }
+.football-hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 6;
+  object-fit: cover;
+  object-position: center 45%;
+  border-radius: .35rem;
+}
+.football-hero figcaption { margin: .55rem 0 0; color: var(--football-muted); font-size: .82rem; }
+.football-plan, .football-examples { padding-block: clamp(2rem, 5vw, 4rem); border-top: 1px solid var(--football-line); }
+.football-coverage h2 { margin: 0 0 clamp(1.1rem, 3vw, 1.9rem); font-size: clamp(1.9rem, 4vw, 3.1rem); line-height: 1.12; }
+.football-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.football-options article { display: grid; align-content: start; gap: .65rem; padding: clamp(1rem, 3vw, 1.8rem); border: 1px solid var(--football-line); border-radius: .35rem; background: #181719; }
+.football-options h3 { margin: 0; font-size: clamp(1.15rem, 2.1vw, 1.52rem); line-height: 1.2; }
+.football-options p, .football-request-details { margin: 0; color: var(--football-muted); line-height: 1.55; }
+.football-options a { width: fit-content; min-height: 2.75rem; display: inline-flex; align-items: center; text-underline-offset: .25em; color: #ffad9d; font-weight: 700; }
+.football-request-details { max-width: 67ch; margin-top: 1.25rem; }
+.football-proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.football-proof a { display: grid; align-content: start; text-decoration: none; background: #181719; border: 1px solid var(--football-line); border-radius: .35rem; overflow: hidden; }
+.football-proof a:hover strong { text-decoration: underline; text-underline-offset: .25em; }
+.football-proof img { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; }
+.football-proof span { margin: .75rem .9rem .2rem; font-size: .82rem; color: var(--football-muted); }
+.football-proof strong { margin: 0 .9rem .9rem; font-size: clamp(.94rem, 2vw, 1.13rem); }
+.football-footer { border-top: 1px solid var(--football-line); padding-block: .75rem; }
+@media (max-width: 720px) {
+  .football-hero { grid-template-columns: minmax(0, 1fr); }
+  .football-hero img { aspect-ratio: 4 / 3; object-position: center 13%; }
+  .football-options { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .football-proof { grid-template-columns: minmax(0, 1fr); }
+  .football-proof img { aspect-ratio: 16 / 7; }
+  .football-nav, .football-footer { gap: .7rem; }
+}

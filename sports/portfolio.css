@@ -850,5 +850,6 @@
   padding-block: clamp(1.05rem, 2.2vw, 1.85rem);
   border-bottom: 1px solid var(--sports-line);
 }
+.sports-portfolio .football-offer-link { text-decoration: underline; text-underline-offset: .25em; }
 .sports-watch .watch-details p { max-width: 40ch; color: var(--sports-muted); }
 .sports-watch .watch-details a:is(:hover, :focus-visible) { text-decoration: underline; }
