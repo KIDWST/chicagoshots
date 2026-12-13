@@ -10,17 +10,20 @@ const chromePath=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Applic
 let origin,browser,cdp,checks=0;const screenshots=[],blocked=[],networkApi=[],interceptionErrors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const check=(v,label)=>{assert.ok(v,label);checks++;};
 const bootstrap=`
-window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',calls:[],tracks:[],ready:false};
+window.projectQA={mode:new URLSearchParams(location.search).get('qa')==='hold'?'hold':'ready',send:'success',calls:[],tracks:[],ready:false,clockOffset:0};
+const fixtureClock=Date.now.bind(Date);
+Date.now=()=>fixtureClock()+projectQA.clockOffset;
 const f=(id,type,label,role,required=false,options=[])=>({id,type,label,role,required,visible:true,help:'',placeholder:'',options});
 projectQA.schema={formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[f('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Other production']),f('brief','textarea','Describe exactly what you need','brief',true),f('goals','textarea','Goals'),f('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),f('date_start','date','First project date','dateStart'),f('date_end','date','Last project date','dateEnd'),f('time_start','time','Approximate start','timeStart'),f('location','text','Location','location'),f('references','url','Reference link','reference'),f('name','text','Your name','name',true),f('email','email','Project email','email',true),f('phone','phone','Phone','phone')]};
 projectQA.schema.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
 if (document.referrer.startsWith(location.origin + '/sports/')) projectQA.schema.fields.push(f('team_name', 'text', 'Team name published by the owner', undefined, true));
-projectQA.fetcher=async(url,options={})=>{const q=projectQA,u=new URL(url),post=options.method==='POST';if(u.origin!=='https://app.phantomforce.online'||u.pathname!==(post?'/api/public/chicagoshots/booking-form/submissions':'/api/public/chicagoshots/booking-form'))throw Error('Unexpected fixture endpoint: '+url);q.calls.push({url,method:options.method||'GET',body:options.body?JSON.parse(options.body):null});
+projectQA.fetcher=async(url,options={})=>{const q=projectQA,u=new URL(url),post=options.method==='POST';if(u.origin!=='https://app.phantomforce.online'||u.pathname!==(post?'/api/public/chicagoshots/booking-form/submissions':'/api/public/chicagoshots/booking-form'))throw Error('Unexpected fixture endpoint: '+url);q.calls.push({url,method:options.method||'GET',body:options.body?JSON.parse(options.body):null,at:Date.now()});
 if(!post){if(q.mode==='error')return new Response('Unavailable',{status:503});if(q.mode==='hold')return new Promise((resolve,reject)=>{q.release=()=>resolve(new Response(JSON.stringify({ok:true,form:q.schema})));options.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true})});return new Response(JSON.stringify({ok:true,form:{...q.schema,enabled:q.mode!=='paused'}}));}
 if(q.send==='timeout')throw Error('Synthetic lost response');if(q.send==='held')return new Promise(resolve=>{q.finish=()=>resolve(new Response(JSON.stringify({ok:true,received:true,submission:{id:'s'.repeat(43),status:'requested',createdAt:'2026-12-07T10:00:00.000Z',formVersion:JSON.parse(options.body).formVersion},message:q.schema.successMessage,replayed:false}))) });
+if(q.send==='expired')return new Response(JSON.stringify({ok:false,code:'PROJECT_BOOKING_EXPIRED',error:'Refresh this form before sending a new project request.'}),{status:409});
 if(q.send==='input')return new Response(JSON.stringify({ok:false,code:'PROJECT_BOOKING_INPUT',error:'Check the form fields.'}),{status:400});
 if(['conflict','view'].includes(q.send))return new Response(JSON.stringify({ok:false,code:q.send==='conflict'?'PROJECT_BOOKING_CONFLICT':'PROJECT_BOOKING_VIEW_CHANGED',error:'Changed'}),{status:409});
-return new Response(JSON.stringify({ok:true,received:true,submission:{id:'s'.repeat(43),status:'requested',createdAt:'2026-12-07T10:00:00.000Z',formVersion:JSON.parse(options.body).formVersion},message:q.schema.successMessage,replayed:false}));};
+return new Response(JSON.stringify({ok:true,received:true,submission:{id:'s'.repeat(43),status:'requested',createdAt:'2026-12-07T10:00:00.000Z',formVersion:JSON.parse(options.body).formVersion},message:q.schema.successMessage,replayed:q.send==='replayed'}));};
 window.fetch=projectQA.fetcher;
 `;
 const elginFilmPath = '/assets/sports-films/elgin-steelers-playoffs.mp4';
@@ -263,6 +266,162 @@ async function coverageFormState() {
 
 async function fill(){await evaluate(`for(const[id,value]of Object.entries({project_type:'Sports or athlete',brief:'Capture the full game, key plays and edited photos.',name:'Fixture Client',email:'fixture@example.invalid'})){const e=document.getElementById('project-booking-'+id);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}));}`);}
 async function submit(mode='success'){await evaluate(`projectQA.send=${JSON.stringify(mode)};document.querySelector('[data-project-booking]').requestSubmit()`);}
+const expiryForm = '[data-project-booking]';
+const postsExpression = 'projectQA.calls.filter(call=>call.method==="POST")';
+const currentSubmit = 'document.querySelector(".form-submit")';
+const expiryRefreshControl = '(Array.from(document.querySelectorAll("[data-project-booking] button")).find(button=>!button.hidden&&button.textContent.trim()==="Refresh the form"))';
+const anyRefreshControl = '(Array.from(document.querySelectorAll("[data-project-booking] button")).find(button=>!button.hidden&&["Refresh the form","Retry loading the form"].includes(button.textContent.trim())))';
+
+async function pressBookingKey(key, code, windowsVirtualKeyCode, text) {
+  const input = { key, code, windowsVirtualKeyCode };
+  await cdp.send('Input.dispatchKeyEvent', { ...input, type: 'keyDown', ...(text ? { text } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { ...input, type: 'keyUp' });
+}
+
+async function enterBookingButton() {
+  await pressBookingKey('Enter', 'Enter', 13, '\r');
+}
+
+async function fillExpiringSportsRequest() {
+  await fill();
+  await evaluate(`const fields = {
+    team_name: 'Fixture league',
+    date_start: '2027-01-10',
+    date_end: '2027-03-14',
+    location: 'Fixture park'
+  };
+  const form = document.querySelector(${JSON.stringify(expiryForm)});
+  for (const [id,value] of Object.entries(fields)) {
+    const input = form.querySelector('#project-booking-' + id);
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  form.querySelector('.booking-optional-details').open = true;
+  form.querySelector('#project-booking-deliverables-0').click();`);
+}
+
+async function auditExpiredBooking(width, height, lostFirstResponse) {
+  await openSportsChoice(width, height, 'multi-date');
+  await fillExpiringSportsRequest();
+
+  const confirmOriginal = currentSubmit + '.textContent==="Check original request"&&!'+currentSubmit+'.disabled';
+  if (lostFirstResponse) {
+    await submit('timeout');
+    await waitFor(confirmOriginal, 'Lost initial response keeps the original request');
+  }
+  await evaluate('projectQA.clockOffset=25*60*60*1000');
+  if (lostFirstResponse) {
+    await submit('timeout');
+    await waitFor(postsExpression+'.length===2&&'+confirmOriginal, 'An older uncertain request still checks the exact original');
+    const unresolved = await evaluate(postsExpression);
+    assert.deepEqual(unresolved[1].body, unresolved[0].body); checks++;
+    check(unresolved[1].at-unresolved[1].body.startedAt > 86400000 && await evaluate('!'+expiryRefreshControl),
+      'A second lost response after a day does not ask the visitor to start a new request');
+  }
+
+  await evaluate('projectQA.send="expired";'+currentSubmit+'.focus()');
+  await enterBookingButton();
+  await waitFor('Boolean('+expiryRefreshControl+')&&'+currentSubmit+'.disabled',
+    'Definitive expiry disables Send and offers Refresh the form');
+  check(await evaluate('document.activeElement==='+expiryRefreshControl),
+    'Submitting by keyboard puts focus on the expired form recovery action');
+  const expired = await evaluate(postsExpression);
+  check(expired.length===(lostFirstResponse?3:1)&&expired.at(-1).at-expired.at(-1).body.startedAt>86400000,
+    'The authoritative expiry response came from the old attempt');
+  if (lostFirstResponse) {
+    assert.deepEqual(expired.map(call=>call.body), Array(3).fill(expired[0].body)); checks++;
+  }
+  const original = expired[0].body;
+  const entered = await coverageFormState();
+  check(entered.value===original.answers.brief&&entered.firstDate===original.answers.date_start&&
+    entered.lastDate===original.answers.date_end&&entered.optionalOpen&&!await evaluate('projectQA.tracks.length'),
+    'Expiry retains the draft and counts no conversion');
+  if (lostFirstResponse) {
+    await evaluate('projectQA.mode="paused"');
+    await enterBookingButton();
+    await waitFor('document.querySelector(".booking-schema-status").textContent.includes("paused")&&document.activeElement==='+anyRefreshControl,
+      'A paused schema refresh returns focus to its recovery action');
+    await evaluate('projectQA.mode="error"');
+    await enterBookingButton();
+    await waitFor('document.querySelector(".booking-schema-status").textContent.includes("couldn’t load")&&Boolean('+anyRefreshControl+')',
+      'An unavailable refresh keeps a visible retry');
+    const unchanged = await coverageFormState();
+    check(unchanged.value===entered.value&&unchanged.firstDate===entered.firstDate&&unchanged.lastDate===entered.lastDate&&
+      await evaluate(postsExpression+'.length===3&&'+currentSubmit+'.disabled&&document.activeElement==='+anyRefreshControl),
+      'Failed schema read keeps the draft and focus on Retry without posting');
+  }
+
+  await evaluate(`projectQA.mode = 'hold';
+    projectQA.schema = { ...projectQA.schema, version: 2, digest: 'e'.repeat(64),
+      fields: [...projectQA.schema.fields, {
+        id: 'league_followup', type: 'text', label: 'Optional league notes', help: '', placeholder: '',
+        required: false, visible: true, options: []
+      }] };`);
+  await enterBookingButton();
+  await waitFor('typeof projectQA.release==="function"&&'+currentSubmit+'.disabled', 'An explicit refresh starts one schema read');
+  check(await evaluate(postsExpression+'.length==='+expired.length), 'Loading the new schema sends no pending or replacement request');
+  check(await evaluate('document.querySelector(".booking-schema-status").getAttribute("role")==="status"&&document.querySelector(".booking-schema-status").textContent.includes("Loading")'),
+    'Recovery announces the pending form read through the status region');
+  const revisedBrief = 'Film the revised playoff schedule and deliver a recap.';
+  const expectedAnswers = { ...original.answers };
+  if (lostFirstResponse) {
+    await evaluate('document.querySelector("#project-booking-deliverables-0").focus()');
+    await pressBookingKey(' ', 'Space', 32, ' ');
+    await evaluate('document.querySelector("#project-booking-location").focus();document.activeElement.select()');
+    await pressBookingKey('Backspace', 'Backspace', 8);
+    await evaluate('document.querySelector("#project-booking-brief").focus();document.activeElement.select()');
+    await cdp.send('Input.insertText', { text: revisedBrief });
+    check(await evaluate('document.activeElement.value==='+JSON.stringify(revisedBrief)+
+      '&&!document.querySelector("#project-booking-deliverables-0").checked&&document.querySelector("#project-booking-location").value===""'),
+      'Keyboard edits and clears have been applied while the refresh remains held');
+    expectedAnswers.brief = revisedBrief;
+    delete expectedAnswers.deliverables;
+    delete expectedAnswers.location;
+  }
+  await evaluate('projectQA.refreshedAt=Date.now();projectQA.release()');
+  await waitFor('document.querySelector("#project-booking-league_followup")', 'Refresh displays the current published form');
+  check(await evaluate(currentSubmit+'.disabled&&'+postsExpression+'.length==='+expired.length),
+    'The refreshed form keeps Send disabled during the minimum entry window');
+  await waitFor('!'+currentSubmit+'.disabled&&'+currentSubmit+'.textContent==="Send project request"',
+    'After the minimum entry window the visitor can explicitly send again');
+  const retained = await coverageFormState();
+  check(retained.value===expectedAnswers.brief&&retained.firstDate===entered.firstDate&&retained.lastDate===entered.lastDate&&
+    retained.optionalOpen&&retained.guidance.includes('nonconsecutive dates')&&
+    await evaluate('document.querySelector("#project-booking-deliverables-0").checked==='+!lostFirstResponse+
+      '&&document.querySelector("#project-booking-location").value==='+JSON.stringify(expectedAnswers.location ?? '')+
+      '&&'+postsExpression+'.length==='+expired.length),
+    'Refreshed form preserves the latest compatible edits, clears, dates, and coverage without submitting');
+  const focusTarget = lostFirstResponse ? '#project-booking-brief' : '.booking-form-heading';
+  check(await evaluate('document.activeElement.matches('+JSON.stringify(focusTarget)+')'),
+    lostFirstResponse ? 'The editor retains focus on the recreated Brief field' : 'Keyboard recovery moves focus to the refreshed form heading');
+  await submit();
+  await waitFor('document.querySelector("[data-form-status]").textContent.includes("saved")&&projectQA.tracks.length===1',
+    'Explicit Send accepts the newly valid request');
+  const requests = await evaluate(postsExpression);
+  const fresh = requests.at(-1);
+  check(requests.length===expired.length+1&&fresh.body.idempotencyKey!==original.idempotencyKey&&
+    fresh.body.formVersion===2&&fresh.body.formDigest==='e'.repeat(64)&&fresh.body.sportsCoverage==='multi-date'&&
+    fresh.body.startedAt>original.startedAt+86400000&&fresh.at-fresh.body.startedAt>=1500,
+    'Explicit Send uses a fresh eligible timer, current schema, and exactly one new request key');
+  assert.deepEqual(fresh.body.answers, expectedAnswers); checks++;
+  assert.deepEqual(fresh.body.attribution, original.attribution); checks++;
+}
+
+async function auditDeliveredReplay() {
+  await openSportsChoice(390, 844, 'multi-date');
+  await fillExpiringSportsRequest();
+  await submit('view');
+  await waitFor(currentSubmit+'.textContent==="Check original request"', 'A held receipt is unconfirmed');
+  await evaluate('projectQA.clockOffset=25*60*60*1000');
+  await submit('replayed');
+  await waitFor('document.querySelector("[data-form-status]").textContent.includes("saved")&&projectQA.tracks.length===1',
+    'A previously delivered request can still return its receipt after the draft window');
+  const delivered = await evaluate(postsExpression);
+  check(delivered.length===2&&delivered[1].at-delivered[1].body.startedAt>86400000&&await evaluate('!'+expiryRefreshControl),
+    'Delivered original is acknowledged with no new request and no expiry prompt');
+  assert.deepEqual(delivered[1].body, delivered[0].body); checks++;
+}
+
 async function shot(label,at='[data-project-booking]'){await evaluate(`document.querySelector(${JSON.stringify(at)}).scrollIntoView({block:'start',behavior:'instant'})`);const geometry=await evaluate(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,controls:[...document.querySelectorAll('[data-project-booking] input:not([name=website]),[data-project-booking] select,[data-project-booking] textarea,[data-project-booking] button')].filter(e=>e.getClientRects().length&&e.type!=='checkbox').map(e=>{let r=e.getBoundingClientRect();return{left:r.left,right:r.right,height:r.height}})})`);check(geometry.scrollWidth<=geometry.width+1,label+' no overflow');for(const c of geometry.controls)check(c.left>=-1&&c.right<=geometry.width+1&&c.height>=40,label+' usable control');await saveShot(label);}
 async function saveShot(label){const image=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});const name=path.join(runDir,label+'.png');writeFileSync(name,Buffer.from(image.data,'base64'));screenshots.push(name);}
 try{
@@ -455,6 +614,9 @@ try{
  for(const [width,height] of [[320,640],[390,844],[1440,1000]]){await sportsBookingFromOpening(width,height);check(await evaluate('document.querySelectorAll("form").length===1&&!document.querySelector("dialog.quick-booking")'),'one form no call modal');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Sports or athlete"'),'sports semantic preselection');await shot('form-'+width);await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===0'),'required answers block send');await fill();await evaluate(`document.querySelector('#project-booking-team_name').value='Fixture team';document.querySelector('[data-project-booking] details.inquiry-extras summary').click();document.querySelector('#project-booking-deliverables-0').click();document.querySelector('#project-booking-deliverables-1').click()`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("request is saved")','real receipt acknowledgment');const payload=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');check(payload.answers.deliverables.length===2&&payload.answers.project_type==='Sports or athlete','typed multiselect and service delivered');check(!Object.hasOwn(payload,'sportsCoverage'),'ordinary Sports booking does not infer a coverage choice');check(payload.attribution.campaignTag==='pf_campaign_123'&&payload.attribution.utmSource==='instagram','campaign identity retained');check(await evaluate('document.querySelector("#project-booking-brief").value===""&&projectQA.tracks.length===1'),'only acknowledged request clears answers and tracks');check(await evaluate('!projectQA.calls.some(c=>c.url.includes("/inquiries")||c.url.includes("quick-booking"))'),'no legacy or call double send');await shot('received-'+width,'[data-form-status]');}
  for(const failure of['timeout','view']){await navigate(390);await fill();await submit(failure);await waitFor('document.querySelector(".form-submit").textContent==="Check original request"','unknown outcome stays original');const original=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');await evaluate(`document.querySelector('#project-booking-brief').value='Newer edit that must stay local while original is checked'`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("newer edits")','exact retry preserves newer edits');assert.deepEqual(await evaluate('projectQA.calls.filter(c=>c.method==="POST").map(c=>c.body)'),[original,original]);checks++;check(await evaluate('document.querySelector("#project-booking-brief").value.startsWith("Newer edit")'),'newer edits retained');}
  await navigate(390);await fill();await evaluate(`document.querySelector('[data-show-project="wedding"]').click()`);await waitFor('document.querySelector("[data-stage-screen]").open','real cinema opened');await evaluate(`document.querySelector('[data-cinema-inquiry]').click()`);await waitFor('!document.querySelector("[data-stage-screen]").open','film handoff closes cinema');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Wedding or milestone"&&document.querySelector("#project-booking-brief").value.includes("full game")&&document.activeElement.id==="contact"'),'film handoff preserves brief and semantic selection without reload');
+ await auditExpiredBooking(390,844,true);
+ await auditExpiredBooking(1440,1000,false);
+ await auditDeliveredReplay();
  await navigate(390);await fill();await submit('input');await waitFor('document.querySelector("[data-form-status]").textContent.includes("Check your answers")','preclaim validation editable');check(await evaluate('!document.querySelector("#project-booking-brief").disabled&&document.querySelector("#project-booking-brief").value.includes("full game")'),'invalid submission keeps answers');
  await navigate(390);await fill();await submit('conflict');await waitFor('document.querySelector(".form-submit").disabled&&[...document.querySelectorAll("button")].some(e=>e.textContent==="Review updated questions")','stale schema requires explicit review');await evaluate(`projectQA.schema.version=2;projectQA.schema.digest='e'.repeat(64);projectQA.schema.fields.unshift({id:'approval',type:'checkbox',label:'Owner custom approval',help:'A required published question',placeholder:'',required:true,visible:true,options:[]});[...document.querySelectorAll('button')].find(e=>e.textContent==='Review updated questions').click()`);await waitFor('document.querySelector("#project-booking-approval")&&!document.querySelector(".form-submit").disabled','owner custom field loaded');check(await evaluate('document.querySelector("#project-booking-brief").value.includes("full game")'),'schema refresh preserves common answers');await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===1'),'required owner question cannot be bypassed');await evaluate(`document.querySelector('#project-booking-approval').click()`);await submit();await waitFor('projectQA.calls.filter(c=>c.method==="POST").length===2&&document.querySelector("[data-form-status]").textContent.includes("saved")','custom answer submitted');check(await evaluate('projectQA.calls.filter(c=>c.method==="POST")[1].body.answers.approval===true'),'typed owner answer');
  await navigate(390);await evaluate(`projectQA.controller.destroy();projectQA.mode='error';projectQA.controller=projectQA.mount()`);await waitFor('document.querySelector(".booking-schema-status").textContent.includes("couldn’t load")','config error visible');check(await evaluate('document.querySelector(".form-submit").disabled'),'schema failure cannot use legacy endpoint');await evaluate(`projectQA.mode='ready';[...document.querySelectorAll('button')].find(e=>e.textContent==='Retry loading the form').click()`);await waitFor('!document.querySelector(".form-submit").disabled','explicit config recovery');

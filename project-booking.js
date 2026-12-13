@@ -1,4 +1,5 @@
 const API = 'https://app.phantomforce.online/api/public/chicagoshots/booking-form';
+const MIN_SUBMISSION_AGE_MS = 1500;
 const ID = /^[a-z][a-z0-9_]{0,59}$/;
 const OPAQUE = /^[A-Za-z0-9_-]{43}$/;
 const DIGEST = /^[a-f0-9]{64}$/;
@@ -65,6 +66,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   const coverage = projects.length === 1 && projects[0] === 'sports' &&
     modes.length === 1 && Object.hasOwn(SPORTS_BRIEF_GUIDANCE, modes[0]) ? modes[0] : '';
   let published = null, activeFields = new Map(), mounted = true, busy = false, loading = false, stale = false, uncertain = false, attempt = null, controller = null, generation = 0, startedAt = Date.now(), previous = new Map(), removed = [];
+  let refreshTimer;
   const initialRoles = new Map();
   const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
   const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
@@ -74,7 +76,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   function node(tag, value, className) { const result = doc.createElement(tag); if (value !== undefined) result.textContent = value; if (className) result.className = className; return result; }
   function current(run) { return mounted && form.isConnected && generation === run; }
   function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
-  function updateSubmit() { submit.disabled = loading || busy || !published?.enabled || stale; submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request'; }
+  function updateSubmit() { submit.disabled = loading || busy || !published?.enabled || stale || refreshTimer !== undefined; submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request'; }
   function collect() {
     const answers = {};
     for (const [id, entry] of activeFields) { const value = entry.read(); if (value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)) answers[id] = value; }
@@ -82,8 +84,18 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   }
   function remember() {
     if (!published) {
-      for (const [name, role] of Object.entries(LEGACY_ROLES)) { const input = form.elements.namedItem(name); if (input?.value) initialRoles.set(role, input.value); }
-    } else for (const [id, value] of Object.entries(collect())) previous.set(id, { type: activeFields.get(id).field.type, value });
+      for (const [name, role] of Object.entries(LEGACY_ROLES)) {
+        const input = form.elements.namedItem(name);
+        if (input?.value) initialRoles.set(role, input.value);
+        else if (input) initialRoles.delete(role);
+      }
+    } else {
+      for (const [id, { field }] of activeFields) {
+        const saved = previous.get(id);
+        if (saved?.type === field.type && projectBookingAnswerValid({ ...field, required: false }, saved.value)) previous.delete(id);
+      }
+      for (const [id, value] of Object.entries(collect())) previous.set(id, { type: activeFields.get(id).field.type, value });
+    }
   }
   function buildField(field) {
     const id = `project-booking-${field.id}`, wide = ['textarea', 'multiselect', 'checkbox'].includes(field.type) || ['brief', 'reference', 'location', 'deliverables'].includes(field.role);
@@ -219,13 +231,41 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   }
   async function load() {
     if (!mounted || busy || loading) return;
-    remember(); const run = ++generation; loading = true; retry.hidden = true; schemaStatus.textContent = 'Loading the current project questions…'; updateSubmit();
-    try { const next = parseProjectBookingForm(await request()); if (!current(run)) return; render(next); message(); }
-    catch { if (current(run)) { schemaStatus.textContent = 'We couldn’t load the current project questions. Your entries are still here. Retry or email booking@chicagoshots.com.'; retry.hidden = false; retry.textContent = 'Retry loading the form'; } }
+    const fromRetry = doc.activeElement === retry;
+    const run = ++generation; loading = true; retry.hidden = true; schemaStatus.textContent = 'Loading the current project questions…'; updateSubmit();
+    try {
+      const next = parseProjectBookingForm(await request());
+      if (!current(run)) return;
+      const refreshing = Boolean(published && next.enabled);
+      remember();
+      if (refreshing) {
+        startedAt = Date.now();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          refreshTimer = undefined;
+          if (mounted) updateSubmit();
+        }, MIN_SUBMISSION_AGE_MS);
+      }
+      render(next);
+      message(refreshing ? 'Form refreshed. Review your answers, then send your request.' : '');
+      if (fromRetry && doc.activeElement === doc.body) {
+        if (next.enabled) {
+          heading.tabIndex = -1;
+          heading.focus();
+        } else retry.focus();
+      }
+    } catch {
+      if (current(run)) {
+        schemaStatus.textContent = 'We couldn’t load the current project questions. Your entries are still here. Retry or email booking@chicagoshots.com.';
+        retry.hidden = false;
+        retry.textContent = 'Retry loading the form';
+        if (fromRetry && doc.activeElement === doc.body) retry.focus();
+      }
+    }
     finally { if (current(run)) { loading = false; updateSubmit(); } }
   }
   async function send(event) {
-    event.preventDefault(); if (!mounted || loading || busy || !published?.enabled || stale) return;
+    event.preventDefault(); if (!mounted || loading || busy || !published?.enabled || stale || refreshTimer !== undefined) return;
     let answers = collect();
     if (!uncertain) {
       for (const [, entry] of activeFields) { const value = entry.read(); if (!projectBookingAnswerValid(entry.field, value)) { entry.input.setCustomValidity(`Check ${entry.field.label}.`); entry.input.reportValidity(); return; } entry.input.setCustomValidity(''); }
@@ -254,6 +294,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       }
     }
     const original = attempt, run = ++generation;
+    let focusRetry = false;
     busy = true; form.classList.add('is-sending'); form.setAttribute('aria-busy', 'true'); message(uncertain ? 'Checking the original project request…' : 'Sending your project request…');
     const controls = [...form.querySelectorAll('input, select, textarea, button')].map(control => [control, control.disabled]); for (const [control] of controls) control.disabled = true;
     try {
@@ -273,10 +314,26 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     } catch (error) {
       if (!current(run) || attempt !== original) return;
       if (error.status === 400 && error.code === 'PROJECT_BOOKING_INPUT') { uncertain = false; message('Check your answers, then try again. Your entries are still here.', true); }
-      else if (error.status === 409 && ['PROJECT_BOOKING_CONFLICT', 'PROJECT_BOOKING_PAUSED'].includes(error.code)) { uncertain = false; stale = true; message('The project questions changed. Review the current form before sending; your answers will be kept where they still apply.', true); retry.hidden = false; retry.textContent = 'Review updated questions'; }
+      else if (error.status === 409 && ['PROJECT_BOOKING_EXPIRED', 'PROJECT_BOOKING_CONFLICT', 'PROJECT_BOOKING_PAUSED'].includes(error.code)) {
+        const expired = error.code === 'PROJECT_BOOKING_EXPIRED';
+        uncertain = false;
+        stale = true;
+        message(expired ? 'This form expired while it was open. Refresh it to keep your answers, then send your request.'
+          : 'The project questions changed. Review the current form before sending; your answers will be kept where they still apply.', true);
+        retry.hidden = false;
+        retry.textContent = expired ? 'Refresh the form' : 'Review updated questions';
+        focusRetry = expired && (doc.activeElement === doc.body || form.contains(doc.activeElement));
+      }
       else { uncertain = true; message('We couldn’t confirm receipt. Check the original request before sending any changes. Your entries are still here.', true); }
     } finally {
-      if (current(run)) { busy = false; for (const [control, disabled] of controls) if (control.isConnected) control.disabled = disabled; form.classList.remove('is-sending'); form.removeAttribute('aria-busy'); updateSubmit(); }
+      if (current(run)) {
+        busy = false;
+        for (const [control, disabled] of controls) if (control.isConnected) control.disabled = disabled;
+        form.classList.remove('is-sending');
+        form.removeAttribute('aria-busy');
+        updateSubmit();
+        if (focusRetry) retry.focus();
+      }
     }
   }
   function chooseProject(event) {
@@ -295,6 +352,6 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   form.addEventListener('change', onChange); form.addEventListener('invalid', onInvalid, true); form.addEventListener('reset', onReset);
   form.addEventListener('submit', send); form.addEventListener('input', onInput); form.addEventListener('chicagoshots:project-select', chooseProject); retry.addEventListener('click', onRetry);
   void load();
-  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('change', onChange); form.removeEventListener('invalid', onInvalid, true); form.removeEventListener('reset', onReset); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
+  return { destroy() { if (!mounted) return; mounted = false; generation++; controller?.abort(); clearTimeout(refreshTimer); form.removeEventListener('submit', send); form.removeEventListener('input', onInput); form.removeEventListener('change', onChange); form.removeEventListener('invalid', onInvalid, true); form.removeEventListener('reset', onReset); form.removeEventListener('chicagoshots:project-select', chooseProject); retry.removeEventListener('click', onRetry); schemaStatus.remove(); retry.remove(); submit.disabled = true; activeFields.clear(); previous.clear(); initialRoles.clear(); attempt = null; removed = []; } };
 }
 export const projectBookingController = typeof document !== 'undefined' ? mountProjectBooking() : null;
