@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,follow">
+    <meta name="theme-color" content="#0b0c0d">
+    <title>Request a Quote | ChicagoShots</title>
+    <link rel="preconnect" href="https://app.phantomforce.online" crossorigin>
+    <link rel="stylesheet" href="../styles.css?v=20261213-contact">
+    <link rel="stylesheet" href="../studio-mark.css?v=20261203">
+    <link rel="stylesheet" href="../project-booking.css?v=20261213-request-receipt">
+    <link rel="stylesheet" href="request.css?v=20261213-fast-quote">
+  </head>
+  <body class="home request-page">
+    <a class="skip-link" href="#contact">Skip to quote request</a>
+    <header class="request-header">
+      <nav class="request-shell" aria-label="Main navigation">
+        <a class="brand" href="../" aria-label="ChicagoShots home">
+          <span class="studio-mark">Chicago<em>Shots</em></span>
+        </a>
+        <a class="request-sports" href="../sports/">Sports portfolio</a>
+      </nav>
+    </header>
+    <main class="request-shell request-layout" id="contact" aria-labelledby="request-heading" tabindex="-1">
+      <div class="request-intro">
+        <h1 id="request-heading">Request a quote</h1>
+        <p>Share what you need covered and any dates you know.</p>
+        <a class="request-email" href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>
+      </div>
+      <form id="inquiry-details" class="inquiry-form" data-inquiry data-project-booking data-endpoint="https://app.phantomforce.online/api/public/chicagoshots/inquiries" method="post" novalidate>
+        <div class="form-grid">
+          <label><span>Your name <span aria-hidden="true">*</span></span><input name="name" autocomplete="name" required></label>
+          <label><span>Email <span aria-hidden="true">*</span></span><input name="email" type="email" autocomplete="email" required></label>
+          <label><span>Project type <span aria-hidden="true">*</span></span><select name="project_type" required><option value="">Choose one</option><option>Wedding or milestone</option><option>Conference or event</option><option>Podcast or expert series</option><option>Sports or athlete</option><option>Brand or business content</option><option>Other production</option></select></label>
+          <label><span>Preferred date</span><input name="event_date" type="date"></label>
+          <label class="form-wide"><span>Location</span><input name="location" placeholder="Venue, neighborhood, or city"></label>
+          <label class="form-wide"><span>Tell us about your project <span aria-hidden="true">*</span></span><textarea name="message" rows="4" minlength="10" required placeholder="What are we filming, and what would you like delivered?"></textarea></label>
+          <details class="form-wide inquiry-extras">
+            <summary>Add optional details</summary>
+            <div class="form-grid">
+              <label><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+              <label><span>Estimated budget</span><select name="budget"><option value="">Still deciding</option><option>Under $2,500</option><option>$2,500–$5,000</option><option>$5,000–$10,000</option><option>$10,000–$25,000</option><option>$25,000+</option></select></label>
+              <label class="form-wide"><span>How did you hear about us?</span><input name="referral"></label>
+            </div>
+          </details>
+          <label class="form-trap" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button class="button button-ink form-submit" type="submit" disabled>Send project request</button>
+        <p class="form-note">Your request starts the booking process. Coverage is confirmed after we agree on the details.</p>
+        <p class="form-note">Form responses stay out of site analytics.</p>
+        <p class="form-status" data-form-status role="status"></p>
+        <noscript><p>To send your project details, email <a href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>.</p></noscript>
+      </form>
+    </main>
+    <script src="../website-analytics.js?v=20261213-fast-quote"></script>
+    <script src="../script.js?v=20261207-project"></script>
+    <script type="module" src="../project-booking.js?v=20261213-request-receipt"></script>
+  </body>
+</html>

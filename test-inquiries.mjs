@@ -6,12 +6,15 @@ import { randomUUID } from 'node:crypto';
 // Every request and timer is intercepted. No real inquiry or analytics is sent.
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 const measurement = fs.readFileSync(new URL('./website-analytics.js', import.meta.url), 'utf8');
-for (const path of ['./index.html', './sports/index.html', './sports/elgin-steelers-playoffs/index.html',
-  './sports/football-coverage/index.html', './sports/basketball-coverage/index.html', './portfolio/index.html', './reviews/index.html']) {
+const fastQuotePages = new Set(['./request/index.html', './sports/index.html', './sports/football-coverage/index.html',
+  './sports/basketball-coverage/index.html']);
+for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html', './portfolio/index.html', './reviews/index.html',
+  ...fastQuotePages]) {
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  assert.match(trackers[0][0], /website-analytics\.js\?v=20261213-basketball-coverage"/u);
+  const analyticsVersion = fastQuotePages.has(path) ? '20261213-fast-quote' : '20261213-basketball-coverage';
+  assert.ok(trackers[0][0].endsWith('?v=' + analyticsVersion + '"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -324,7 +327,7 @@ for (const [route, proofLink, campaign] of [
   ['/sports/basketball-coverage', '#basketball-film-title', 'fvpd-winter-basketball'],
 ]) {
   const canonical = 'https://chicagoshots.com' + route + '/';
-  const bookingLink = '../../?project=sports&coverage=multi-date#contact';
+  const bookingLink = '../../request/?project=sports&coverage=multi-date#contact';
   const direct = fixture({ pathname: route + '/', search: '', referrer: '', measurementOnly: true });
   assert.equal(direct.fields().landing_url, canonical);
   assert.deepEqual(direct.calls.map(({ payload }) => [payload.page, payload.event, payload.source]),
@@ -335,20 +338,21 @@ for (const [route, proofLink, campaign] of [
     referrer: 'https://mail.example.test/thread?private=hidden', measurementOnly: true });
   tagged.click(proofLink);
   tagged.click(bookingLink);
-  tagged.click('../../?project=sports&coverage=single-game#contact');
+  tagged.click('../../request/?project=sports&coverage=single-game#contact');
   assert.deepEqual(tagged.calls.map(({ payload }) => [payload.page, payload.event, payload.source, payload.campaign]), [
     [route, 'page_view', 'email', 'fall_league'],
     [route, 'cta_click', 'email', 'fall_league'],
     [route, 'cta_click', 'email', 'fall_league'],
   ], 'Both relative booking links count and the example link leaves the booking count unchanged on ' + route);
   assert.ok(tagged.calls.every(({ payload }) => payload.sports_opening_available === undefined));
-  const booking = fixture({ sharedValues: tagged.values, search: '?project=sports&coverage=multi-date',
+  const booking = fixture({ sharedValues: tagged.values, pathname: '/request/', search: '?project=sports&coverage=multi-date',
     referrer: canonical, measurementOnly: true });
   assert.equal(booking.fields().landing_url, canonical);
   assert.equal(booking.fields().referrer_url, 'https://mail.example.test');
   assert.equal(booking.fields().utm_campaign, campaign);
   assert.equal(booking.fields().campaign_tag, 'fall_league');
   assert.equal(booking.calls[0].payload.session, tagged.calls[0].payload.session);
+  assert.equal(booking.calls[0].payload.page, '/request');
   assert.ok(!JSON.stringify([...tagged.values]).includes('private=hidden'));
 
   const initial = fixture({ pathname: '/', search: '?utm_source=instagram&utm_campaign=homepage', referrer: '',
@@ -360,7 +364,7 @@ for (const [route, proofLink, campaign] of [
     [route, 'page_view', 'instagram', 'homepage'],
     [route, 'cta_click', 'instagram', 'homepage'],
   ]);
-  const internalBooking = fixture({ sharedValues: initial.values, search: '?project=sports&coverage=multi-date',
+  const internalBooking = fixture({ sharedValues: initial.values, pathname: '/request/', search: '?project=sports&coverage=multi-date',
     referrer: canonical, measurementOnly: true });
   assert.equal(internalBooking.fields().landing_url, 'https://chicagoshots.com/',
     'Internal coverage navigation keeps the original website landing on ' + route);
@@ -429,14 +433,23 @@ for (const [referrer, source] of [
   const f = fixture({ search: '', referrer });
   assert.equal(f.calls[0].payload.source, source);
 }
-for (const href of ['https://attacker.example/#contact', '#sports-reels', 'mailto:elsewhere@example.com', 'https://calendar.app.google.attacker.example/book']) {
+for (const href of ['https://attacker.example/#contact', 'https://attacker.example/request/#contact', '/request/other/#contact',
+  '/request/#other', '#sports-reels', 'mailto:elsewhere@example.com', 'https://calendar.app.google.attacker.example/book']) {
   const f = fixture(); f.click(href);
   assert.equal(f.calls.length, 1, 'Unrelated links are not booking conversions');
 }
 for (const href of ['#contact', '/?project=sports#contact', '/?project=sports&coverage=single-game#contact',
-  '/?project=sports&coverage=multi-date#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
+  '/?project=sports&coverage=multi-date#contact', '/request/?project=sports&coverage=single-game#contact',
+  '/request/?project=sports&coverage=multi-date#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
   const f = fixture(); f.click(href);
   assert.equal(f.calls.at(-1).payload.event, 'cta_click');
+}
+{
+  const direct = fixture({ pathname: '/request/', search: '?project=sports&coverage=single-game&utm_source=email&utm_campaign=direct_quote',
+    referrer: '', measurementOnly: true });
+  assert.equal(direct.fields().landing_url, 'https://chicagoshots.com/request/');
+  assert.equal(direct.fields().utm_campaign, 'direct_quote');
+  assert.deepEqual(direct.calls.map(({ payload }) => [payload.page, payload.event]), [['/request', 'page_view']]);
 }
 {
   const f = fixture({ search: '?utm_source=private%40example.com&utm_campaign=' + 'x'.repeat(81) + '&pf_campaign=%3Cscript%3E', referrer: '' });
