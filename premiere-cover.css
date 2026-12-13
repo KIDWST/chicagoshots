@@ -117,11 +117,6 @@ html[data-page-motion="off"]:has(.home > #main:target) { scroll-behavior: auto; 
   gap: clamp(.7rem, 2.25vw, 1.6rem);
   margin-block-start: clamp(.85rem, 1.8vw, 1.4rem);
 }
-.home .cover-scroll-rail::before {
-  content: "";
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--cover-mat-border));
-}
 .home .cover-sports-link {
   display: inline-flex;
   align-items: center;
@@ -134,6 +129,7 @@ html[data-page-motion="off"]:has(.home > #main:target) { scroll-behavior: auto; 
   text-decoration: underline;
   text-underline-offset: .22em;
 }
+.home .cover-sports-quote { justify-self: start; text-align: start; }
 .home .cover-sports-link:is(:hover, :focus-visible) { color: var(--premiere-red); }
 .home .cover-sports-link:focus-visible {
   outline: 2px solid var(--premiere-paper);

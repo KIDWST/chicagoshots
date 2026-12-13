@@ -29,7 +29,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261203">
     <link rel="stylesheet" href="../studio-cover.css?v=20261203">
-    <link rel="stylesheet" href="portfolio.css?v=20261213-watch">
+    <link rel="stylesheet" href="portfolio.css?v=20261213-sports-quotes">
     <link rel="stylesheet" href="photo-carousel.css?v=20261210-motion">
     <link rel="stylesheet" href="../magic-motion.css?v=20261201-lettering">
     <link rel="stylesheet" href="../magic-interactions.css?v=20261201-magic">
@@ -96,6 +96,7 @@
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="ehs-holiday-2025-film" hidden>Theater view</button>
                 <a href="../assets/sports-films/ehs-holiday-2025.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open EHS Holiday Tournament 2025 video directly in a new tab">Open video</a>
+                <a href="../?project=sports&amp;coverage=multi-date#contact" data-sports-film-inquiry>Request tournament coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="ehs-holiday-2025-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -118,7 +119,7 @@
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="elgin-steelers-playoffs-film" hidden>Theater view</button>
                 <a href="../assets/sports-films/elgin-steelers-playoffs.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Elgin Steelers Playoffs video directly in a new tab">Open video</a>
                 <a href="elgin-steelers-playoffs/" data-elgin-watch-link>Watch Elgin Steelers Playoffs</a>
-                <a href="../?project=sports#contact" data-sports-film-inquiry>Request game coverage</a>
+                <a href="../?project=sports&amp;coverage=single-game#contact" data-sports-film-inquiry>Request game coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="elgin-steelers-playoffs-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -182,6 +183,7 @@
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="hawks-film" hidden>Theater view</button>
                 <a href="../assets/football/hawks-2025-mix.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Hawks 2025 Mix video directly in a new tab">Open video</a>
                 <a href="https://www.youtube.com/watch?v=ja23tQMdJ0A" target="_blank" rel="noopener" aria-label="Watch the original Hawks 2025 Mix on Chicago Shots’ YouTube channel">Watch on YouTube</a>
+                <a href="../?project=sports&amp;coverage=multi-date#contact" data-sports-film-inquiry>Request league coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="hawks-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -447,12 +449,23 @@
         </div>
       </section>
 
-      <section class="shell sports-booking" aria-labelledby="sports-booking-heading">
+      <section class="shell sports-booking" id="request-coverage" aria-labelledby="sports-booking-heading">
         <div>
-          <h2 id="sports-booking-heading">Plan your game-day coverage</h2>
-          <p>Share your team, venue, and schedule. Let us know which games to cover and whether you need a recap film, vertical clips, or action photos.</p>
+          <h2 id="sports-booking-heading">Get a coverage quote</h2>
+          <p>Share your team, venue, and any dates you know.</p>
         </div>
-        <a class="button sports-book" href="../?project=sports#contact">Request coverage</a>
+        <div class="sports-booking-options">
+          <div class="sports-booking-option">
+            <h3>One game</h3>
+            <p>Ask for a recap film, vertical highlights, or action photos from one matchup.</p>
+            <a class="button sports-book" href="../?project=sports&amp;coverage=single-game#contact" data-sports-quote="single-game">Request game coverage</a>
+          </div>
+          <div class="sports-booking-option" id="league-tournament-coverage">
+            <h3>League or tournament</h3>
+            <p>Pick the games, rounds, or dates you want covered. Tell us whether you need one recap or edits from each date.</p>
+            <a class="button sports-book" href="../?project=sports&amp;coverage=multi-date#contact" data-sports-quote="multi-date">Request league or tournament coverage</a>
+          </div>
+        </div>
       </section>
     </main>
 

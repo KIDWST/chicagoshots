@@ -67,9 +67,76 @@ async function anchorPoint(selector, scroll = false) {
     const { left, right, top, bottom, width, height } = link.getBoundingClientRect();
     const x = left + width / 2;
     const y = top + height / 2;
-    return { x, y, left, right, top, bottom, height, href: link.pathname + link.search + link.hash,
-      hit: link.contains(document.elementFromPoint(x, y)) };
+    return { x, y, left, right, top, bottom, height, label: link.textContent.trim(),
+      href: link.pathname + link.search + link.hash, hit: link.contains(document.elementFromPoint(x, y)) };
   })()`);
+}
+
+async function quoteLink(selector, width, height, coverage, { label, scroll = false } = {}) {
+  const point = await anchorPoint(selector, scroll);
+  const expected = '/?project=sports' + (coverage ? '&coverage=' + coverage : '') + '#contact';
+  check(point.href === expected && (!label || point.label === label) && point.hit && point.height >= 44 &&
+    point.left >= 0 && point.right <= width && point.top >= 0 && point.bottom <= height,
+    'Booking action is native, visible and clickable at ' + width + '×' + height + ': ' + JSON.stringify(point));
+  return point;
+}
+
+async function followQuoteLink(point, coverage) {
+  await clickPoint(point);
+  await waitFor('location.pathname + location.search + location.hash === ' + JSON.stringify(point.href) +
+    '&&window.projectQA?.ready&&document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"'+
+    '&&!document.querySelector(".form-submit")?.disabled', 'Quote link opens the existing Sports booking form in the expected mode');
+  const form = await coverageFormState();
+  const guidance = coverage === 'multi-date' ? 'nonconsecutive dates' : 'which game and venue';
+  check(form.value === '' && form.firstDate === '' && form.lastDate === '' &&
+    (coverage ? form.guidance.includes(guidance) && form.optionalLastDate === (coverage === 'single-game') : form.guidance === '') &&
+    await evaluate('projectQA.calls.length===1&&projectQA.calls[0].method==="GET"'),
+    'The Sports booking form starts with the intended date layout, while opening it only reads the schema');
+}
+
+async function verifyProofQuoteLinks(width, height) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  const samples = [
+    { anchor: '#ehs-holiday-2025-film', label: 'Request tournament coverage', coverage: 'multi-date', activateAt: 320 },
+    { anchor: '#hawks-film', label: 'Request league coverage', coverage: 'multi-date', activateAt: 1440 },
+    { anchor: '#elgin-steelers-playoffs-film', label: 'Request game coverage', coverage: 'single-game', activateAt: 390 },
+  ];
+  for (const { anchor, label, coverage, activateAt } of samples) {
+    const selector = anchor + ' a[data-sports-film-inquiry]';
+    await cdp.send('Page.navigate', { url: origin + '/sports/' + anchor });
+    await waitFor('location.pathname==="/sports/"&&location.hash===' + JSON.stringify(anchor) +
+      '&&document.querySelector('+JSON.stringify(selector)+')', 'The original film anchor contains a contextual quote link');
+    await evaluate('document.fonts.ready.then(() => true)');
+    const point = await quoteLink(selector, width, height, coverage, { label });
+    if (width !== activateAt) continue;
+    await followQuoteLink(point, coverage);
+    await fill();
+    await evaluate('document.querySelector("#project-booking-team_name").value="Fixture team"');
+    await submit();
+    await waitFor('document.querySelector("[data-form-status]").textContent.includes("saved")',
+      'The explicit sample quote route sends one synthetic booking request');
+    const requests = await evaluate(postsExpression);
+    check(requests.length === 1 && requests[0].body.sportsCoverage === coverage &&
+      requests[0].body.answers.project_type === 'Sports or athlete' &&
+      !Object.hasOwn(requests[0].body.answers, 'date_start') && !Object.hasOwn(requests[0].body.answers, 'date_end'),
+      'Sample quote preserves the visitor’s selected path independently of optional dates');
+  }
+
+  await cdp.send('Page.navigate', { url: origin + '/sports/#request-coverage' });
+  await waitFor('location.pathname==="/sports/"&&location.hash==="#request-coverage"&&document.querySelector("#request-coverage [data-sports-quote]")',
+    'Sports footer has a direct quote options anchor');
+  await evaluate('document.fonts.ready.then(() => true)');
+  await quoteLink('#request-coverage a[data-sports-quote="single-game"]', width, height, 'single-game', { scroll: true });
+  const series = await quoteLink('#request-coverage #league-tournament-coverage a[data-sports-quote="multi-date"]',
+    width, height, 'multi-date', { scroll: true });
+  if (width === 320 || width === 1440) await saveShot('sports-quote-footer-' + width);
+  if (width === 390) await followQuoteLink(series, 'multi-date');
+}
+
+async function verifyHomeSportsQuote() {
+  await navigate(390);
+  const point = await quoteLink('.cover-scroll-rail a[data-home-sports-quote]', 390, 844, null, { label: 'Request sports coverage' });
+  await followQuoteLink(point, null);
 }
 
 async function verifyElginWatch(width, height) {
@@ -102,9 +169,9 @@ async function verifyElginWatch(width, height) {
     const inlineVideo = card.querySelector('video source');
     return { file: new URL(inlineVideo.src).pathname, player: inlineVideo.parentElement.controls || !card.querySelector('[data-film-start]').hidden,
       directFile: new URL(card.querySelector('[data-film-source]').href).pathname,
-      inquiry: card.querySelector('[data-sports-film-inquiry]').hash };
+      inquiry: card.querySelector('[data-sports-film-inquiry]').search + card.querySelector('[data-sports-film-inquiry]').hash };
   })()`);
-  check(oldCard.file === elginFilmPath && oldCard.directFile === elginFilmPath && oldCard.player && oldCard.inquiry === '#contact',
+  check(oldCard.file === elginFilmPath && oldCard.directFile === elginFilmPath && oldCard.player && oldCard.inquiry === '?project=sports&coverage=single-game#contact',
     'Original Elgin film anchor, inline viewer, direct MP4, and inquiry stay available: ' + JSON.stringify(oldCard));
   const watchLink = await anchorPoint('[data-elgin-watch-link]', true);
   check(watchLink.href === elginWatchPath && watchLink.hit, 'Elgin card exposes the dedicated watch page as a normal link');
@@ -180,20 +247,22 @@ async function sportsBookingFromOpening(width,height) {
     const controls=[...document.querySelectorAll('.cover-scroll-rail a')].map(link=>{
       const {left,right,top,bottom,width,height}=link.getBoundingClientRect();
       const x=left+width/2,y=top+height/2;
-      return {href:link.getAttribute('href'),label:link.getAttribute('aria-label')||link.textContent.trim(),
+      return {href:link.getAttribute('href'),destination:link.pathname+link.search+link.hash,label:link.getAttribute('aria-label')||link.textContent.trim(),
         left,right,top,bottom,x,y,hit:link.contains(document.elementFromPoint(x,y))};
     });
     return {controls,scrollY,viewport:{width:innerWidth,height:innerHeight}};
   })()`);
-  const [scroll,sports]=opening.controls;
-  check(opening.controls.length===2&&scroll.href==='#main'&&scroll.label==='Scroll down to the studio',
-    'first-screen rail keeps the existing scroll arrow');
-  check(sports.href==='sports/'&&sports.label==='Sports coverage',
-    'opening Sports coverage links directly to the canonical relative route without attribution parameters');
+  const [quote,scroll,sports]=opening.controls;
+  check(opening.controls.length===3&&quote.destination==='/?project=sports#contact'&&quote.label==='Request sports coverage'&&
+    scroll.href==='#main'&&scroll.label==='Scroll down to the studio',
+    'The first-screen rail offers a direct generic Sports quote and preserves the scroll arrow');
+  check(sports.href==='sports/'&&sports.label==='Sports portfolio',
+    'The first-screen portfolio shortcut retains its canonical relative address');
+  const separated = opening.controls.every((control,index)=>opening.controls.slice(index+1).every(other=>
+    control.right<=other.left||other.right<=control.left||control.bottom<=other.top||other.bottom<=control.top));
   check(opening.scrollY===0&&opening.viewport.width===width&&opening.viewport.height===height&&
-    opening.controls.every(control=>control.hit&&control.left>=0&&control.right<=width&&control.top>=0&&control.bottom<=height)&&
-    (scroll.right<=sports.left||sports.right<=scroll.left||scroll.bottom<=sports.top||sports.bottom<=scroll.top),
-    'both opening rail actions fit and are clickable at '+width+' × '+height+' '+JSON.stringify(opening));
+    opening.controls.every(control=>control.hit&&control.left>=0&&control.right<=width&&control.top>=0&&control.bottom<=height)&&separated,
+    'All three opening rail actions fit without overlap and are clickable at '+width+' × '+height+' '+JSON.stringify(opening));
   if(width===320)await saveShot('home-sports-320x640');
   await clickPoint(sports);
   await waitFor('location.pathname==="/sports/"&&!location.search&&!location.hash&&document.querySelector("#sports-heading")',
@@ -445,11 +514,8 @@ try{
    await waitFor('location.pathname === "/sports/" && document.querySelector("#elgin-steelers-playoffs-film")', 'Elgin film opened from its public link');
    const linkSelector = '#elgin-steelers-playoffs-film a[data-sports-film-inquiry]';
    check(await evaluate('document.querySelectorAll(' + JSON.stringify(linkSelector) + ').length === 1'), 'one inquiry link next to the Elgin film');
-   check(await evaluate(`(() => { const link = document.querySelector(${JSON.stringify(linkSelector)}); const target = new URL(link.href); const rect = link.getBoundingClientRect(); return rect.height >= 1 && rect.top >= 0 && rect.bottom <= innerHeight && target.origin === location.origin && target.pathname === '/' && target.search === '?project=sports' && target.hash === '#contact'; })()`), 'Elgin link targets the existing Sports booking form');
-   await evaluate('document.querySelector(' + JSON.stringify(linkSelector) + ').click()');
-   await waitFor('location.search === "?project=sports" && location.hash === "#contact" && window.projectQA?.ready && document.querySelector("#project-booking-name") && !document.querySelector(".form-submit").disabled', 'Elgin link opens the configured booking form');
-   check(await evaluate('document.querySelector("#project-booking-project_type").value === "Sports or athlete"'), 'film inquiry selects Sports');
-   check(await evaluate('projectQA.calls.some(call => call.method === "GET") && projectQA.calls.every(call => call.method === "GET")'), 'opening a film inquiry only reads the published schema');
+   const elginInquiry = await quoteLink(linkSelector, width, width < 500 ? 844 : 1000, 'single-game', { label: 'Request game coverage' });
+   await followQuoteLink(elginInquiry, 'single-game');
    const compact = await evaluate(`(() => {
      const form = document.querySelector('[data-project-booking]');
      const details = form.querySelector('details.inquiry-extras');
@@ -473,6 +539,8 @@ try{
    check(await evaluate(`(() => { const details = document.querySelector('[data-project-booking] details.inquiry-extras'); return details.open && [...details.querySelectorAll('[name^="answer_"]')].every(input => input.getClientRects().length > 0 && !input.disabled); })()`), 'opening the disclosure restores access to every optional field');
    check(await evaluate('projectQA.calls.every(call => call.method === "GET")'), 'reviewing optional details does not submit');
  }
+ for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyProofQuoteLinks(width, height);
+ await verifyHomeSportsQuote();
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyElginWatch(width, height);
  await openSportsChoice(320,640,'single-game');
  const singleGame=await coverageFormState();

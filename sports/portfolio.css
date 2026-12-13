@@ -371,10 +371,8 @@
 .sports-portfolio .sports-reel-status:not(:empty) { margin-top: .65rem; }
 
 .sports-portfolio .sports-booking {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem 2rem;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
   margin-bottom: clamp(2.65rem, 5vw, 5rem);
   padding: clamp(1.6rem, 4vw, 3rem);
   border: 1px solid var(--sports-line);
@@ -382,7 +380,28 @@
 }
 .sports-portfolio .sports-booking h2 { font-size: clamp(2.3rem, 4.4vw, 4.65rem); line-height: .97; }
 .sports-portfolio .sports-booking p { margin-top: .6rem; color: var(--sports-muted); }
-.sports-portfolio .sports-booking a { flex: 0 0 auto; }
+.sports-portfolio .sports-booking-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+.sports-portfolio .sports-booking-option {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: .85rem;
+  min-width: 0;
+  border-top: 1px solid #10110f66;
+  padding-top: 1rem;
+}
+.sports-portfolio .sports-booking-option h3 { margin: 0; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.1; }
+.sports-portfolio .sports-booking-option .button {
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
 
 @media (max-width: 850px) {
   .sports-portfolio .sports-section-heading { align-items: start; flex-direction: column; }
@@ -397,7 +416,7 @@
   .sports-portfolio .sports-film-grid { grid-template-columns: minmax(0, 1fr); }
   .sports-portfolio .sports-film-lead { grid-template-columns: minmax(0, 1fr); }
   .sports-portfolio .reel-carousel.is-enhanced :is([data-reel-offset="-2"], [data-reel-offset="2"]) { visibility: hidden; }
-  .sports-portfolio .sports-booking { align-items: start; flex-direction: column; }
+  .sports-portfolio .sports-booking-options { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 495px) {
@@ -480,6 +499,7 @@
 }
 .sports-portfolio .sports-booking h2 { font-size: clamp(3rem, 6vw, 6rem); line-height: .95; letter-spacing: -.06em; }
 .sports-portfolio .sports-booking p:not(.sports-kicker) { font-size: 1rem; margin-top: 1.4rem; }
+.sports-portfolio .sports-booking-option p:not(.sports-kicker) { margin-top: 0; max-width: 47ch; }
 .sports-portfolio .sports-booking .sports-kicker { margin: 0 0 1rem; }
 
 @media (max-width: 690px) {

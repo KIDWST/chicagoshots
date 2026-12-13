@@ -345,7 +345,7 @@ for (const route of ['/portfolio/', '/sports/', '/reviews/']) {
   assert.equal(click.options.referrerPolicy, 'no-referrer');
   assert.equal(click.options.keepalive, true);
 
-  f.click('/?project=sports#contact');
+  f.click('./?project=sports#contact');
   assert.deepEqual(f.calls.map(call => call.payload.event), ['page_view', 'sports_opening_click', 'cta_click']);
   assert.equal(f.calls.at(-1).payload.sports_opening_available, undefined);
 }
