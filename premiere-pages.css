@@ -57,6 +57,8 @@
   letter-spacing: -.065em;
 }
 .portfolio-premiere .sports-feature .feature-copy p { color: #dfd6c7; }
+.portfolio-premiere .portfolio-sports-links { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.15rem; }
+.portfolio-premiere .portfolio-sports-links .text-link { display: inline-flex; min-height: 2.75rem; align-items: center; }
 .portfolio-premiere .sports-feature .text-link { text-decoration-color: var(--edition-red); }
 .portfolio-premiere .sports-feature .text-link:hover { color: #ffa08d; }
 .portfolio-premiere .feature-copy h2, .portfolio-premiere .portfolio-portraits h2 { letter-spacing: -.065em; }

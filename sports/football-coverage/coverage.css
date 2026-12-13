@@ -40,6 +40,8 @@
 }
 .football-coverage h1 { margin: 0; max-width: 12ch; font-size: clamp(2.65rem, 6.3vw, 5.8rem); line-height: .97; }
 .football-hero p { max-width: 34ch; margin: 1.25rem 0 1.55rem; color: var(--football-muted); font-size: clamp(1rem, 1.65vw, 1.24rem); line-height: 1.55; }
+.football-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.football-actions .football-link { display: inline-flex; min-height: 2.75rem; align-items: center; color: #ffad9d; font-weight: 700; text-underline-offset: .25em; }
 .football-coverage .football-button {
   display: inline-flex;
   min-height: 3rem;

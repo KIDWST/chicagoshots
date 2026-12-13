@@ -94,9 +94,9 @@ async function anchorPoint(selector, scroll = false) {
   })()`);
 }
 
-async function quoteLink(selector, width, height, coverage, { label, scroll = false, bookingPath = '/' } = {}) {
+async function quoteLink(selector, width, height, coverage, { label, scroll = false } = {}) {
   const point = await anchorPoint(selector, scroll);
-  const expected = bookingPath + '?project=sports' + (coverage ? '&coverage=' + coverage : '') + '#contact';
+  const expected = requestPath + '?project=sports' + (coverage ? '&coverage=' + coverage : '') + '#contact';
   check(point.href === expected && (!label || point.label === label) && point.hit && point.height >= 44 &&
     point.left >= 0 && point.right <= width && point.top >= 0 && point.bottom <= height,
     'Booking action is native, visible and clickable at ' + width + '×' + height + ': ' + JSON.stringify(point));
@@ -193,20 +193,39 @@ async function verifySportsCoverageOffers(width, height) {
     await waitFor(`location.pathname === ${JSON.stringify(offerPath)} && document.readyState === 'complete' &&
       document.querySelector(${JSON.stringify(requestLink)})`, 'The Sports hero opens the ' + sport + ' coverage page');
     await evaluate('document.fonts.ready.then(() => true)');
-    const request = await quoteLink(requestLink, width, height, coverage, { scroll: true, bookingPath: requestPath });
+    const request = await quoteLink(requestLink, width, height, coverage, { scroll: true });
     await followQuoteLink(request, coverage);
   }
 }
 
+async function verifyPortfolioSportsOffers(width, height) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  for (const [offerPath, label] of [[basketballCoveragePath, 'Basketball coverage'], [footballCoveragePath, 'Football coverage']]) {
+    const selector = '#sports a[href$="' + offerPath.slice('/sports/'.length) + '"]';
+    await cdp.send('Page.navigate', { url: origin + '/portfolio/#sports' });
+    await waitFor('location.pathname==="/portfolio/"&&location.hash==="#sports"&&document.querySelector(' +
+      JSON.stringify(selector) + ')', 'The Portfolio Sports section links directly to ' + label);
+    await evaluate('document.fonts.ready.then(() => true)');
+    const point = await anchorPoint(selector, true);
+    check(point.href === offerPath && point.label === label && point.hit &&
+      point.left >= 0 && point.right <= width && point.top >= 0 && point.bottom <= height,
+    'The ' + label + ' portfolio link is visible and clickable on the Sports section');
+    await clickPoint(point);
+    await waitFor('location.pathname===' + JSON.stringify(offerPath) + '&&document.querySelector("main h1")',
+      'The native Portfolio link opens ' + label);
+  }
+}
+
 async function verifyFootballCoverage(width, height) {
-  const primary = 'main a[data-football-request="multi-date"]';
-  const secondary = 'main a[data-football-request="single-game"]';
+  const multiDate = '.football-hero a[data-football-request="multi-date"]';
+  const singleGame = '.football-hero a[data-football-request="single-game"]';
   const direct = origin + footballCoveragePath + '?utm_source=email&utm_campaign=team_coverage';
   const open = async () => {
     const mediaBefore = mediaRequests.length;
     await cdp.send('Page.navigate', { url: direct });
     await waitFor('location.pathname===' + JSON.stringify(footballCoveragePath) +
-      '&&document.readyState==="complete"&&document.querySelector(' + JSON.stringify(primary) + ')',
+      '&&document.readyState==="complete"&&document.querySelector(' + JSON.stringify(multiDate) + ')' +
+      '&&document.querySelector(' + JSON.stringify(singleGame) + ')',
     'The canonical Football coverage page opens directly');
     await evaluate('document.fonts.ready.then(() => true)');
     return mediaBefore;
@@ -215,13 +234,14 @@ async function verifyFootballCoverage(width, height) {
   const mediaBefore = await open();
   assert.equal(await evaluate('document.querySelector("[rel=canonical]")?.href'), 'https://chicagoshots.com' + footballCoveragePath);
   checks++;
-  await quoteLink(primary, width, height, 'multi-date', { bookingPath: requestPath });
+  const oneGame = await quoteLink(singleGame, width, height, 'single-game');
+  const league = await quoteLink(multiDate, width, height, 'multi-date');
+  check(await evaluate('scrollY===0') && /one[- ]game/i.test(oneGame.label) && /dates?|league|tournament/i.test(league.label),
+    'Both football quote choices explain the scope and are clickable in the initial viewport');
   check(mediaRequests.length === mediaBefore, 'Opening the Football coverage page does not load video');
   await saveShot('football-coverage-' + width);
-  const oneGame = await quoteLink(secondary, width, height, 'single-game', { scroll: true, bookingPath: requestPath });
 
   if (width === 390) {
-    const league = await quoteLink(primary, width, height, 'multi-date', { scroll: true, bookingPath: requestPath });
     await followQuoteLink(league, 'multi-date');
     const initial = await coverageFormState();
     check(!initial.optionalReference && !initial.optionalDeliverables && !initial.referenceRequired,
@@ -242,7 +262,7 @@ async function verifyFootballCoverage(width, height) {
   } else {
     await followQuoteLink(oneGame, 'single-game');
     const initial = await coverageFormState();
-    check(initial.optionalReference && initial.optionalDeliverables, 'The secondary link retains the compact One game form');
+    check(initial.optionalReference && initial.optionalDeliverables, 'The one-game choice opens the compact form');
   }
 
   const mediaBeforeProof = await open();
@@ -276,11 +296,11 @@ async function verifyBasketballCoverage(width, height) {
       video.poster.endsWith('/assets/sports-films/ehs-holiday-2025.webp') &&
       video.querySelector('source')?.src.endsWith('/assets/sports-films/ehs-holiday-2025.mp4');
   })()`) && mediaRequests.length === before.media, 'Basketball proof retains native playback controls without downloading video on arrival');
-  await quoteLink(primary, width, height, 'single-game', { bookingPath: requestPath });
+  await quoteLink(primary, width, height, 'single-game');
   await saveShot('basketball-coverage-' + width);
-  const league = await quoteLink(secondary, width, height, 'multi-date', { scroll: true, bookingPath: requestPath });
+  const league = await quoteLink(secondary, width, height, 'multi-date', { scroll: true });
   const coverage = width === 390 ? 'multi-date' : 'single-game';
-  const action = width === 390 ? league : await quoteLink(primary, width, height, coverage, { scroll: true, bookingPath: requestPath });
+  const action = width === 390 ? league : await quoteLink(primary, width, height, coverage, { scroll: true });
   await clickPoint(action);
   await waitFor('location.origin===' + JSON.stringify(publicSite) + '&&location.pathname+location.search+location.hash===' + JSON.stringify(action.href) +
     '&&document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&!document.querySelector(".form-submit")?.disabled',
@@ -403,10 +423,11 @@ async function verifyElginWatch(width, height) {
     const inlineVideo = card.querySelector('video source');
     return { file: new URL(inlineVideo.src).pathname, player: inlineVideo.parentElement.controls || !card.querySelector('[data-film-start]').hidden,
       directFile: new URL(card.querySelector('[data-film-source]').href).pathname,
-      inquiry: card.querySelector('[data-sports-film-inquiry]').search + card.querySelector('[data-sports-film-inquiry]').hash };
+      inquiry: card.querySelector('[data-sports-film-inquiry]').pathname +
+        card.querySelector('[data-sports-film-inquiry]').search + card.querySelector('[data-sports-film-inquiry]').hash };
   })()`);
-  check(oldCard.file === elginFilmPath && oldCard.directFile === elginFilmPath && oldCard.player && oldCard.inquiry === '?project=sports&coverage=single-game#contact',
-    'Original Elgin film anchor, inline viewer, direct MP4, and inquiry stay available: ' + JSON.stringify(oldCard));
+  check(oldCard.file === elginFilmPath && oldCard.directFile === elginFilmPath && oldCard.player && oldCard.inquiry === requestPath + '?project=sports&coverage=single-game#contact',
+    'Original Elgin film anchor, inline viewer and direct MP4 remain available alongside the focused quote link: ' + JSON.stringify(oldCard));
   const watchLink = await anchorPoint('[data-elgin-watch-link]', true);
   check(watchLink.href === elginWatchPath && watchLink.hit, 'Elgin card exposes the dedicated watch page as a normal link');
   await clickPoint(watchLink);
@@ -463,15 +484,8 @@ async function verifyElginWatch(width, height) {
     await evaluate('document.fonts.ready.then(() => true)');
   }
 
-  const inquiry = await anchorPoint('[data-elgin-film-inquiry]');
-  check(inquiry.href === '/?project=sports&coverage=single-game#contact' && inquiry.hit &&
-    inquiry.height >= 44, 'Visible one-game link points to the existing Sports booking form: ' + JSON.stringify(inquiry));
-  await clickPoint(inquiry);
-  await waitFor('location.search==="?project=sports&coverage=single-game"&&location.hash==="#contact"&&window.projectQA?.ready&&document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&!document.querySelector(".form-submit")?.disabled',
-    'Watch-page booking link opens the official form with one-game coverage selected');
-  check((await coverageFormState()).guidance.includes('which game and venue') &&
-    await evaluate('projectQA.calls.length===1&&projectQA.calls[0].method==="GET"'),
-    'Opening the form uses compact one-game guidance and only reads the published schema');
+  const inquiry = await quoteLink('[data-elgin-film-inquiry]', width, height, 'single-game');
+  await followQuoteLink(inquiry, 'single-game');
 }
 
 async function sportsBookingFromOpening(width,height) {
@@ -487,7 +501,7 @@ async function sportsBookingFromOpening(width,height) {
     return {controls,scrollY,viewport:{width:innerWidth,height:innerHeight}};
   })()`);
   const [quote,scroll,sports]=opening.controls;
-  check(opening.controls.length===3&&quote.destination==='/?project=sports#contact'&&quote.label==='Request sports coverage'&&
+  check(opening.controls.length===3&&quote.destination===requestPath+'?project=sports#contact'&&quote.label==='Request sports coverage'&&
     scroll.href==='#main'&&scroll.label==='Scroll down to the studio',
     'The first-screen rail offers a direct generic Sports quote and preserves the scroll arrow');
   check(sports.href==='sports/'&&sports.label==='Sports portfolio',
@@ -509,10 +523,11 @@ async function sportsBookingFromOpening(width,height) {
     return {href:new URL(link.href).pathname+new URL(link.href).search+new URL(link.href).hash,
       hit:link.contains(document.elementFromPoint(x,y)),x,y};
   })()`);
-  check(booking.hit&&booking.href==='/?project=sports#contact','existing sports booking CTA stays clickable and preselects the service');
+  check(booking.hit&&booking.href===requestPath+'?project=sports#contact','the Sports header CTA opens the focused quote with the service preselected');
   await clickPoint(booking);
-  await waitFor('location.search==="?project=sports"&&location.hash==="#contact"&&window.projectQA?.ready&&document.querySelector("#project-booking-name")&&!document.querySelector(".form-submit").disabled',
-    'clicking the Sports booking CTA opens the existing form');
+  await waitFor('location.pathname===' + JSON.stringify(requestPath) +
+    '&&location.search==="?project=sports"&&location.hash==="#contact"&&window.projectQA?.ready&&document.querySelector("#project-booking-name")&&!document.querySelector(".form-submit").disabled',
+    'clicking the Sports booking CTA opens the focused form');
   check(await evaluate('projectQA.calls.some(call=>call.method==="GET")&&projectQA.calls.every(call=>call.method==="GET")'),
     'following the homepage Sports coverage path only reads the booking schema');
 }
@@ -931,10 +946,11 @@ try{
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyProofQuoteLinks(width, height);
  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
  for (const [width, height] of [[390, 844], [1440, 1000]]) await verifySportsCoverageOffers(width, height);
+ for (const [width, height] of [[390, 844], [1440, 1000]]) await verifyPortfolioSportsOffers(width, height);
  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
  await verifyHomeSportsQuote();
  await verifyDirectQuote();
- for (const [width, height] of [[390, 844], [1440, 1000]]) await verifyFootballCoverage(width, height);
+ for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyFootballCoverage(width, height);
  useBasketballOrigin = true;
  for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyBasketballCoverage(width, height);
  await cdp.send('Page.navigate', {url: origin + '/sports/'});
@@ -971,21 +987,18 @@ try{
  await evaluate('history.back()');
  await waitFor('location.pathname==="/sports/"&&document.querySelector(".sports-nav .sports-book")',
    'Browser Back returns to Sports after visiting the form');
- const genericSportsLink=await evaluate(`(() => {
-   const link=document.querySelector('.sports-nav .sports-book'),rect=link.getBoundingClientRect();
-   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,href:link.getAttribute('href')};
- })()`);
- check(genericSportsLink.href==='../?project=sports#contact','The ordinary Sports booking link remains generic after Back');
- await clickPoint(genericSportsLink);
- await waitFor('location.search==="?project=sports"&&location.hash==="#contact"&&window.projectQA?.ready&&'+
-   'document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&'+contactAligned,
-   'Legacy generic Sports booking still reaches the home form in full motion');
- check(await evaluate('getComputedStyle(document.documentElement).scrollBehavior==="auto"'),
-   'The legacy booking jump still skips the smooth scroll through the film stage');
+ const genericSportsLink=await quoteLink('.sports-nav .sports-book',1440,1000,null);
+ await followQuoteLink(genericSportsLink,null);
  const genericSports=await coverageFormState();
  check(genericSports.guidance===''&&genericSports.referenceGuidance===''&&genericSports.optionalReference&&genericSports.optionalDeliverables&&
    await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
    'The generic link keeps schedule and deliverables in optional details and performs no writes');
+ await navigate(1440,'?project=sports#contact',1000);
+ await waitFor('location.pathname==="/"&&location.search==="?project=sports"&&location.hash==="#contact"&&'+
+   'document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&'+contactAligned,
+   'A direct legacy Sports link still reaches the home form in full motion');
+ check(await evaluate('getComputedStyle(document.documentElement).scrollBehavior==="auto"'),
+   'The legacy booking jump still skips the smooth scroll through the film stage');
  await evaluate('location.hash="#main"');
  await waitFor('location.hash==="#main"&&getComputedStyle(document.documentElement).scrollBehavior==="smooth"',
    'Other home anchors retain smooth scrolling in full motion');
