@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 // Every request and timer is intercepted. No real inquiry or analytics is sent.
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 const measurement = fs.readFileSync(new URL('./website-analytics.js', import.meta.url), 'utf8');
-for (const path of ['./index.html', './sports/index.html', './portfolio/index.html', './reviews/index.html']) {
+for (const path of ['./index.html', './sports/index.html', './sports/elgin-steelers-playoffs/index.html', './portfolio/index.html', './reviews/index.html']) {
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
@@ -291,6 +291,30 @@ for (const route of ['/portfolio/', '/sports/', '/reviews/']) {
     assert.equal(f.calls.length, 0);
     assert.deepEqual(Object.keys(f.fields()), [], 'Private visits leave tracking fields out of the inquiry');
     assert.equal(f.storageAccesses, 0);
+  }
+}
+
+{
+  const sharedValues = new Map();
+  const route = '/sports/elgin-steelers-playoffs';
+  const film = fixture({ sharedValues, measurementOnly: true, pathname: route + '/index.html',
+    search: '?utm_source=facebook&utm_medium=social&utm_campaign=elgin_steelers_film',
+    referrer: 'https://l.facebook.com/wrapped?private=hidden' });
+  film.click('/?project=sports&coverage=single-game#contact');
+  assert.deepEqual(film.calls.map(({ payload }) => [payload.page, payload.event, payload.source, payload.campaign]), [
+    [route, 'page_view', 'facebook', 'elgin_steelers_film'],
+    [route, 'cta_click', 'facebook', 'elgin_steelers_film'],
+  ]);
+  assert.equal(film.calls[0].payload.sports_opening_available, undefined);
+  const booking = fixture({ sharedValues, measurementOnly: true, pathname: '/', search: '?project=sports&coverage=single-game',
+    referrer: 'https://chicagoshots.com' + route + '/' });
+  assert.equal(booking.fields().landing_url, 'https://chicagoshots.com' + route + '/');
+  assert.equal(booking.fields().referrer_url, 'https://l.facebook.com');
+  assert.equal(booking.calls[0].payload.session, film.calls[0].payload.session);
+  for (const options of [{ pathname: route + '-other/' }, { pathname: route + '/', dnt: true }, { pathname: route + '/', gpc: true }]) {
+    const excluded = fixture({ ...options, measurementOnly: true });
+    excluded.click('/?project=sports#contact');
+    assert.equal(excluded.calls.length, 0);
   }
 }
 

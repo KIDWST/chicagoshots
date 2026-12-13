@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +23,29 @@ if(['conflict','view'].includes(q.send))return new Response(JSON.stringify({ok:f
 return new Response(JSON.stringify({ok:true,received:true,submission:{id:'s'.repeat(43),status:'requested',createdAt:'2026-12-07T10:00:00.000Z',formVersion:JSON.parse(options.body).formVersion},message:q.schema.successMessage,replayed:false}));};
 window.fetch=projectQA.fetcher;
 `;
-const server=createServer((request,response)=>{const u=new URL(request.url,origin),name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
+const elginFilmPath = '/assets/sports-films/elgin-steelers-playoffs.mp4';
+const elginWatchPath = '/sports/elgin-steelers-playoffs/';
+function serveElginFilm(request, response) {
+  const file = path.resolve(root, '.' + elginFilmPath);
+  const { size } = statSync(file);
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range || '');
+  const start = range ? Number(range[1]) : 0;
+  const end = range && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (start > end) {
+    response.writeHead(416, { 'content-range': 'bytes */' + size }).end();
+    return;
+  }
+  const headers = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': end - start + 1 };
+  if (range) headers['content-range'] = 'bytes ' + start + '-' + end + '/' + size;
+  response.writeHead(range ? 206 : 200, headers);
+  const stream = createReadStream(file, { start, end });
+  stream.on('error', (error) => response.destroy(error));
+  response.on('close', () => stream.destroy());
+  stream.pipe(response);
+}
+const server=createServer((request,response)=>{const u=new URL(request.url,origin);
+if(u.pathname===elginFilmPath&&request.method==='GET')return serveElginFilm(request,response);
+const name=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname,target=path.resolve(root,'.'+decodeURIComponent(name));if(!target.startsWith(root+path.sep)||!['.html','.js','.css','.jpg','.webp','.png','.svg','.woff2'].includes(path.extname(target)))return void response.writeHead(404).end();try{if(!statSync(target).isFile())throw Error();let data=readFileSync(target);if(name==='/index.html'){let html=data.toString('utf8').replace('<head>','<head><script>'+bootstrap+'</script>');html=html.replace(/<script type="module" src="project-booking\.js[^\"]*"><\/script>/,`<script type="module">import {mountProjectBooking,projectBookingController} from './project-booking.js';projectBookingController.destroy();projectQA.calls=[];projectQA.mount=(live=true)=>mountProjectBooking({windowObject:{location:{origin:live?'https://chicagoshots.com':'http://localhost',search:location.search,hash:location.hash,pathname:location.pathname},ChicagoShotsMeasurement:{attributionFields:()=>({campaign_tag:'pf_campaign_123',utm_source:'instagram',landing_url:'https://chicagoshots.com/'}),track:event=>projectQA.tracks.push(event)}},fetcher:projectQA.fetcher});projectQA.controller=projectQA.mount();projectQA.ready=true;</script>`);data=Buffer.from(html);}response.writeHead(200,{'content-type':{'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}[path.extname(target)],'cache-control':'no-store'});response.end(data);}catch{response.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 function connect(url){const socket=new WebSocket(url),calls=new Map(),handlers=new Map(),errors=[];let seq=0;const opened=new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method)handlers.get(m.method)?.(m.params);const call=calls.get(m.id);if(!call)return;calls.delete(m.id);clearTimeout(call.timer);m.error?call.reject(Object.assign(Error(m.error.message),{code:m.error.code})):call.resolve(m.result);});return{errors,on:(name,fn)=>handlers.set(name,fn),close:()=>socket.close(),async send(method,params={}){await opened;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{calls.delete(id);reject(Error('CDP timeout '+method));},20000);calls.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});}};}
 async function evaluate(expression){const r=await cdp.send('Runtime.evaluate',{expression:'{'+expression+'}',awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
@@ -33,6 +55,119 @@ async function clickPoint({x,y}) {
   const position={x,y,button:'left',clickCount:1};
   await cdp.send('Input.dispatchMouseEvent',{type:'mousePressed',...position});
   await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',...position});
+}
+
+async function anchorPoint(selector, scroll = false) {
+  return evaluate(`(() => {
+    const link = document.querySelector(${JSON.stringify(selector)});
+    if (${scroll}) link.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { left, right, top, bottom, width, height } = link.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    return { x, y, left, right, top, bottom, height, href: link.pathname + link.search + link.hash,
+      hit: link.contains(document.elementFromPoint(x, y)) };
+  })()`);
+}
+
+async function verifyElginWatch(width, height) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  await cdp.send('Page.navigate', { url: origin + '/sports/' });
+  await waitFor('location.pathname==="/sports/"&&!location.hash&&document.querySelector(".sports-opening-actions")',
+    'Sports page with proof links loaded');
+  await evaluate('document.fonts.ready.then(() => true)');
+  const shortcuts = await evaluate(`(() => {
+    const nav = document.querySelector('.sports-opening-actions');
+    const links = Array.from(nav.querySelectorAll('a'), (link) => {
+      const { left, right, top, bottom, width, height } = link.getBoundingClientRect();
+      const hit = link.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      return { destination: link.hash, top, bottom, left, right, height, hit, hasTarget: Boolean(document.querySelector(link.hash)) };
+    });
+    return { links, photoTop: document.querySelector('.sports-opening-photo').getBoundingClientRect().top,
+      bookingBottom: document.querySelector('.sports-coverage-options').getBoundingClientRect().bottom };
+  })()`);
+  assert.deepEqual(shortcuts.links.map(({ destination }) => destination), ['#sports-films', '#sports-reels', '#sports-photos']);
+  check(shortcuts.links.every(({ top, bottom, left, right, height: linkHeight, hit, hasTarget }) =>
+    hasTarget && hit && top >= shortcuts.bookingBottom && bottom <= height && left >= 0 && right <= width && linkHeight >= 44 &&
+      (width > 690 || bottom <= shortcuts.photoTop)), 'All proof shortcuts are clickable in the first viewport and above the mobile photograph');
+
+  const films = await anchorPoint('.sports-opening-actions a[href="#sports-films"]');
+  await clickPoint(films);
+  await waitFor('location.hash==="#sports-films"&&document.querySelector("#sports-films-heading").getBoundingClientRect().top>=0&&document.querySelector("#sports-films-heading").getBoundingClientRect().top<innerHeight',
+    'Native Films shortcut lands on the portfolio work');
+  const oldCard = await evaluate(`(() => {
+    const card = document.querySelector('#elgin-steelers-playoffs-film');
+    const inlineVideo = card.querySelector('video source');
+    return { file: new URL(inlineVideo.src).pathname, player: inlineVideo.parentElement.controls || !card.querySelector('[data-film-start]').hidden,
+      directFile: new URL(card.querySelector('[data-film-source]').href).pathname,
+      inquiry: card.querySelector('[data-sports-film-inquiry]').hash };
+  })()`);
+  check(oldCard.file === elginFilmPath && oldCard.directFile === elginFilmPath && oldCard.player && oldCard.inquiry === '#contact',
+    'Original Elgin film anchor, inline viewer, direct MP4, and inquiry stay available: ' + JSON.stringify(oldCard));
+  const watchLink = await anchorPoint('[data-elgin-watch-link]', true);
+  check(watchLink.href === elginWatchPath && watchLink.hit, 'Elgin card exposes the dedicated watch page as a normal link');
+  await clickPoint(watchLink);
+  await waitFor('location.pathname===' + JSON.stringify(elginWatchPath) + '&&document.querySelector("#elgin-playoffs-video")',
+    'Elgin card opens the dedicated watch page');
+  await evaluate('document.fonts.ready.then(() => true)');
+  const watch = await evaluate(`(() => {
+    const video = document.querySelector('#elgin-playoffs-video');
+    const rect = video.getBoundingClientRect();
+    const data = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+    return { title: document.querySelector('h1').textContent, canonical: document.querySelector('[rel=canonical]').href,
+      socialUrl: document.querySelector('[property="og:url"]').content, data,
+      media: new URL(video.querySelector('source').src).pathname, poster: new URL(video.poster).pathname,
+      paused: video.paused && video.currentTime === 0, autoplay: video.autoplay, preload: video.preload,
+      nativeControls: video.controls && video.playsInline,
+      left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+      width: rect.width, height: rect.height, documentWidth: document.documentElement.scrollWidth };
+  })()`);
+  const canonical = 'https://chicagoshots.com' + elginWatchPath;
+  check(watch.title === 'Elgin Steelers Playoffs' && watch.canonical === canonical && watch.socialUrl === canonical &&
+    watch.data['@type'] === 'VideoObject' && watch.data.name === watch.title && watch.data.url === canonical &&
+    watch.data.duration === 'PT1M2S' && watch.data.uploadDate === '2026-12-09T15:08:11Z' &&
+    watch.data.contentUrl === 'https://chicagoshots.com' + watch.media && watch.data.thumbnailUrl === 'https://chicagoshots.com' + watch.poster,
+    'Canonical and share metadata describe the same playable film and existing asset');
+  check(watch.media === elginFilmPath && watch.poster === elginFilmPath.replace('.mp4', '.webp') &&
+    watch.nativeControls && watch.paused && !watch.autoplay && watch.preload === 'none',
+    'The existing film and poster start paused with native controls');
+  check(watch.left >= 0 && watch.right <= width && watch.top >= 0 && watch.bottom <= height && watch.documentWidth <= width &&
+    Math.abs(watch.width / watch.height - 16 / 9) < .01,
+    'The main film is fully visible in the first viewport, contained and at its native aspect ratio');
+  const initialInquiry = await anchorPoint('[data-elgin-film-inquiry]');
+  check(initialInquiry.hit && initialInquiry.left >= 0 && initialInquiry.right <= width &&
+    initialInquiry.top >= 0 && initialInquiry.bottom <= height,
+    'The booking button fits completely in the initial watch viewport');
+  await saveShot('elgin-watch-' + width);
+
+  if (width === 390) {
+    const playback = await cdp.send('Runtime.evaluate', {
+      expression: 'document.querySelector("#elgin-playoffs-video").play().then(() => true)',
+      awaitPromise: true, returnByValue: true, userGesture: true
+    });
+    check(playback.result?.value === true, 'The native player starts when activated');
+    await waitFor('(()=>{const video=document.querySelector("#elgin-playoffs-video");return video.currentTime>0&&video.videoWidth===1920&&video.videoHeight===1080&&Math.abs(video.duration-62.4)<.1})()',
+      'The native player decodes the exact Elgin film');
+    await evaluate('document.querySelector("#elgin-playoffs-video").pause()');
+    const back = await anchorPoint('.sports-nav a');
+    check(back.hit && back.href === '/sports/', 'Back to Sports remains visible while watching');
+    await clickPoint(back);
+    await waitFor('location.pathname==="/sports/"&&document.querySelector("#sports-heading")', 'Back link opens Sports normally');
+    await cdp.send('Page.navigate', { url: origin + elginWatchPath });
+    await waitFor('location.pathname===' + JSON.stringify(elginWatchPath) +
+      '&&document.readyState==="complete"&&document.querySelector("[data-elgin-film-inquiry]")',
+      'Direct canonical watch path opens without a previous page');
+    await evaluate('document.fonts.ready.then(() => true)');
+  }
+
+  const inquiry = await anchorPoint('[data-elgin-film-inquiry]');
+  check(inquiry.href === '/?project=sports&coverage=single-game#contact' && inquiry.hit &&
+    inquiry.height >= 44, 'Visible one-game link points to the existing Sports booking form: ' + JSON.stringify(inquiry));
+  await clickPoint(inquiry);
+  await waitFor('location.search==="?project=sports&coverage=single-game"&&location.hash==="#contact"&&window.projectQA?.ready&&document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&!document.querySelector(".form-submit")?.disabled',
+    'Watch-page booking link opens the official form with one-game coverage selected');
+  check((await coverageFormState()).guidance.includes('which game and venue') &&
+    await evaluate('projectQA.calls.length===1&&projectQA.calls[0].method==="GET"'),
+    'Opening the form uses compact one-game guidance and only reads the published schema');
 }
 
 async function sportsBookingFromOpening(width,height) {
@@ -179,6 +314,7 @@ try{
    check(await evaluate(`(() => { const details = document.querySelector('[data-project-booking] details.inquiry-extras'); return details.open && [...details.querySelectorAll('[name^="answer_"]')].every(input => input.getClientRects().length > 0 && !input.disabled); })()`), 'opening the disclosure restores access to every optional field');
    check(await evaluate('projectQA.calls.every(call => call.method === "GET")'), 'reviewing optional details does not submit');
  }
+ for (const [width, height] of [[320, 640], [390, 844], [1440, 1000]]) await verifyElginWatch(width, height);
  await openSportsChoice(320,640,'single-game');
  const singleGame=await coverageFormState();
  check(singleGame.value===''&&singleGame.required&&singleGame.firstDate===''&&singleGame.lastDate===''&&

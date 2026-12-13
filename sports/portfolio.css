@@ -800,3 +800,35 @@
   .sports-portfolio .sports-intro { margin-top: .65rem; }
   .sports-portfolio .sports-opening-actions { margin-inline: var(--gutter); }
 }
+
+.sports-watch .shell { width: min(100% - clamp(2rem, 7vw, 6rem), 70rem); }
+.sports-watch .header-inner { min-height: 4.5rem; gap: .75rem; }
+.sports-watch .sports-nav { flex: 0 0 auto; padding-top: 0; }
+.sports-watch .sports-nav a { white-space: nowrap; }
+
+.sports-watch .watch-main { padding-block: clamp(1.9rem, 3.5vw, 3.6rem); }
+.sports-watch .watch-heading { margin-bottom: clamp(1rem, 2.5vw, 1.75rem); }
+.sports-watch .watch-heading h1 {
+  font-size: clamp(2.35rem, 5.4vw, 5.3rem);
+  text-wrap: balance;
+}
+.sports-watch .watch-heading .sports-kicker { margin-bottom: .75rem; }
+.sports-watch .watch-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #050506;
+  border: 1px solid var(--sports-line);
+}
+.sports-watch .watch-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding-block: clamp(1.05rem, 2.2vw, 1.85rem);
+  border-bottom: 1px solid var(--sports-line);
+}
+.sports-watch .watch-details p { max-width: 40ch; color: var(--sports-muted); }
+.sports-watch .watch-details a:is(:hover, :focus-visible) { text-decoration: underline; }
