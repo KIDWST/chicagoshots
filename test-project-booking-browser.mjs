@@ -185,6 +185,31 @@ try{
    singleGame.optionalLastDate&&!singleGame.optionalOpen&&!singleGame.dateEndRequired&&singleGame.guidance.includes('which game and venue'),
    'One game keeps the compact form, with an empty required brief and dates unfilled');
 
+ await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ const contactAligned='(() => { const top=document.querySelector("#contact")?.getBoundingClientRect().top; return top>=-4&&top<Math.min(200,innerHeight/2); })()';
+ for (const coverage of ['single-game','multi-date']) {
+   await openSportsChoice(1440,1000,coverage);
+   await waitFor(contactAligned+'&&location.hash==="#contact"&&!matchMedia("(prefers-reduced-motion: reduce)").matches',
+     'Full-motion desktop reaches the booking section through the page’s film stage');
+   check(await evaluate('location.search==="?project=sports&coverage='+coverage+'"&&projectQA.calls.every(call=>call.method==="GET")'),
+     'Passive film motion leaves the exact booking query and network read-only');
+ }
+ await evaluate('history.back()');
+ await waitFor('location.pathname==="/sports/"&&document.querySelector(".sports-nav .sports-book")',
+   'Browser Back returns to Sports after visiting the form');
+ const genericSportsLink=await evaluate(`(() => {
+   const link=document.querySelector('.sports-nav .sports-book'),rect=link.getBoundingClientRect();
+   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,href:link.getAttribute('href')};
+ })()`);
+ check(genericSportsLink.href==='../?project=sports#contact','The ordinary Sports booking link remains generic after Back');
+ await clickPoint(genericSportsLink);
+ await waitFor('location.search==="?project=sports"&&location.hash==="#contact"&&window.projectQA?.ready&&'+
+   'document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&'+contactAligned,
+   'Generic Sports booking reaches the same form in full motion');
+ check((await coverageFormState()).guidance===''&&await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
+   'The generic link carries no coverage mode and performs no writes');
+ await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+
  await openSportsChoice(1440,1000,'multi-date');
  const multiDate=await coverageFormState();
  check(multiDate.value===''&&multiDate.required&&multiDate.firstDate===''&&multiDate.lastDate===''&&

@@ -182,6 +182,21 @@ function fixture({ base = 'http://localhost:8770/', search = '', hash = '', redu
   check(Object.values(f.panels).every(panel => !panel.animations), 'The story owner suppresses every legacy panel animation');
 }
 {
+  const f = fixture({ search: '?project=sports&coverage=multi-date&utm_source=facebook', hash: '#contact' });
+  const bookingUrl = f.location.href;
+  await f.showcase.fire('chicagoshots:select-project', { detail: { project: 'flag', source: 'scroll' } });
+  equal(f.showcase.dataset.currentProject, 'flag', 'Passive scroll can still update the stage visuals');
+  equal(f.location.href, bookingUrl, 'Passive scene selection keeps the booking anchor and its query');
+  equal(f.historyCalls.length, 0, 'Entering the film stage does not rewrite a booking deep link');
+  await f.buttons.training.fire('click');
+  equal(f.location.hash, '#top', 'An explicit scene selection still updates the share anchor');
+  equal(f.location.searchParams.get('work'), 'training');
+  equal(f.location.searchParams.get('coverage'), 'multi-date');
+  equal(f.location.searchParams.get('utm_source'), 'facebook');
+  await f.showcase.fire('chicagoshots:select-project', { detail: { project: 'podcast', source: 'scroll' } });
+  equal(f.location.searchParams.get('work'), 'podcast', 'Ordinary passive scene navigation keeps its existing behavior');
+}
+{
   const f = fixture(); await f.buttons.training.fire('click');
   const first = f.panels.training.animationHandles[0]; check(first, 'Browsers without the story module retain the panel entrance');
   await f.buttons.podcast.fire('click'); equal(first.cancelled, 1, 'Rapid fallback selections cancel the previous panel entrance');

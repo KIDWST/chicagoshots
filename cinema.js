@@ -403,7 +403,8 @@
     if (changed && animate && showcase.dataset.storyReady !== 'true' && pageMotionAllowed() && !document.hidden && !reducedMotion?.matches) {
       panelAnimation = panel.animate?.([{ opacity: .3, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 330, easing: 'cubic-bezier(.2,.65,.2,1)' });
     }
-    if (writeHistory) {
+    // The browser can pass through the film stage on its way to a booking deep link.
+    if (writeHistory && !(source === 'scroll' && location.hash === '#contact')) {
       const url = new URL(location.href);
       if (url.protocol !== 'file:') url.searchParams.set('work', key);
       url.hash = 'top';
