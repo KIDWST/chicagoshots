@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://chicagoshots.com/</loc>
     <lastmod>2026-12-13</lastmod>
@@ -19,5 +19,13 @@
   <url>
     <loc>https://chicagoshots.com/sports/elgin-steelers-playoffs/</loc>
     <lastmod>2026-12-13</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://chicagoshots.com/assets/sports-films/elgin-steelers-playoffs.webp</video:thumbnail_loc>
+      <video:title>Elgin Steelers Playoffs</video:title>
+      <video:description>Youth football playoff highlights from the Elgin Steelers, filmed by ChicagoShots.</video:description>
+      <video:content_loc>https://chicagoshots.com/assets/sports-films/elgin-steelers-playoffs.mp4</video:content_loc>
+      <video:duration>62</video:duration>
+      <video:publication_date>2026-12-09T15:08:11Z</video:publication_date>
+    </video:video>
   </url>
 </urlset>
