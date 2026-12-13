@@ -16,6 +16,7 @@ Date.now=()=>fixtureClock()+projectQA.clockOffset;
 const f=(id,type,label,role,required=false,options=[])=>({id,type,label,role,required,visible:true,help:'',placeholder:'',options});
 projectQA.schema={formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[f('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Other production']),f('brief','textarea','Describe exactly what you need','brief',true),f('goals','textarea','Goals'),f('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),f('date_start','date','First project date','dateStart'),f('date_end','date','Last project date','dateEnd'),f('time_start','time','Approximate start','timeStart'),f('location','text','Location','location'),f('references','url','Reference link','reference'),f('name','text','Your name','name',true),f('email','email','Project email','email',true),f('phone','phone','Phone','phone')]};
 projectQA.schema.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
+projectQA.schema.fields.find(field => field.id === 'references').help = 'Use a public or shareable link.';
 if (document.referrer.startsWith(location.origin + '/sports/')) projectQA.schema.fields.push(f('team_name', 'text', 'Team name published by the owner', undefined, true));
 projectQA.fetcher=async(url,options={})=>{const q=projectQA,u=new URL(url),post=options.method==='POST';if(u.origin!=='https://app.phantomforce.online'||u.pathname!==(post?'/api/public/chicagoshots/booking-form/submissions':'/api/public/chicagoshots/booking-form'))throw Error('Unexpected fixture endpoint: '+url);q.calls.push({url,method:options.method||'GET',body:options.body?JSON.parse(options.body):null,at:Date.now()});
 if(!post){if(q.mode==='error')return new Response('Unavailable',{status:503});if(q.mode==='hold')return new Promise((resolve,reject)=>{q.release=()=>resolve(new Response(JSON.stringify({ok:true,form:q.schema})));options.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true})});return new Response(JSON.stringify({ok:true,form:{...q.schema,enabled:q.mode!=='paused'}}));}
@@ -321,6 +322,11 @@ async function coverageFormState() {
     const details=document.querySelector('details.inquiry-extras');
     const help=document.querySelector('#project-booking-brief-help');
     const guidance=document.querySelector('#project-booking-brief-coverage-help');
+    const reference=document.querySelector('#project-booking-references');
+    const referenceGuidance=document.querySelector('#project-booking-references-coverage-help');
+    const deliverables=document.querySelector('#project-booking-deliverables-0')?.closest('fieldset');
+    const location=document.querySelector('#project-booking-location');
+    const follows=(first,second)=>Boolean(first&&second&&(first.compareDocumentPosition(second)&Node.DOCUMENT_POSITION_FOLLOWING));
     const firstRect=start.getBoundingClientRect(), lastRect=end?.getBoundingClientRect();
     return { value:brief.value,required:brief.required,help:help?.textContent,
       label:document.getElementById(brief.getAttribute('aria-labelledby'))?.textContent,
@@ -329,12 +335,23 @@ async function coverageFormState() {
       describedBy:brief.getAttribute('aria-describedby')?.split(' ')||[],
       firstDate:start.value,lastDate:end?.value??null, dateEndRequired:end?.required??null,
       optionalLastDate:details?.contains(end)??false, optionalOpen:details?.open??false,
-      datesTogether:start.parentElement.nextElementSibling===end?.parentElement };
+      datesTogether:start.parentElement.nextElementSibling===end?.parentElement,
+      referenceValue:reference?.value, referenceType:reference?.type, referenceRequired:reference?.required,
+      referenceLabel:reference?.closest('label')?.querySelector('span')?.textContent,
+      referenceDescribedBy:reference?.getAttribute('aria-describedby')?.split(' ')||[],
+      referenceGuidance:referenceGuidance&&!referenceGuidance.hidden?referenceGuidance.textContent:'',
+      deliverablesLabel:deliverables?.querySelector('legend')?.textContent,
+      selectedDeliverables:[...(deliverables?.querySelectorAll('input:checked')||[])].map(input=>input.value),
+      optionalReference:details?.contains(reference)??false, optionalDeliverables:details?.contains(deliverables)??false,
+      scheduleThenDeliverables:follows(end,reference)&&follows(location,reference)&&follows(reference,deliverables),
+      referenceInputs:document.querySelectorAll('[name="answer_references"]').length,
+    };
   })()`);
 }
 
 async function fill(){await evaluate(`for(const[id,value]of Object.entries({project_type:'Sports or athlete',brief:'Capture the full game, key plays and edited photos.',name:'Fixture Client',email:'fixture@example.invalid'})){const e=document.getElementById('project-booking-'+id);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}));}`);}
 async function submit(mode='success'){await evaluate(`projectQA.send=${JSON.stringify(mode)};document.querySelector('[data-project-booking]').requestSubmit()`);}
+const fixtureScheduleLink = 'https://fixture.example.invalid/league-schedule';
 const expiryForm = '[data-project-booking]';
 const postsExpression = 'projectQA.calls.filter(call=>call.method==="POST")';
 const currentSubmit = 'document.querySelector(".form-submit")';
@@ -357,7 +374,8 @@ async function fillExpiringSportsRequest() {
     team_name: 'Fixture league',
     date_start: '2027-01-10',
     date_end: '2027-03-14',
-    location: 'Fixture park'
+    location: 'Fixture park',
+    references: ${JSON.stringify(fixtureScheduleLink)}
   };
   const form = document.querySelector(${JSON.stringify(expiryForm)});
   for (const [id,value] of Object.entries(fields)) {
@@ -403,8 +421,10 @@ async function auditExpiredBooking(width, height, lostFirstResponse) {
   const original = expired[0].body;
   const entered = await coverageFormState();
   check(entered.value===original.answers.brief&&entered.firstDate===original.answers.date_start&&
-    entered.lastDate===original.answers.date_end&&entered.optionalOpen&&!await evaluate('projectQA.tracks.length'),
-    'Expiry retains the draft and counts no conversion');
+    entered.lastDate===original.answers.date_end&&entered.referenceValue===fixtureScheduleLink&&
+    original.answers.references===fixtureScheduleLink&&entered.selectedDeliverables.join()==='Film'&&
+    original.answers.deliverables?.join()==='Film'&&entered.optionalOpen&&!await evaluate('projectQA.tracks.length'),
+    'Expiry retains the schedule link and deliverable with the other entered answers and counts no conversion');
   if (lostFirstResponse) {
     await evaluate('projectQA.mode="paused"');
     await enterBookingButton();
@@ -416,6 +436,7 @@ async function auditExpiredBooking(width, height, lostFirstResponse) {
       'An unavailable refresh keeps a visible retry');
     const unchanged = await coverageFormState();
     check(unchanged.value===entered.value&&unchanged.firstDate===entered.firstDate&&unchanged.lastDate===entered.lastDate&&
+      unchanged.referenceValue===entered.referenceValue&&unchanged.selectedDeliverables.join()===entered.selectedDeliverables.join()&&
       await evaluate(postsExpression+'.length===3&&'+currentSubmit+'.disabled&&document.activeElement==='+anyRefreshControl),
       'Failed schema read keeps the draft and focus on Retry without posting');
   }
@@ -432,18 +453,22 @@ async function auditExpiredBooking(width, height, lostFirstResponse) {
   check(await evaluate('document.querySelector(".booking-schema-status").getAttribute("role")==="status"&&document.querySelector(".booking-schema-status").textContent.includes("Loading")'),
     'Recovery announces the pending form read through the status region');
   const revisedBrief = 'Film the revised playoff schedule and deliver a recap.';
+  const revisedSchedule = fixtureScheduleLink + '-revised';
   const expectedAnswers = { ...original.answers };
   if (lostFirstResponse) {
     await evaluate('document.querySelector("#project-booking-deliverables-0").focus()');
     await pressBookingKey(' ', 'Space', 32, ' ');
     await evaluate('document.querySelector("#project-booking-location").focus();document.activeElement.select()');
     await pressBookingKey('Backspace', 'Backspace', 8);
+    await evaluate('document.querySelector("#project-booking-references").focus();document.activeElement.select()');
+    await cdp.send('Input.insertText', { text: revisedSchedule });
     await evaluate('document.querySelector("#project-booking-brief").focus();document.activeElement.select()');
     await cdp.send('Input.insertText', { text: revisedBrief });
     check(await evaluate('document.activeElement.value==='+JSON.stringify(revisedBrief)+
       '&&!document.querySelector("#project-booking-deliverables-0").checked&&document.querySelector("#project-booking-location").value===""'),
       'Keyboard edits and clears have been applied while the refresh remains held');
     expectedAnswers.brief = revisedBrief;
+    expectedAnswers.references = revisedSchedule;
     delete expectedAnswers.deliverables;
     delete expectedAnswers.location;
   }
@@ -455,7 +480,8 @@ async function auditExpiredBooking(width, height, lostFirstResponse) {
     'After the minimum entry window the visitor can explicitly send again');
   const retained = await coverageFormState();
   check(retained.value===expectedAnswers.brief&&retained.firstDate===entered.firstDate&&retained.lastDate===entered.lastDate&&
-    retained.optionalOpen&&retained.guidance.includes('nonconsecutive dates')&&
+    retained.optionalOpen&&retained.guidance.includes('nonconsecutive dates')&&retained.referenceValue===expectedAnswers.references&&
+    !retained.optionalReference&&!retained.optionalDeliverables&&
     await evaluate('document.querySelector("#project-booking-deliverables-0").checked==='+!lostFirstResponse+
       '&&document.querySelector("#project-booking-location").value==='+JSON.stringify(expectedAnswers.location ?? '')+
       '&&'+postsExpression+'.length==='+expired.length),
@@ -545,7 +571,8 @@ try{
  await openSportsChoice(320,640,'single-game');
  const singleGame=await coverageFormState();
  check(singleGame.value===''&&singleGame.required&&singleGame.firstDate===''&&singleGame.lastDate===''&&
-   singleGame.optionalLastDate&&!singleGame.optionalOpen&&!singleGame.dateEndRequired&&singleGame.guidance.includes('which game and venue'),
+   singleGame.optionalLastDate&&singleGame.optionalReference&&singleGame.optionalDeliverables&&singleGame.referenceGuidance===''&&
+   !singleGame.optionalOpen&&!singleGame.dateEndRequired&&singleGame.guidance.includes('which game and venue'),
    'One game keeps the compact form, with an empty required brief and dates unfilled');
  await fill();
  await evaluate('document.querySelector("#project-booking-team_name").value="Fixture team"');
@@ -556,6 +583,8 @@ try{
  check(oneGameRequest.sportsCoverage==='single-game'&&oneGameRequest.answers.project_type==='Sports or athlete'&&
    !Object.hasOwn(oneGameRequest.answers,'sportsCoverage')&&!Object.hasOwn(oneGameRequest.answers,'date_start'),
    'The one-game choice is separate request metadata even before the customer knows a date');
+ check(!Object.hasOwn(oneGameRequest.answers,'references')&&!Object.hasOwn(oneGameRequest.answers,'deliverables'),
+   'One-game bookings can leave the schedule link and deliverables blank');
 
  await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
  const contactAligned='(() => { const top=document.querySelector("#contact")?.getBoundingClientRect().top; return top>=-4&&top<Math.min(200,innerHeight/2); })()';
@@ -580,8 +609,10 @@ try{
  await waitFor('location.search==="?project=sports"&&location.hash==="#contact"&&window.projectQA?.ready&&'+
    'document.querySelector("#project-booking-project_type")?.value==="Sports or athlete"&&'+contactAligned,
    'Generic Sports booking reaches the same form in full motion');
- check((await coverageFormState()).guidance===''&&await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
-   'The generic link carries no coverage mode and performs no writes');
+ const genericSports=await coverageFormState();
+ check(genericSports.guidance===''&&genericSports.referenceGuidance===''&&genericSports.optionalReference&&genericSports.optionalDeliverables&&
+   await evaluate('projectQA.calls.every(call=>call.method==="GET")'),
+   'The generic link keeps schedule and deliverables in optional details and performs no writes');
  await evaluate('location.hash="#main"');
  await waitFor('location.hash==="#main"&&getComputedStyle(document.documentElement).scrollBehavior==="smooth"',
    'Other home anchors retain smooth scrolling in full motion');
@@ -591,27 +622,43 @@ try{
  const multiDate=await coverageFormState();
  check(multiDate.value===''&&multiDate.required&&multiDate.firstDate===''&&multiDate.lastDate===''&&
    !multiDate.optionalLastDate&&!multiDate.optionalOpen&&!multiDate.dateEndRequired&&multiDate.datesTogether&&multiDate.datesAligned&&
-   multiDate.guidance.includes('nonconsecutive dates')&&multiDate.guidance.includes('venues')&&multiDate.guidance.includes('delivered'),
+   multiDate.guidance.includes('nonconsecutive dates')&&multiDate.guidance.includes('one game')&&multiDate.guidance.includes('dates are still being set'),
    'The league path keeps optional first and last dates together and explains nonconsecutive coverage');
  check(multiDate.label==='Describe exactly what you need *'&&multiDate.help==='Describe what needs to be filmed.'&&
    multiDate.describedBy.includes('project-booking-brief-help')&&multiDate.describedBy.includes('project-booking-brief-coverage-help'),
    'The brief associates both the published help and coverage guidance without overwriting either');
+ check(!multiDate.optionalReference&&!multiDate.optionalDeliverables&&multiDate.scheduleThenDeliverables&&
+   multiDate.referenceInputs===1&&!multiDate.referenceRequired&&multiDate.referenceType==='url'&&
+   multiDate.referenceLabel==='Reference link'&&multiDate.deliverablesLabel==='Deliverables'&&multiDate.selectedDeliverables.length===0,
+   'The paired dates and venue lead into the single published optional schedule and deliverable questions');
+ check(multiDate.referenceGuidance==='Share a league or tournament schedule link if available.'&&
+   multiDate.referenceDescribedBy.includes('project-booking-references-help')&&
+   multiDate.referenceDescribedBy.includes('project-booking-references-coverage-help'),
+   'Schedule guidance augments the owner’s question help for explicit league booking only');
  await shot('multi-date-booking-1440');
  await fill();
  await evaluate(`document.querySelector('#project-booking-team_name').value='Fixture league';
    document.querySelector('#project-booking-date_start').value='2027-01-10';
    document.querySelector('#project-booking-date_end').value='2027-03-14';
+   document.querySelector('#project-booking-references').value=${JSON.stringify(fixtureScheduleLink)};
+   document.querySelector('#project-booking-deliverables-0').click();
+   document.querySelector('#project-booking-deliverables-2').click();
    const type=document.querySelector('#project-booking-project_type');
    type.value='Wedding or milestone';type.dispatchEvent(new Event('change',{bubbles:true}));`);
  const nonSportsAfterEdit=await coverageFormState();
  check(nonSportsAfterEdit.guidance===''&&nonSportsAfterEdit.describedBy.length===1&&
+   nonSportsAfterEdit.referenceGuidance===''&&nonSportsAfterEdit.referenceDescribedBy.join()==='project-booking-references-help'&&
    nonSportsAfterEdit.value.includes('Capture the full game')&&nonSportsAfterEdit.firstDate==='2027-01-10'&&
-   nonSportsAfterEdit.lastDate==='2027-03-14','Changing project type clears the contextual guidance while preserving all entered answers');
+   nonSportsAfterEdit.lastDate==='2027-03-14'&&nonSportsAfterEdit.referenceValue===fixtureScheduleLink,
+   'Changing project type removes league guidance while preserving the entered dates, brief and schedule');
+ assert.deepEqual(nonSportsAfterEdit.selectedDeliverables,['Film','Social clips']); checks++;
  await evaluate(`const type=document.querySelector('#project-booking-project_type');
    type.value='Sports or athlete';type.dispatchEvent(new Event('change',{bubbles:true}));`);
  const backToSports=await coverageFormState();
- check(backToSports.datesTogether&&backToSports.value===nonSportsAfterEdit.value&&backToSports.lastDate===nonSportsAfterEdit.lastDate,
-   'Returning to Sports restores the selected layout without resetting edited answers');
+ check(backToSports.datesTogether&&backToSports.value===nonSportsAfterEdit.value&&backToSports.lastDate===nonSportsAfterEdit.lastDate&&
+   backToSports.referenceValue===fixtureScheduleLink&&backToSports.selectedDeliverables.join()===nonSportsAfterEdit.selectedDeliverables.join()&&
+   !backToSports.optionalReference&&!backToSports.optionalDeliverables&&backToSports.referenceGuidance===multiDate.referenceGuidance,
+   'Returning to Sports restores the selected league layout without resetting edited answers');
  await evaluate(`document.querySelector('#project-booking-date_end').value='2027-01-01';`);
  await submit();
  check(await evaluate('projectQA.calls.every(call=>call.method==="GET")'),'An end date before the first date remains invalid');
@@ -623,7 +670,8 @@ try{
  assert.deepEqual(Object.keys(leagueRequest).sort(),['answers','attribution','formDigest','formId','formVersion','idempotencyKey','sportsCoverage','startedAt','website']); checks++;
  check(leagueRequest.sportsCoverage==='multi-date','The explicit multi-date request carries the chosen coverage alongside its actual dates');
  assert.deepEqual(leagueRequest.answers,{project_type:'Sports or athlete',brief:nonSportsAfterEdit.value,
-   date_start:'2027-01-10',date_end:'2027-03-14',name:'Fixture Client',email:'fixture@example.invalid',team_name:'Fixture league'}); checks++;
+   date_start:'2027-01-10',date_end:'2027-03-14',name:'Fixture Client',email:'fixture@example.invalid',team_name:'Fixture league',
+   references:fixtureScheduleLink,deliverables:['Film','Social clips']}); checks++;
  assert.deepEqual(leagueRequest.attribution,{campaignTag:'pf_campaign_123',utmSource:'instagram',landingUrl:'https://chicagoshots.com/'}); checks++;
 
  await openSportsChoice(390,844,'multi-date');
@@ -635,8 +683,9 @@ try{
    'An uncertain multi-date request keeps its original attempt');
  const noDatesRequest=await evaluate('projectQA.calls.find(call=>call.method==="POST").body');
  check(noDatesRequest.sportsCoverage==='multi-date'&&
-   !Object.hasOwn(noDatesRequest.answers,'date_start')&&!Object.hasOwn(noDatesRequest.answers,'date_end'),
-   'A league request preserves its coverage choice even when dates are unknown');
+   !Object.hasOwn(noDatesRequest.answers,'date_start')&&!Object.hasOwn(noDatesRequest.answers,'date_end')&&
+   !Object.hasOwn(noDatesRequest.answers,'references')&&!Object.hasOwn(noDatesRequest.answers,'deliverables'),
+   'A league request preserves its coverage choice even with no dates, schedule link or deliverables');
  await evaluate(`const projectType=document.querySelector('#project-booking-project_type');
    projectType.value='Wedding or milestone';projectType.dispatchEvent(new Event('change',{bubbles:true}));`);
  await submit();
@@ -669,11 +718,26 @@ try{
 
  await cdp.send('Page.navigate',{url:origin+'/?qa=hold&project=sports&coverage=multi-date#contact'});
  await waitFor('window.projectQA?.ready&&projectQA.release','Optional dates use the currently published fields');
- await evaluate(`projectQA.schema.fields=projectQA.schema.fields.filter(field=>field.role!=='dateEnd');projectQA.release();`);
+ await evaluate(`projectQA.schema.fields=projectQA.schema.fields.filter(field=>field.role!=='dateEnd').map(field=>
+   field.role==='reference' ? {...field,type:'textarea',label:'References, examples or useful links'} : field);
+   projectQA.release();`);
  await waitFor('!document.querySelector(".form-submit").disabled','Form loads without a published last date');
  const noLastDate=await coverageFormState();
- check(noLastDate.lastDate===null&&noLastDate.guidance.includes('nonconsecutive dates'),
-   'Multi-date guidance works without inventing an owner-removed date field');
+ check(noLastDate.lastDate===null&&noLastDate.guidance.includes('nonconsecutive dates')&&
+   noLastDate.referenceType==='textarea'&&noLastDate.referenceLabel==='References, examples or useful links'&&
+   !noLastDate.optionalReference&&noLastDate.referenceGuidance===multiDate.referenceGuidance,
+   'The live-like textarea stays optional and promoted without inventing a removed date field');
+ check(await evaluate('document.querySelector("#project-booking-references").rows===2'),
+   'The existing multiline field uses two visible rows in league booking');
+ await fill();
+ const scheduleWithNotes = fixtureScheduleLink+'\nPool assignments and finals schedule';
+ await evaluate('document.querySelector("#project-booking-references").value='+JSON.stringify(scheduleWithNotes));
+ await submit();
+ await waitFor(postsExpression+'.length===1&&projectQA.tracks.length===1','The live-like reference textarea can be submitted');
+ const textareaRequest=await evaluate(postsExpression+'.at(-1).body');
+ check(textareaRequest.answers.references===scheduleWithNotes&&textareaRequest.sportsCoverage==='multi-date'&&
+   !Object.hasOwn(textareaRequest.answers,'deliverables')&&!Object.hasOwn(textareaRequest.answers,'date_end'),
+   'The existing reference slot preserves both lines without sending empty or removed optional fields');
 
  await navigate(390, '?project=wedding#contact');
  check(await evaluate('document.querySelector("#project-booking-project_type").value === "Wedding or milestone" && !document.querySelector("[data-project-booking] details.inquiry-extras")'), 'wedding booking keeps the regular form');

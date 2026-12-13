@@ -7,9 +7,10 @@ const TYPES = new Set(['text', 'textarea', 'email', 'phone', 'url', 'number', 'd
 const ROLES = new Set(['name', 'email', 'phone', 'projectType', 'dateStart', 'dateEnd', 'timeStart', 'timeEnd', 'location', 'budget', 'brief', 'deliverables', 'reference']);
 const SPORTS_PROJECT = 'Sports or athlete';
 const SPORTS_PRIMARY_ROLES = new Set(['projectType', 'name', 'email', 'brief', 'dateStart', 'location']);
+const SCHEDULE_TYPES = new Set(['textarea', 'text', 'url']);
 const SPORTS_BRIEF_GUIDANCE = {
   'single-game': 'Tell us which game and venue to cover, and what you need delivered.',
-  'multi-date': 'For nonconsecutive dates, list the games and venues or link a schedule. Tell us which games to cover and what you need delivered.',
+  'multi-date': 'Start with one game or round, even if dates are still being set. For nonconsecutive dates, share a schedule or list the games and venues here.',
 };
 const LEGACY_ROLES = { name: 'name', email: 'email', phone: 'phone', project_type: 'projectType', event_date: 'dateStart', location: 'location', budget: 'budget', message: 'brief' };
 function invalid() { throw new Error('invalid_response'); }
@@ -125,7 +126,10 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     }
     const help = field.help ? node('small', field.help, 'booking-help') : null;
     if (help) { help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
-    const guidance = field.role === 'brief' && coverage ? node('small', SPORTS_BRIEF_GUIDANCE[coverage], 'booking-help') : null;
+    const schedule = field.role === 'reference' && !field.required && SCHEDULE_TYPES.has(field.type);
+    let guidanceText = field.role === 'brief' ? SPORTS_BRIEF_GUIDANCE[coverage] : '';
+    if (schedule && coverage === 'multi-date') guidanceText = 'Share a league or tournament schedule link if available.';
+    const guidance = guidanceText ? node('small', guidanceText, 'booking-help') : null;
     if (guidance) {
       label.id = `${id}-label`;
       input.setAttribute('aria-labelledby', label.id);
@@ -133,7 +137,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       guidance.hidden = true;
       wrapper.append(guidance);
     }
-    return { field, wrapper, input, read, write, help, guidance };
+    return { field, wrapper, input, read, write, help, guidance, schedule };
   }
   function revealOptional(input) {
     if (input && optionalDetails?.contains(input)) optionalDetails.open = true;
@@ -148,7 +152,11 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     const lastDate = entries.find(entry => entry.field.role === 'dateEnd');
     const pairDates = multiDate && firstDate && lastDate && !firstDate.field.required && !lastDate.field.required;
     firstDate?.wrapper.classList.toggle('booking-date-range-start', Boolean(pairDates));
-    for (const { input, help, guidance } of entries) {
+    for (const { field, wrapper, input, help, guidance, schedule } of entries) {
+      if (schedule && field.type === 'textarea') {
+        wrapper.classList.toggle('booking-league-schedule', multiDate);
+        input.rows = multiDate ? 2 : 4;
+      }
       if (!guidance) continue;
       guidance.hidden = !sports;
       const descriptions = [help?.id, sports && guidance.id].filter(Boolean);
@@ -156,10 +164,12 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       else input.removeAttribute('aria-describedby');
     }
     if (sports) {
-      const required = [], basics = [], optional = [];
-      for (const { field, wrapper } of entries) {
+      const required = [], basics = [], schedules = [], deliverables = [], optional = [];
+      for (const { field, wrapper, schedule } of entries) {
         if (field.required) required.push(wrapper);
         else if (SPORTS_PRIMARY_ROLES.has(field.role) || (multiDate && field.role === 'dateEnd')) basics.push(wrapper);
+        else if (multiDate && schedule) schedules.push(wrapper);
+        else if (multiDate && field.role === 'deliverables') deliverables.push(wrapper);
         else optional.push(wrapper);
       }
       if (pairDates) {
@@ -167,7 +177,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
         basics.splice(basics.indexOf(firstDate.wrapper) + 1, 0, lastDate.wrapper);
       }
       optionalDetails.lastElementChild.append(...optional);
-      heading.after(...required, ...basics, ...(optional.length ? [optionalDetails] : []));
+      heading.after(...required, ...basics, ...schedules, ...deliverables, ...(optional.length ? [optionalDetails] : []));
     } else {
       heading.after(...entries.map(entry => entry.wrapper));
       optionalDetails.remove();

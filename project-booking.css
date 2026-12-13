@@ -10,6 +10,7 @@
 [data-project-booking] .form-grid label > span { font-size: .875rem; line-height: 1.45; }
 .home [data-project-booking] .form-grid :is(input, select, textarea) { color: #20211c; border: 1px solid #c8c0b1; border-radius: .3rem; min-height: 3rem; background-color: #f8f6ef; }
 [data-project-booking] .form-grid textarea { min-height: 8rem; }
+.home [data-project-booking] .booking-league-schedule textarea { min-height: 4.5rem; }
 [data-project-booking] .booking-help { color: #625e54; font-size: .8125rem; font-weight: 400; line-height: 1.5; }
 [data-project-booking] .booking-choices { display: flex; flex-wrap: wrap; gap: .55rem; border: 0; padding: 0; margin: 0; }
 [data-project-booking] .booking-choices legend { padding: 0; margin-bottom: .45rem; color: #20211c; font: 800 .875rem/1.45 var(--body, system-ui); }
