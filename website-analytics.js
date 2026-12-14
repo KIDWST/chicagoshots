@@ -4,7 +4,7 @@
   const storageKey = "chicagoshots-attribution-v1";
   const visitKey = "chicagoshots-visit";
   const lifetime = 30 * 60 * 1000;
-  const sources = ["instagram", "facebook", "tiktok", "youtube", "linkedin", "google", "email", "direct", "referral", "other"];
+  const sources = ["instagram", "facebook", "tiktok", "youtube", "linkedin", "google", "bing", "email", "direct", "referral", "other"];
   const pages = ["/", "/sports", "/sports/elgin-steelers-playoffs", "/sports/football-coverage", "/sports/basketball-coverage", "/events", "/podcasts", "/weddings", "/request"];
   const landingRoutes = new Set([...pages, "/portfolio", "/reviews"]);
   const route = location.pathname.replace(/\/index\.html$/, "/").replace(/\/+$/, "") || "/";
@@ -24,7 +24,7 @@
     try {
       const url = new URL(referrer);
       if (url.origin === location.origin) return "direct";
-      const domains = { instagram: ["instagram.com"], facebook: ["facebook.com", "fb.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], linkedin: ["linkedin.com"], google: ["google.com"] };
+      const domains = { instagram: ["instagram.com"], facebook: ["facebook.com", "fb.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], linkedin: ["linkedin.com"], google: ["google.com"], bing: ["bing.com"] };
       return Object.entries(domains).find(([, names]) => names.some(name => url.hostname === name || url.hostname.endsWith(`.${name}`)))?.[0] || "referral";
     } catch { return "other"; }
   }

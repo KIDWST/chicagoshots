@@ -6,15 +6,12 @@ import { randomUUID } from 'node:crypto';
 // Every request and timer is intercepted. No real inquiry or analytics is sent.
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 const measurement = fs.readFileSync(new URL('./website-analytics.js', import.meta.url), 'utf8');
-const fastQuotePages = new Set(['./request/index.html', './sports/index.html', './sports/football-coverage/index.html',
-  './sports/basketball-coverage/index.html']);
 for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html', './portfolio/index.html', './reviews/index.html',
-  ...fastQuotePages]) {
+  './request/index.html', './sports/index.html', './sports/football-coverage/index.html', './sports/basketball-coverage/index.html']) {
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  const analyticsVersion = fastQuotePages.has(path) ? '20261213-fast-quote' : '20261213-basketball-coverage';
-  assert.ok(trackers[0][0].endsWith('?v=' + analyticsVersion + '"'), `${path} uses the intended tracker build`);
+  assert.ok(trackers[0][0].endsWith('?v=20261214-bing-source"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -428,10 +425,39 @@ for (const restrictions of [{ dnt: true }, { gpc: true }, { origin: 'http://loca
 
 for (const [referrer, source] of [
   ['https://youtu.be/example', 'youtube'], ['https://l.facebook.com/l.php?private=value', 'facebook'],
+  ['https://bing.com/', 'bing'], ['https://www.bing.com/search?q=private-search', 'bing'],
+  ['https://bing.com.attacker.example/', 'referral'], ['https://notbing.com/', 'referral'],
   ['https://instagram.com.attacker.example/', 'referral'], ['https://chicagoshots.com/sports/', 'direct'], ['', 'direct'],
 ]) {
   const f = fixture({ search: '', referrer });
   assert.equal(f.calls[0].payload.source, source);
+}
+{
+  const landingPath = '/sports/football-coverage/';
+  const landingUrl = 'https://chicagoshots.com' + landingPath;
+  const landing = fixture({ pathname: landingPath, search: '', referrer: 'https://www.bing.com/search?q=private-search', measurementOnly: true });
+  landing.click('../../request/?project=sports&coverage=single-game#contact');
+  const quote = fixture({ pathname: '/request/', search: '?project=sports&coverage=single-game', referrer: landingUrl, sharedValues: landing.values });
+  quote.setMode('success');
+  await quote.submit();
+  const events = [...landing.calls, ...quote.calls].filter(call => call.url.endsWith('/website-events'));
+  assert.deepEqual(events.map(({ payload }) => [payload.event, payload.source]), [
+    ['page_view', 'bing'], ['cta_click', 'bing'], ['page_view', 'bing'], ['inquiry_submit', 'bing'],
+  ], 'The focused quote keeps the original Bing source across the visit and submission');
+  assert.equal(new Set(events.map(({ payload }) => payload.session)).size, 1);
+  for (const { payload, options } of events) {
+    assert.deepEqual(Object.keys(payload).sort(), ['campaign', 'event', 'id', 'page', 'session', 'source']);
+    assert.equal(options.referrerPolicy, 'no-referrer');
+  }
+  const inquiry = quote.calls.find(call => call.url.endsWith('/inquiries')).payload;
+  assert.equal(inquiry.landing_url, landingUrl);
+  assert.equal(inquiry.referrer_url, 'https://www.bing.com');
+  assert.ok(!JSON.stringify([...landing.values]).includes('private-search'));
+}
+{
+  const tagged = fixture({ search: '?utm_source=BiNG&utm_campaign=winter-league', referrer: '' });
+  assert.equal(tagged.calls[0].payload.source, 'bing');
+  assert.equal(tagged.calls[0].payload.campaign, 'winter-league');
 }
 for (const href of ['https://attacker.example/#contact', 'https://attacker.example/request/#contact', '/request/other/#contact',
   '/request/#other', '#sports-reels', 'mailto:elsewhere@example.com', 'https://calendar.app.google.attacker.example/book']) {
