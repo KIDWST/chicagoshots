@@ -71,11 +71,13 @@
     <link rel="stylesheet" href="premiere-gallery.css?v=20261210-premiere">
     <link rel="stylesheet" href="premiere-services.css?v=20261210-premiere">
     <link rel="stylesheet" href="hero-stage.css?v=20261203">
+    <link rel="stylesheet" href="client-paths.css?v=20261215-client-paths">
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
     <section class="studio-cover" aria-label="Featured film previews">
-      <h1 class="sr-only">ChicagoShots films and photography</h1>
+      <h1 class="sr-only">Chicago films and photography for teams, couples, and businesses</h1>
+      <nav class="cover-client-nav" aria-label="Find your project"><a href="sports/">Sports</a><a href="weddings/">Weddings</a><a href="brands/">Brands</a><a href="podcasts/">Podcasts</a><a href="events/">Events</a></nav>
       <template data-cover-slate>
         <div class="cover-slate" aria-hidden="true">
           <div class="cover-slate-board">
@@ -124,13 +126,20 @@
         <button class="menu-button" type="button" data-menu aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
         <nav class="nav" id="site-nav" data-nav aria-label="Main navigation">
           <a href="portfolio/">Portfolio</a>
-          <a href="#services">Services</a>
+          <a href="#find-your-project">Services</a>
           <a class="button button-hot" href="#contact">Book a project</a>
         </nav>
       </div>
     </header>
 
     <main id="main" tabindex="-1">
+      <section class="client-paths" id="find-your-project" aria-labelledby="client-paths-title"><div class="shell">
+        <p class="client-kicker">Chicago film &amp; photography</p><h2 id="client-paths-title">What are we making?</h2>
+        <p class="client-intro">Start with your project. See relevant work, explore coverage, and tell us what you need delivered.</p>
+        <nav class="client-route-grid" aria-label="Choose your project"><a href="sports/"><strong>Sports</strong><span>Game coverage, athlete films & photos</span></a><a href="weddings/"><strong>Weddings</strong><span>Wedding-day coverage & films</span></a><a href="brands/"><strong>Brands</strong><span>Campaigns, products & social edits</span></a><a href="podcasts/"><strong>Podcasts</strong><span>Episodes, recordings & short clips</span></a><a href="events/"><strong>Events</strong><span>Recaps, sessions & interviews</span></a></nav>
+        <div class="client-proof"><span>Selected productions</span><a href="sports/#sports-films">Hawks 2025 season film</a><a href="podcasts/#selected-film">Hot Flash Docs</a><a href="brands/#selected-film">Ultimate Treasures</a></div>
+      </div></section>
+
       <section class="cover-details" aria-label="Featured films">
         <nav class="cover-program" aria-label="Choose a featured film screen">
           <div class="shell cover-program-inner">
@@ -191,7 +200,7 @@
         <div class="shell work-library-inner">
           <header class="work-library-heading">
             <div class="work-program-heading">
-              <h2 id="work-library-title">Our <em>work.</em></h2>
+              <h2 id="work-library-title">Selected <em>work.</em></h2>
               <a class="work-program-index" href="portfolio/">Full portfolio <span aria-hidden="true">↗</span></a>
             </div>
             <div class="work-program-grid">
@@ -361,7 +370,7 @@
         </div>
       </section>
 
-      <details class="studio-archive" data-studio-archive open>
+      <details class="studio-archive" data-studio-archive>
       <summary class="shell"><span>Project spotlights &amp; photo archive</span></summary>
       <div class="hero-scroll-track" id="top" data-hero-track>
       <section class="hero showcase" aria-labelledby="hero-heading" aria-describedby="hero-gesture-hint" data-hero-explorer>
@@ -637,17 +646,18 @@
           <div class="commission-intro">
             <h2 id="services-title">Production <em>services.</em></h2>
             <p>Work directly with the filmmaker who will shoot and edit your project.</p>
-            <details id="process" class="studio-process">
-              <summary>How a project works</summary>
-              <div id="system"><p id="about">We confirm the date, coverage, and deliverables with you before the shoot. After filming, you review the edit before we deliver the finished files.</p></div>
-            </details>
+            <div id="process"><ol class="booking-process" id="system">
+              <li><strong>Share your date and brief.</strong><p id="about">Tell us the location, what we are filming, and what you want to receive.</p></li>
+              <li><strong>Agree the coverage and quote.</strong><p>Confirm filming hours, deliverables, review rounds, delivery date, and booking terms.</p></li>
+              <li><strong>Film, review, deliver.</strong><p>Work directly with your filmmaker, review the edit, and receive your finished files.</p></li>
+            </ol></div>
           </div>
-          <ul class="commission-list" aria-label="Start an inquiry by service">
-            <li><a href="#contact" data-project-type="Wedding or milestone"><strong>Weddings &amp; milestones</strong><span>Ceremony, reception, and highlight films</span></a></li>
-            <li><a href="#contact" data-project-type="Brand or business content"><strong>Brand campaigns</strong><span>Retail spots, business profiles, and social cuts</span></a></li>
-            <li><a href="#contact" data-project-type="Podcast or expert series"><strong>Video podcasts</strong><span>Multicamera episodes and short-form edits</span></a></li>
-            <li><a href="#contact" data-project-type="Conference or event"><strong>Events &amp; conferences</strong><span>Live sessions, interviews, and recaps</span></a></li>
-            <li><a href="#contact" data-project-type="Sports or athlete"><strong>Sports &amp; athletes</strong><span>Game coverage, team films, and recruiting edits</span></a></li>
+          <ul class="commission-list" aria-label="Explore coverage by service">
+            <li><a href="weddings/"><strong>Weddings &amp; milestones</strong><span>Ceremony, reception, and highlight films</span></a></li>
+            <li><a href="brands/"><strong>Brand campaigns</strong><span>Retail spots, business profiles, and social cuts</span></a></li>
+            <li><a href="podcasts/"><strong>Video podcasts</strong><span>Multicamera episodes and short-form edits</span></a></li>
+            <li><a href="events/"><strong>Events &amp; conferences</strong><span>Live sessions, interviews, and recaps</span></a></li>
+            <li><a href="sports/"><strong>Sports &amp; athletes</strong><span>Game coverage, team films, and recruiting edits</span></a></li>
           </ul>
         </div>
       </section>
@@ -657,7 +667,7 @@
           <div class="contact-intro" data-reveal>
             <p class="eyebrow">Project booking</p>
             <h2 id="contact-title">Tell us what<br>you <em>need.</em></h2>
-            <p>Describe the work, the details that matter, and your timing. We’ll follow up about availability, scope, and next steps.</p>
+            <p>Share your date, location, and the films or photos you need. We’ll follow up about availability and scope before preparing your quote.</p>
             <a class="text-link" href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>
           </div>
           <form id="inquiry-details" class="inquiry-form" data-inquiry data-project-booking data-endpoint="https://app.phantomforce.online/api/public/chicagoshots/inquiries" method="post" novalidate>
@@ -695,7 +705,7 @@
       <div class="footer-wordmark shell" aria-hidden="true"><span class="footer-wordmark-first">CHICAGO</span><span>SHOTS</span></div>
       <div class="shell footer-inner">
         <a class="brand" href="/" aria-label="ChicagoShots home"><span class="studio-mark">Chicago<em>Shots</em></span></a>
-        <nav aria-label="Footer"><a href="portfolio/">Portfolio</a><a href="reviews/">Client feedback</a><a href="#contact">Bookings</a><a href="https://www.instagram.com/officialchicagoshots/reels/">Instagram</a><a href="https://www.facebook.com/profile.php?id=61576548515450">Facebook</a></nav>
+        <nav aria-label="Footer"><a href="portfolio/">Portfolio</a><a href="reviews/">Share feedback</a><a href="#contact">Bookings</a><a href="https://www.instagram.com/officialchicagoshots/reels/">Instagram</a><a href="https://www.facebook.com/profile.php?id=61576548515450">Facebook</a></nav>
         <span>© <b data-year>2026</b> ChicagoShots · Chicago, Illinois</span>
         <div class="studio-preferences">
           <button class="score-toggle" type="button" aria-label="Orchestral score" aria-pressed="false" data-score-toggle hidden>
