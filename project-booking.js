@@ -107,7 +107,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   form.prepend(schemaStatus, retry);
   const recovery = previousReceipt ? createRecoveryPanel() : null;
   if (recovery) form.prepend(recovery.panel);
-  let fieldsRoot = null, heading = null, projectField = null, optionalDetails = null, sportsLayout = false;
+  let fieldsRoot = null, heading = null, projectField = null, optionalDetails = null, sportsLayout = null;
   function node(tag, value, className) { const result = doc.createElement(tag); if (value !== undefined) result.textContent = value; if (className) result.className = className; return result; }
   function current(run) { return mounted && form.isConnected && generation === run; }
   function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
@@ -270,25 +270,21 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
       else input.removeAttribute('aria-describedby');
     }
-    if (sports) {
-      const required = [], basics = [], schedules = [], deliverables = [], optional = [];
-      for (const { field, wrapper, schedule } of entries) {
-        if (field.required) required.push(wrapper);
-        else if (SPORTS_PRIMARY_ROLES.has(field.role) || (multiDate && field.role === 'dateEnd')) basics.push(wrapper);
-        else if (multiDate && schedule) schedules.push(wrapper);
-        else if (multiDate && field.role === 'deliverables') deliverables.push(wrapper);
-        else optional.push(wrapper);
-      }
-      if (pairDates) {
-        basics.splice(basics.indexOf(lastDate.wrapper), 1);
-        basics.splice(basics.indexOf(firstDate.wrapper) + 1, 0, lastDate.wrapper);
-      }
-      optionalDetails.lastElementChild.append(...optional);
-      heading.after(...required, ...basics, ...schedules, ...deliverables, ...(optional.length ? [optionalDetails] : []));
-    } else {
-      heading.after(...entries.map(entry => entry.wrapper));
-      optionalDetails.remove();
+    const required = [], basics = [], schedules = [], deliverables = [], optional = [];
+    for (const { field, wrapper, schedule } of entries) {
+      if (field.required) required.push(wrapper);
+      else if (sports && (SPORTS_PRIMARY_ROLES.has(field.role) || (multiDate && field.role === 'dateEnd'))) basics.push(wrapper);
+      else if (multiDate && schedule) schedules.push(wrapper);
+      else if (multiDate && field.role === 'deliverables') deliverables.push(wrapper);
+      else optional.push(wrapper);
     }
+    if (pairDates) {
+      basics.splice(basics.indexOf(lastDate.wrapper), 1);
+      basics.splice(basics.indexOf(firstDate.wrapper) + 1, 0, lastDate.wrapper);
+    }
+    optionalDetails.lastElementChild.append(...optional);
+    heading.after(...required, ...basics, ...schedules, ...deliverables, ...(optional.length ? [optionalDetails] : []));
+    if (!optional.length) optionalDetails.remove();
     sportsLayout = sports;
     if (fieldsRoot.contains(focused) && doc.activeElement !== focused) {
       revealOptional(focused);
@@ -299,7 +295,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     remember(); const wasFocused = doc.activeElement, focusedId = wasFocused?.id;
     const focusedRole = LEGACY_ROLES[wasFocused?.name];
     const old = published, wasOptionalOpen = optionalDetails?.open;
-    published = next; activeFields = new Map(); removed = []; sportsLayout = false;
+    published = next; activeFields = new Map(); removed = []; sportsLayout = null;
     for (const root of [...form.querySelectorAll('.form-grid, .booking-form-fields, .inquiry-extras')]) if (root.parentElement === form) root.remove();
     fieldsRoot = node('div', undefined, 'form-grid booking-form-fields');
     heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node('h3', next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);

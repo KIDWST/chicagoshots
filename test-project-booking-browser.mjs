@@ -14,7 +14,7 @@ const bookingApiPath = '/api/public/chicagoshots/booking-form';
 function fixtureField(id, type, label, role, required = false, options = []) {
   return { id, type, label, role, required, visible: true, help: '', placeholder: '', options };
 }
-const fixtureForm = {formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[fixtureField('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Other production']),fixtureField('brief','textarea','Describe exactly what you need','brief',true),fixtureField('goals','textarea','Goals'),fixtureField('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),fixtureField('date_start','date','First project date','dateStart'),fixtureField('date_end','date','Last project date','dateEnd'),fixtureField('time_start','time','Approximate start','timeStart'),fixtureField('location','text','Location','location'),fixtureField('references','url','Reference link','reference'),fixtureField('name','text','Your name','name',true),fixtureField('email','email','Project email','email',true),fixtureField('phone','phone','Phone','phone')]};
+const fixtureForm = {formId:'f'.repeat(43),version:1,digest:'d'.repeat(64),enabled:true,title:'Tell us about your project',intro:'Share the work, timing and details that matter.',submitLabel:'Send project request',successMessage:'Your project request is saved. The project is not yet confirmed.',fields:[fixtureField('project_type','select','What are we creating?','projectType',true,['Wedding or milestone','Sports or athlete','Brand or business content','Other production']),fixtureField('brief','textarea','Describe exactly what you need','brief',true),fixtureField('goals','textarea','Goals'),fixtureField('deliverables','multiselect','Deliverables','deliverables',false,['Film','Photos','Social clips']),fixtureField('date_start','date','First project date','dateStart'),fixtureField('date_end','date','Last project date','dateEnd'),fixtureField('time_start','time','Approximate start','timeStart'),fixtureField('location','text','Location','location'),fixtureField('references','url','Reference link','reference'),fixtureField('name','text','Your name','name',true),fixtureField('email','email','Project email','email',true),fixtureField('phone','phone','Phone','phone')]};
 fixtureForm.fields.find(field => field.id === 'brief').help = 'Describe what needs to be filmed.';
 fixtureForm.fields.find(field => field.id === 'references').help = 'Use a public or shareable link.';
 
@@ -1126,9 +1126,51 @@ try{
    'The existing reference slot preserves both lines without sending empty or removed optional fields');
 
  await navigate(390, '?project=wedding#contact');
- check(await evaluate('document.querySelector("#project-booking-project_type").value === "Wedding or milestone" && !document.querySelector("[data-project-booking] details.inquiry-extras")'), 'wedding booking keeps the regular form');
+ check(await evaluate('document.querySelector("#project-booking-project_type").value === "Wedding or milestone" && document.querySelector("[data-project-booking] details.inquiry-extras")?.open === false'), 'wedding booking keeps its selection and collapses optional details');
  const weddingOrder = await evaluate(`[...new Set([...document.querySelectorAll('[data-project-booking] [name^="answer_"]')].map(input => input.name))]`);
- assert.deepEqual(weddingOrder, ['answer_project_type', 'answer_brief', 'answer_goals', 'answer_deliverables', 'answer_date_start', 'answer_date_end', 'answer_time_start', 'answer_location', 'answer_references', 'answer_name', 'answer_email', 'answer_phone'], 'wedding form preserves the published question order'); checks++;
+ assert.deepEqual(weddingOrder, ['answer_project_type', 'answer_brief', 'answer_name', 'answer_email', 'answer_goals', 'answer_deliverables', 'answer_date_start', 'answer_date_end', 'answer_time_start', 'answer_location', 'answer_references', 'answer_phone'], 'wedding required questions precede optional questions, preserving order within each group'); checks++;
+
+ await navigate(390, '?project=brand#contact', 844, requestPath);
+ const brandPrimary = await evaluate(`(() => {
+   const form = document.querySelector('[data-project-booking]');
+   const details = form.querySelector('details.booking-optional-details');
+   const fields = [...form.querySelectorAll('[name^="answer_"]')];
+   return { selected: form.elements.answer_project_type.value, closed: details?.open === false,
+     primary: fields.filter(field => !details?.contains(field)).map(field => field.name),
+     hiddenRequired: fields.some(field => field.required && details?.contains(field)) };
+ })()`);
+ assert.deepEqual(brandPrimary, {
+   selected: 'Brand or business content', closed: true,
+   primary: ['answer_project_type', 'answer_brief', 'answer_name', 'answer_email'], hiddenRequired: false,
+ }, 'the focused Brand request presents all required questions and leaves optional details collapsed'); checks++;
+ await evaluate(`
+   const form = document.querySelector('[data-project-booking]');
+   form.elements.answer_brief.value = 'Film the new collection and deliver a short product edit.';
+   form.elements.answer_name.value = 'Fixture buyer';
+   form.elements.answer_email.value = 'fixture@example.invalid';
+   const details = form.querySelector('details.booking-optional-details');
+   details.open = true;
+   form.elements.answer_references.value = 'broken link';
+   details.open = false;
+ `);
+ await submit();
+ check(await evaluate('document.querySelector("details.booking-optional-details").open && document.activeElement.id === "project-booking-references" && '+postsExpression+'.length===0'),
+   'an invalid optional answer reveals and focuses its own control before any send');
+ await evaluate(`
+   const form = document.querySelector('[data-project-booking]');
+   form.elements.answer_references.value = 'https://example.invalid/brand-reference';
+   form.elements.answer_references.dispatchEvent(new Event('input', { bubbles: true }));
+   form.querySelector('details.booking-optional-details').open = false;
+ `);
+ await submit();
+ await waitFor(postsExpression+'.length === 1 && projectQA.tracks.length === 1', 'a valid collapsed Brand answer can be submitted');
+ const brandRequest = await evaluate(postsExpression+'[0].body');
+ assert.deepEqual(brandRequest.answers, {
+   project_type: 'Brand or business content', brief: 'Film the new collection and deliver a short product edit.',
+   name: 'Fixture buyer', email: 'fixture@example.invalid', references: 'https://example.invalid/brand-reference',
+ }, 'the disclosure keeps entered answers and omits the untouched optional questions'); checks++;
+ check(!Object.hasOwn(brandRequest, 'sportsCoverage'), 'the Brand request remains outside the Sports coverage workflow');
+
  for(const [width,height] of [[320,640],[390,844],[1440,1000]]){await sportsBookingFromOpening(width,height);check(await evaluate('document.querySelectorAll("form").length===1&&!document.querySelector("dialog.quick-booking")'),'one form no call modal');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Sports or athlete"'),'sports semantic preselection');await shot('form-'+width);await submit();check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===0'),'required answers block send');await fill();await evaluate(`document.querySelector('#project-booking-team_name').value='Fixture team';document.querySelector('[data-project-booking] details.inquiry-extras summary').click();document.querySelector('#project-booking-deliverables-0').click();document.querySelector('#project-booking-deliverables-1').click()`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("request is saved")','real receipt acknowledgment');const payload=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');check(payload.answers.deliverables.length===2&&payload.answers.project_type==='Sports or athlete','typed multiselect and service delivered');check(!Object.hasOwn(payload,'sportsCoverage'),'ordinary Sports booking does not infer a coverage choice');check(payload.attribution.campaignTag==='pf_campaign_123'&&payload.attribution.utmSource==='instagram','campaign identity retained');check(await evaluate('document.querySelector("#project-booking-brief").value===""&&projectQA.tracks.length===1'),'only acknowledged request clears answers and tracks');check(await evaluate('!projectQA.calls.some(c=>c.url.includes("/inquiries")||c.url.includes("quick-booking"))'),'no legacy or call double send');await shot('received-'+width,'[data-form-status]');}
  for(const failure of['timeout','view']){await navigate(390);await fill();await submit(failure);await waitFor('document.querySelector(".form-submit").textContent==="Check original request"','unknown outcome stays original');const original=await evaluate('projectQA.calls.find(c=>c.method==="POST").body');await evaluate(`document.querySelector('#project-booking-brief').value='Newer edit that must stay local while original is checked'`);await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("newer edits")','exact retry preserves newer edits');assert.deepEqual(await evaluate('projectQA.calls.filter(c=>c.method==="POST").map(c=>c.body)'),[original,original]);checks++;check(await evaluate('document.querySelector("#project-booking-brief").value.startsWith("Newer edit")'),'newer edits retained');}
  await navigate(390);await fill();await evaluate(`document.querySelector('[data-show-project="wedding"]').click()`);await waitFor('document.querySelector("[data-stage-screen]").open','real cinema opened');await evaluate(`document.querySelector('[data-cinema-inquiry]').click()`);await waitFor('!document.querySelector("[data-stage-screen]").open','film handoff closes cinema');check(await evaluate('document.querySelector("#project-booking-project_type").value==="Wedding or milestone"&&document.querySelector("#project-booking-brief").value.includes("full game")&&document.activeElement.id==="contact"'),'film handoff preserves brief and semantic selection without reload');
