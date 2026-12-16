@@ -7,11 +7,12 @@ import { randomUUID } from 'node:crypto';
 const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 const measurement = fs.readFileSync(new URL('./website-analytics.js', import.meta.url), 'utf8');
 for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html', './portfolio/index.html', './reviews/index.html',
+  './brands/index.html', './events/index.html', './podcasts/index.html', './weddings/index.html',
   './request/index.html', './sports/index.html', './sports/football-coverage/index.html', './sports/basketball-coverage/index.html']) {
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  assert.ok(trackers[0][0].endsWith('?v=20261214-bing-source"'), `${path} uses the intended tracker build`);
+  assert.ok(trackers[0][0].endsWith('?v=20261216-brands-attribution"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -316,6 +317,35 @@ for (const route of ['/portfolio/', '/sports/', '/reviews/']) {
     const excluded = fixture({ ...options, measurementOnly: true });
     excluded.click('/?project=sports#contact');
     assert.equal(excluded.calls.length, 0);
+  }
+}
+
+{
+  const sharedValues = new Map();
+  const canonical = 'https://chicagoshots.com/brands/';
+  const campaign = 'holiday_campaign';
+  const quoteLink = '../request/?project=brand#contact';
+  const brands = fixture({ sharedValues, pathname: '/brands/index.html', measurementOnly: true,
+    search: '?utm_source=email&utm_campaign=' + campaign, referrer: 'https://mail.example.test/private-thread' });
+  brands.click('#selected-film');
+  brands.click(quoteLink);
+  assert.deepEqual(brands.calls.map(({ payload }) => [payload.page, payload.event, payload.source, payload.campaign]), [
+    ['/brands', 'page_view', 'email', campaign],
+    ['/brands', 'cta_click', 'email', campaign],
+  ], 'Only the actual quote link records booking intent from the Brands page');
+
+  const booking = fixture({ sharedValues, pathname: '/request/', search: '?project=brand',
+    referrer: canonical, measurementOnly: true });
+  assert.equal(booking.fields().landing_url, canonical, 'The Brand form retains the original landing');
+  assert.equal(booking.fields().referrer_url, 'https://mail.example.test');
+  assert.equal(booking.fields().utm_campaign, campaign);
+  assert.equal(booking.calls[0].payload.session, brands.calls[0].payload.session);
+  assert.ok(!JSON.stringify([...sharedValues.values()]).includes('private-thread'));
+  for (const privacy of [{ dnt: true }, { gpc: true }]) {
+    const privateVisit = fixture({ ...privacy, sharedValues, pathname: '/brands/', measurementOnly: true });
+    privateVisit.click(quoteLink);
+    assert.equal(privateVisit.calls.length, 0);
+    assert.equal(privateVisit.storageAccesses, 0);
   }
 }
 
