@@ -12,7 +12,7 @@ for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  assert.ok(trackers[0][0].endsWith('?v=20261216-brands-attribution"'), `${path} uses the intended tracker build`);
+  assert.ok(trackers[0][0].endsWith('?v=20261221-post-attribution"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -485,9 +485,10 @@ for (const [referrer, source] of [
   assert.ok(!JSON.stringify([...landing.values]).includes('private-search'));
 }
 {
-  const tagged = fixture({ search: '?utm_source=BiNG&utm_campaign=winter-league', referrer: '' });
+  const tagged = fixture({ search: '?utm_source=BiNG&utm_campaign=winter-league&utm_content=gq-media-reel-1', referrer: '' });
   assert.equal(tagged.calls[0].payload.source, 'bing');
   assert.equal(tagged.calls[0].payload.campaign, 'winter-league');
+  assert.equal(tagged.fields().utm_content, 'gq-media-reel-1');
 }
 for (const href of ['https://attacker.example/#contact', 'https://attacker.example/request/#contact', '/request/other/#contact',
   '/request/#other', '#sports-reels', 'mailto:elsewhere@example.com', 'https://calendar.app.google.attacker.example/book']) {
@@ -508,8 +509,8 @@ for (const href of ['#contact', '/?project=sports#contact', '/?project=sports&co
   assert.deepEqual(direct.calls.map(({ payload }) => [payload.page, payload.event]), [['/request', 'page_view']]);
 }
 {
-  const f = fixture({ search: '?utm_source=private%40example.com&utm_campaign=' + 'x'.repeat(81) + '&pf_campaign=%3Cscript%3E', referrer: '' });
-  assert.equal(f.fields().utm_source, ''); assert.equal(f.fields().utm_campaign, ''); assert.equal(f.fields().campaign_tag, '');
+  const f = fixture({ search: '?utm_source=private%40example.com&utm_campaign=' + 'x'.repeat(81) + '&utm_content=%3Cscript%3E&pf_campaign=%3Cscript%3E', referrer: '' });
+  assert.equal(f.fields().utm_source, ''); assert.equal(f.fields().utm_campaign, ''); assert.equal(f.fields().utm_content, ''); assert.equal(f.fields().campaign_tag, '');
   assert.equal(f.calls[0].payload.source, 'direct'); assert.equal(f.calls[0].payload.campaign, '');
   assert(![...f.values.values()].join('').includes('private'));
   f.track('invented_event'); assert.equal(f.calls.length, 1, 'Unapproved event names are suppressed');

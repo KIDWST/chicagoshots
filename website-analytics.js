@@ -10,7 +10,7 @@
   const route = location.pathname.replace(/\/index\.html$/, "/").replace(/\/+$/, "") || "/";
   const landingUrl = location.origin + (route === "/" ? "/" : route + "/");
   const events = ["page_view", "cta_click", "inquiry_start", "inquiry_submit"];
-  const campaignFields = { campaign_tag: "pf_campaign", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign" };
+  const campaignFields = { campaign_tag: "pf_campaign", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content" };
   let attribution;
 
   function privateVisit() {

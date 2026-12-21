@@ -57,7 +57,7 @@ export function parseProjectBookingReceipt(raw, expectedVersion) {
 }
 export function projectBookingAttribution(measurement) {
   const incoming = measurement?.attributionFields?.() || {};
-  const mapping = { utm_source: 'utmSource', utm_medium: 'utmMedium', utm_campaign: 'utmCampaign', campaign_tag: 'campaignTag', landing_url: 'landingUrl', referrer_url: 'referrerUrl' };
+  const mapping = { utm_source: 'utmSource', utm_medium: 'utmMedium', utm_campaign: 'utmCampaign', utm_content: 'utmContent', campaign_tag: 'campaignTag', landing_url: 'landingUrl', referrer_url: 'referrerUrl' };
   return Object.fromEntries(Object.entries(mapping).filter(([key]) => typeof incoming[key] === 'string' && incoming[key]).map(([key, target]) => [target, incoming[key]]));
 }
 

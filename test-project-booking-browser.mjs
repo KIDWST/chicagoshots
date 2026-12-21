@@ -281,7 +281,7 @@ async function verifyBasketballCoverage(width, height) {
   const canonical = publicSite + basketballCoveragePath;
   const before = { events: basketballEvents.length, submissions: basketballSubmissions.length, media: mediaRequests.length };
   await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
-  await cdp.send('Page.navigate', { url: canonical + '?utm_source=email&utm_campaign=' + campaign });
+  await cdp.send('Page.navigate', { url: canonical + '?utm_source=email&utm_campaign=' + campaign + '&utm_content=gq-media-reel-1' });
   const basketballPage = 'location.origin===' + JSON.stringify(publicSite) + '&&location.pathname===' + JSON.stringify(basketballCoveragePath);
   await waitFor(basketballPage + '&&document.readyState==="complete"&&document.querySelector(' + JSON.stringify(primary) + ')',
     'The Basketball coverage page opens directly under the public origin fixture');
@@ -335,7 +335,7 @@ async function verifyBasketballCoverage(width, height) {
   check(sent.length === 1 && sent[0].sportsCoverage === coverage && sent[0].answers.project_type === 'Sports or athlete' &&
     !Object.hasOwn(sent[0].answers, 'date_start') && !Object.hasOwn(sent[0].answers, 'date_end'),
     'The receipt relates to one request with the chosen scope and no invented dates');
-  assert.deepEqual(sent[0].attribution, { utmSource: 'email', utmCampaign: campaign, landingUrl: canonical },
+  assert.deepEqual(sent[0].attribution, { utmSource: 'email', utmCampaign: campaign, utmContent: 'gq-media-reel-1', landingUrl: canonical },
     'The durable form submission carries the exact basketball landing across the navigation'); checks++;
   const quoteEvents = () => basketballEvents.slice(before.events).filter(event => event.page === '/request');
   for (let i = 0; i < 100 && !quoteEvents().some(event => event.event === 'inquiry_submit'); i++) await sleep(25);
