@@ -24,9 +24,9 @@
     </header>
     <main class="request-shell request-layout" id="contact" aria-labelledby="request-heading" tabindex="-1">
       <div class="request-intro">
-        <h1 id="request-heading">Request a quote</h1>
-        <p>Share your date, location, and the films or photos you need. We’ll review availability and scope with you before quoting.</p>
-        <p class="request-next-step">Your quote will set coverage, deliverables, review rounds, delivery timing, and booking terms.</p>
+        <h1 id="request-heading">Tell us what you need</h1>
+        <p>Share what you’re planning, what matters to you, and any questions you have. Include a date or location if you know them.</p>
+        <p class="request-next-step">Still figuring things out? Tell us what you have in mind so we can start a conversation.</p>
         <a class="request-email" href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>
       </div>
       <form id="inquiry-details" class="inquiry-form" data-inquiry data-project-booking data-endpoint="https://app.phantomforce.online/api/public/chicagoshots/inquiries" method="post" novalidate>
@@ -36,7 +36,7 @@
           <label><span>Project type <span aria-hidden="true">*</span></span><select name="project_type" required><option value="">Choose one</option><option>Wedding or milestone</option><option>Conference or event</option><option>Podcast or expert series</option><option>Sports or athlete</option><option>Brand or business content</option><option>Other production</option></select></label>
           <label><span>Preferred date</span><input name="event_date" type="date"></label>
           <label class="form-wide"><span>Location</span><input name="location" placeholder="Venue, neighborhood, or city"></label>
-          <label class="form-wide"><span>Tell us about your project <span aria-hidden="true">*</span></span><textarea name="message" rows="4" minlength="10" required placeholder="What are we filming, and what would you like delivered?"></textarea></label>
+          <label class="form-wide"><span>What are you looking for? <span aria-hidden="true">*</span></span><textarea name="message" rows="4" minlength="10" required placeholder="What’s coming up, what do you need, or what would you like to ask?"></textarea></label>
           <details class="form-wide inquiry-extras">
             <summary>Add optional details</summary>
             <div class="form-grid">
@@ -47,8 +47,8 @@
           </details>
           <label class="form-trap" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
         </div>
-        <button class="button button-ink form-submit" type="submit" disabled>Send project request</button>
-        <p class="form-note">Your request starts the booking process. Coverage is confirmed after we agree on the details.</p>
+        <button class="button button-ink form-submit" type="submit" disabled>Send inquiry</button>
+        <p class="form-note">We’ll read your note and get back to you about next steps.</p>
         <p class="form-note">Form responses stay out of site analytics.</p>
         <p class="form-status" data-form-status role="status"></p>
         <noscript><p>To send your project details, email <a href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>.</p></noscript>
