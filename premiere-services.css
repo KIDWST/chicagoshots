@@ -68,6 +68,7 @@
 .home #services .commission-list li { border-bottom-color: #463f39; }
 
 .home #services .commission-list a {
+  display: grid;
   position: relative;
   isolation: isolate;
   grid-template-columns: minmax(0, 1fr) 2.4rem;
