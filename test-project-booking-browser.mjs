@@ -409,7 +409,7 @@ async function verifyElginWatch(width, height) {
     return { links, photoTop: document.querySelector('.sports-opening-photo').getBoundingClientRect().top,
       bookingBottom: document.querySelector('.sports-coverage-options').getBoundingClientRect().bottom };
   })()`);
-  assert.deepEqual(shortcuts.links.map(({ destination }) => destination), ['#sports-films', '#sports-reels', '#sports-photos']);
+  assert.deepEqual(shortcuts.links.map(({ destination }) => destination), ['#sports-films', '#gridiron-queens-media', '#sports-reels', '#sports-photos']);
   check(shortcuts.links.every(({ top, bottom, left, right, height: linkHeight, hit, hasTarget }) =>
     hasTarget && hit && top >= shortcuts.bookingBottom && bottom <= height && left >= 0 && right <= width && linkHeight >= 44 &&
       (width > 690 || bottom <= shortcuts.photoTop)), 'All proof shortcuts are clickable in the first viewport and above the mobile photograph');
@@ -900,6 +900,50 @@ try{
    const action = allowed ? 'Fetch.continueRequest' : 'Fetch.failRequest';
    void cdp.send(action, allowed ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(reportError);
  });
+ if (process.argv.includes('--brand-copy-only')) {
+   for (const [width, height] of [[390, 844], [1440, 1000]]) {
+     await navigate(width, '', height);
+     const route = await anchorPoint('.client-route-grid a[data-project-type="Brand or business content"]', true);
+     await clickPoint(route);
+     await waitFor('location.hash==="#contact"&&document.querySelector("#project-booking-project_type")?.value==="Brand or business content"',
+       'the Brand service card selects the matching inquiry type');
+     const brandCopy = await evaluate(`(() => {
+       const form = document.querySelector('[data-project-booking]');
+       const label = selector => form.querySelector(selector)?.closest('label')?.querySelector('span')?.textContent;
+       return { selected: form.elements.answer_project_type.value,
+         title: form.querySelector('.booking-form-heading h3')?.textContent,
+         intro: form.querySelector('.booking-form-heading p')?.textContent,
+         projectTypeLabel: label('#project-booking-project_type'),
+         briefLabel: label('#project-booking-brief'),
+         briefPlaceholder: form.elements.answer_brief.placeholder,
+         briefHelp: form.querySelector('#project-booking-brief-help')?.textContent,
+         goalsLabel: label('#project-booking-goals'),
+         bookingNote: form.querySelector('[data-booking-note]')?.textContent,
+         submitLabel: form.querySelector('.form-submit')?.textContent };
+     })()`);
+     assert.deepEqual(brandCopy, {
+       selected: 'Brand or business content',
+       title: 'Tell us what your business needs',
+       intro: 'Share what you are trying to improve, what you are doing now, and when you need help. We will follow up with a clear next step.',
+       projectTypeLabel: 'What kind of support do you need? *',
+       briefLabel: 'What do you need help with? *',
+       briefPlaceholder: 'What are you trying to promote or improve, and what are you doing now?',
+       briefHelp: 'A short description is enough to start.',
+       goalsLabel: 'What would progress look like?',
+       bookingNote: 'Sending an inquiry does not book a project or start a monthly agreement.',
+       submitLabel: 'Send inquiry',
+     }, 'the Brand route renders the business-specific inquiry copy'); checks++;
+     await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Sports or athlete';type.dispatchEvent(new Event('change',{bubbles:true}));`);
+     check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us about your project'&&document.querySelector('#project-booking-brief').closest('label').querySelector('span').textContent==='Describe exactly what you need *'&&document.querySelector('[data-booking-note]').textContent==='Your request starts the booking process. Coverage is confirmed after we agree on the details.'`),
+       'switching away from Brand restores the server-published generic copy');
+     await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Brand or business content';type.dispatchEvent(new Event('change',{bubbles:true}));`);
+     check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us what your business needs'`),
+       'switching back to Brand reapplies the business inquiry copy');
+     check(await evaluate('projectQA.calls.length === 1 && projectQA.calls[0].method === "GET"'),
+       'opening and changing the form performs no submission');
+     await saveShot('brand-inquiry-' + width);
+   }
+ } else {
  for (const width of [390, 1440]) {
    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: width < 500 ? 844 : 1000, deviceScaleFactor: 1, mobile: width < 500 });
    await cdp.send('Page.navigate', { url: origin + '/sports/' });
@@ -1136,13 +1180,33 @@ try{
    const details = form.querySelector('details.booking-optional-details');
    const fields = [...form.querySelectorAll('[name^="answer_"]')];
    return { selected: form.elements.answer_project_type.value, closed: details?.open === false,
+      title: form.querySelector('.booking-form-heading h3')?.textContent,
+      intro: form.querySelector('.booking-form-heading p')?.textContent,
+      projectTypeLabel: form.elements.answer_project_type.closest('label')?.querySelector('span')?.textContent,
+      briefLabel: form.elements.answer_brief.closest('label')?.querySelector('span')?.textContent,
+      briefPlaceholder: form.elements.answer_brief.placeholder,
+      goalsLabel: form.elements.answer_goals.closest('label')?.querySelector('span')?.textContent,
+      submitLabel: form.querySelector('.form-submit')?.textContent,
      primary: fields.filter(field => !details?.contains(field)).map(field => field.name),
      hiddenRequired: fields.some(field => field.required && details?.contains(field)) };
  })()`);
  assert.deepEqual(brandPrimary, {
    selected: 'Brand or business content', closed: true,
+   title: 'Tell us what your business needs',
+   intro: 'Share what you are trying to improve, what you are doing now, and when you need help. We will follow up with a clear next step.',
+   projectTypeLabel: 'What kind of support do you need? *',
+   briefLabel: 'What do you need help with? *',
+   briefPlaceholder: 'What are you trying to promote or improve, and what are you doing now?',
+   goalsLabel: 'What would progress look like?',
+   submitLabel: 'Send inquiry',
    primary: ['answer_project_type', 'answer_brief', 'answer_name', 'answer_email'], hiddenRequired: false,
  }, 'the focused Brand request presents all required questions and leaves optional details collapsed'); checks++;
+ await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Sports or athlete';type.dispatchEvent(new Event('change',{bubbles:true}));`);
+ check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us about your project'&&document.querySelector('#project-booking-brief').closest('label').querySelector('span').textContent==='Describe exactly what you need *'`),
+   'Changing away from Brand restores the owner-published copy');
+ await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Brand or business content';type.dispatchEvent(new Event('change',{bubbles:true}));`);
+ check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us what your business needs'`),
+   'Changing back to Brand restores the business inquiry copy');
  await evaluate(`
    const form = document.querySelector('[data-project-booking]');
    form.elements.answer_brief.value = 'Film the new collection and deliver a short product edit.';
@@ -1187,5 +1251,6 @@ try{
  await cdp.send('Page.navigate',{url:origin+'/?qa=hold'});await waitFor('projectQA?.ready&&projectQA.release','held initial schema pending');await evaluate(`document.querySelector('[name=message]').value='Typed during form loading';document.querySelector('[name=message]').focus();projectQA.schema.fields=projectQA.schema.fields.filter(f=>f.role!=='projectType');projectQA.release()`);await waitFor('!document.querySelector(".form-submit").disabled','held schema resolution');check(await evaluate('document.querySelector("#project-booking-brief").value==="Typed during form loading"&&document.activeElement.id==="project-booking-brief"'),'held hydration preserves current text and focus');await evaluate(`document.querySelector('[data-project-booking]').dispatchEvent(new CustomEvent('chicagoshots:project-select',{detail:{projectType:'Sports or athlete'}}))`);check(await evaluate('!document.querySelector("#project-booking-project_type")'),'owner removed service remains safe');await evaluate(`document.querySelector('[data-show-project="wedding"]').click()`);await waitFor('document.querySelector("[data-stage-screen]").open','cinema opens without service field');await evaluate(`document.querySelector('[data-cinema-inquiry]').click()`);await waitFor('!document.querySelector("[data-stage-screen]").open','missing service field still routes to form');check(await evaluate('document.querySelector("#project-booking-brief").value==="Typed during form loading"'),'owner removed field cannot make film CTA reload and lose brief');
  await navigate(390);await fill();await evaluate(`projectQA.controller.destroy();projectQA.mode='ready';projectQA.controller=projectQA.mount(false)`);await waitFor('!document.querySelector(".form-submit").disabled','local preview ready');await fill();await submit();await waitFor('document.querySelector("[data-form-status]").textContent.includes("not sent")','local preview truthful');check(await evaluate('projectQA.calls.filter(c=>c.method==="POST").length===0'),'local preview never submits');
  check(networkApi.length===0,'no real API request left fixture');check(blocked.every(u=>/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//.test(u)),'all outside requests blocked');assert.deepEqual(cdp.errors,[]);checks++;assert.deepEqual(interceptionErrors,[]);checks++;
- const summary={ok:true,suite:'project-booking-browser',checks,viewports:[320,390,1440],noRealSubmissions:true,screenshots,artifacts:runDir};writeFileSync(path.join(runDir,'summary.json'),JSON.stringify(summary,null,2));console.log(JSON.stringify(summary));
+ }
+ const summary={ok:true,suite:'project-booking-browser',checks,viewports:process.argv.includes('--brand-copy-only')?[390,1440]:[320,390,1440],noRealSubmissions:true,screenshots,artifacts:runDir};writeFileSync(path.join(runDir,'summary.json'),JSON.stringify(summary,null,2));console.log(JSON.stringify(summary));
 }finally{cdp?.close();browser?.kill();await new Promise(r=>server.close(r));}

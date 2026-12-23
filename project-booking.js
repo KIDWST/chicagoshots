@@ -9,8 +9,31 @@ const DIGEST = /^[a-f0-9]{64}$/;
 const TYPES = new Set(['text', 'textarea', 'email', 'phone', 'url', 'number', 'date', 'time', 'select', 'multiselect', 'checkbox']);
 const ROLES = new Set(['name', 'email', 'phone', 'projectType', 'dateStart', 'dateEnd', 'timeStart', 'timeEnd', 'location', 'budget', 'brief', 'deliverables', 'reference']);
 const SPORTS_PROJECT = 'Sports or athlete';
+const BUSINESS_PROJECT = 'Brand or business content';
 const SPORTS_PRIMARY_ROLES = new Set(['projectType', 'name', 'email', 'brief', 'dateStart', 'location']);
 const SCHEDULE_TYPES = new Set(['textarea', 'text', 'url']);
+const BUSINESS_COPY = Object.freeze({
+  title: 'Tell us what your business needs',
+  intro: 'Share what you are trying to improve, what you are doing now, and when you need help. We will follow up with a clear next step.',
+  submitLabel: 'Send inquiry',
+  note: 'Sending an inquiry does not book a project or start a monthly agreement.',
+  fields: Object.freeze({
+    projectType: { label: 'What kind of support do you need?' },
+    brief: { label: 'What do you need help with?', placeholder: 'What are you trying to promote or improve, and what are you doing now?', help: 'A short description is enough to start.' },
+    goals: { label: 'What would progress look like?', placeholder: 'For example, more registrations, inquiries, sales, or repeat customers.' },
+    deliverables: { label: 'What support are you considering?', placeholder: 'Campaign planning, photography, video, social content, or something else.' },
+    timing: { label: 'When would you like to start?', placeholder: 'As soon as possible, a specific date, or still planning.' },
+    dateStart: { label: 'Target start date, if known' },
+    dateEnd: { label: 'End date, if the work is time-bound' },
+    timeStart: { label: 'Preferred meeting or event start time' },
+    timeEnd: { label: 'Meeting or event end time, if known' },
+    location: { label: 'Business location or service area' },
+    budget: { label: 'Working budget or monthly range' },
+    reference: { label: 'Website, social profile, or useful examples' },
+    name: { label: 'Your name or business' },
+    email: { label: 'Your email' },
+  }),
+});
 const SPORTS_BRIEF_GUIDANCE = {
   'single-game': 'Tell us which game and venue to cover, and what you need delivered.',
   'multi-date': 'Start with one game or round, even if dates are still being set. For nonconsecutive dates, share a schedule or list the games and venues here.',
@@ -102,6 +125,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   let previousReceipt = live ? readPendingReceipt(win) : null;
   const initialRoles = new Map();
   const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
+  const bookingNote = form.querySelector('[data-booking-note]'), defaultBookingNote = bookingNote?.textContent || '';
   const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
   const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'booking-reference-add'; retry.textContent = 'Retry loading the form'; retry.hidden = true;
   form.prepend(schemaStatus, retry);
@@ -113,7 +137,9 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   function message(value = '', error = false) { status.textContent = value; status.classList.toggle('is-error', error); }
   function updateSubmit() {
     submit.disabled = Boolean(previousReceipt) || loading || busy || !published?.enabled || stale || refreshTimer !== undefined;
-    submit.textContent = uncertain ? 'Check original request' : published?.submitLabel || 'Send project request';
+    submit.textContent = uncertain ? 'Check original request'
+      : projectField?.read() === BUSINESS_PROJECT ? BUSINESS_COPY.submitLabel
+        : published?.submitLabel || 'Send project request';
     if (recovery) {
       recovery.check.disabled = busy || loading;
       recovery.start.disabled = busy;
@@ -291,6 +317,23 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       focused.focus({ preventScroll: true });
     }
   }
+  function applyBusinessCopy() {
+    if (!heading || !published) return;
+    const business = projectField?.read() === BUSINESS_PROJECT;
+    const title = heading.querySelector('h3');
+    const intro = heading.querySelector('p');
+    if (title) title.textContent = business ? BUSINESS_COPY.title : published.title;
+    if (intro) intro.textContent = business ? BUSINESS_COPY.intro : published.intro;
+    if (bookingNote) bookingNote.textContent = business ? BUSINESS_COPY.note : defaultBookingNote;
+    for (const entry of activeFields.values()) {
+      const copy = business ? BUSINESS_COPY.fields[entry.field.role || entry.field.id] : null;
+      const label = entry.wrapper.querySelector('legend, span');
+      if (label) label.textContent = `${copy?.label || entry.field.label}${entry.field.required ? ' *' : ''}`;
+      if (entry.input && 'placeholder' in entry.input) entry.input.placeholder = copy?.placeholder ?? entry.field.placeholder;
+      if (entry.help) entry.help.textContent = copy?.help ?? entry.field.help;
+    }
+    updateSubmit();
+  }
   function render(next) {
     remember(); const wasFocused = doc.activeElement, focusedId = wasFocused?.id;
     const focusedRole = LEGACY_ROLES[wasFocused?.name];
@@ -312,6 +355,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     }
     const projectFields = [...activeFields.values()].filter(entry => entry.field.role === 'projectType');
     projectField = projectFields.length === 1 ? projectFields[0] : null;
+    applyBusinessCopy();
     arrangeFields();
     for (const [id, saved] of previous) if (!activeFields.has(id) || activeFields.get(id).field.type !== saved.type || !projectBookingAnswerValid({ ...activeFields.get(id).field, required: false }, saved.value)) removed.push([old?.fields.find(field => field.id === id)?.label || id, saved.value]);
     if (removed.length) { const details = node('details', undefined, 'form-wide'); details.append(node('summary', 'Previous answers kept for reference')); const copy = node('p', removed.map(([label, value]) => `${label}: ${Array.isArray(value) ? value.join(', ') : value}`).join('\n'), 'booking-previous-answers'); details.append(copy); fieldsRoot.append(details); }
@@ -457,13 +501,14 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     if (!published) { if (typeof value === 'string') { initialRoles.set('projectType', value); const input = form.elements.namedItem('project_type'); if (input) input.value = value; } return; }
     if (projectField && projectBookingAnswerValid({ ...projectField.field, required: false }, value)) {
       projectField.write(value);
+      applyBusinessCopy();
       arrangeFields();
     }
   }
   const onInput = event => { if (event.target?.setCustomValidity) event.target.setCustomValidity(''); };
-  const onChange = event => { if (event.target === projectField?.input) arrangeFields(); };
+  const onChange = event => { if (event.target === projectField?.input) { applyBusinessCopy(); arrangeFields(); } };
   const onInvalid = event => { revealOptional(event.target); };
-  const onReset = () => { setTimeout(() => { if (mounted) arrangeFields(); }, 0); };
+  const onReset = () => { setTimeout(() => { if (mounted) { applyBusinessCopy(); arrangeFields(); } }, 0); };
   const onRetry = () => { if (stale) attempt = null; void load(); };
   form.addEventListener('change', onChange); form.addEventListener('invalid', onInvalid, true); form.addEventListener('reset', onReset);
   form.addEventListener('submit', send); form.addEventListener('input', onInput); form.addEventListener('chicagoshots:project-select', chooseProject); retry.addEventListener('click', onRetry);
