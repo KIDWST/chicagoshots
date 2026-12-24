@@ -34,6 +34,26 @@ const BUSINESS_COPY = Object.freeze({
     email: { label: 'Your email' },
   }),
 });
+const SPORTS_BUSINESS_COPY = Object.freeze({
+  title: 'Tell us what your sports business needs',
+  intro: 'Tell us what you run, what you are trying to improve, how you currently measure it, and when you need help. We will follow up with a clear next step.',
+  fields: Object.freeze({
+    projectType: { label: 'What kind of support do you need?' },
+    brief: { label: 'What is happening in your sports business right now?', placeholder: 'Tell us whether you run a training facility, club, league, or team; what you are trying to improve; and what you currently do to bring in or keep members.', help: 'A short description is enough to start.' },
+    goals: { label: 'What would progress look like?', placeholder: 'For example, trial bookings, member sign-ups, renewals, sponsor interest, or a measure you already track.' },
+    deliverables: { label: 'What would you like help with?' },
+    timing: { label: 'When would you like to start?' },
+    dateStart: { label: 'Target start date, if known' },
+    dateEnd: { label: 'End date, if the work is time-bound' },
+    timeStart: { label: 'Preferred meeting or event start time' },
+    timeEnd: { label: 'Meeting or event end time, if known' },
+    location: { label: 'Location or service area' },
+    budget: { label: 'Working budget or monthly range' },
+    reference: { label: 'Website or social profile' },
+    name: { label: 'Your name and organization' },
+    email: { label: 'Your email' },
+  }),
+});
 const SPORTS_BRIEF_GUIDANCE = {
   'single-game': 'Tell us which game and venue to cover, and what you need delivered.',
   'multi-date': 'Start with one game or round, even if dates are still being set. For nonconsecutive dates, share a schedule or list the games and venues here.',
@@ -118,6 +138,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   const live = win.location.origin === 'https://chicagoshots.com';
   const params = new URLSearchParams(win.location.search);
   const projects = params.getAll('project'), modes = params.getAll('coverage');
+  const sportsBusinessRoute = projects.length === 1 && projects[0] === 'sports-business';
   const coverage = projects.length === 1 && projects[0] === 'sports' &&
     modes.length === 1 && Object.hasOwn(SPORTS_BRIEF_GUIDANCE, modes[0]) ? modes[0] : '';
   let published = null, activeFields = new Map(), mounted = true, busy = false, loading = false, stale = false, uncertain = false, attempt = null, controller = null, generation = 0, startedAt = Date.now(), previous = new Map(), removed = [];
@@ -320,13 +341,14 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   function applyBusinessCopy() {
     if (!heading || !published) return;
     const business = projectField?.read() === BUSINESS_PROJECT;
+    const copySet = sportsBusinessRoute ? SPORTS_BUSINESS_COPY : BUSINESS_COPY;
     const title = heading.querySelector('h3');
     const intro = heading.querySelector('p');
-    if (title) title.textContent = business ? BUSINESS_COPY.title : published.title;
-    if (intro) intro.textContent = business ? BUSINESS_COPY.intro : published.intro;
+    if (title) title.textContent = business ? copySet.title : published.title;
+    if (intro) intro.textContent = business ? copySet.intro : published.intro;
     if (bookingNote) bookingNote.textContent = business ? BUSINESS_COPY.note : defaultBookingNote;
     for (const entry of activeFields.values()) {
-      const copy = business ? BUSINESS_COPY.fields[entry.field.role || entry.field.id] : null;
+      const copy = business ? copySet.fields[entry.field.role || entry.field.id] : null;
       const label = entry.wrapper.querySelector('legend, span');
       if (label) label.textContent = `${copy?.label || entry.field.label}${entry.field.required ? ' *' : ''}`;
       if (entry.input && 'placeholder' in entry.input) entry.input.placeholder = copy?.placeholder ?? entry.field.placeholder;
@@ -345,7 +367,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     optionalDetails = node('details', undefined, 'form-wide inquiry-extras booking-optional-details');
     optionalDetails.open = wasOptionalOpen === true;
     optionalDetails.append(node('summary', 'Add optional details'), node('div', undefined, 'form-grid'));
-    const visible = next.fields.filter(field => field.visible);
+    const visible = next.fields.filter(field => field.visible && !(sportsBusinessRoute && initialRoles.get('projectType') === BUSINESS_PROJECT && field.role === 'deliverables' && !field.required));
     for (const field of visible) {
       const entry = buildField(field); let value;
       const saved = previous.get(field.id);

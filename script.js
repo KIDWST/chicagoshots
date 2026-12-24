@@ -24,6 +24,7 @@ if (menu) menu.hidden = false;
 if (!form?.hasAttribute?.("data-project-booking")) form?.querySelector?.(".form-submit")?.removeAttribute("disabled");
 const projectAliases = {
   wedding: "Wedding or milestone", sports: "Sports or athlete",
+  "sports-business": "Brand or business content",
   podcast: "Podcast or expert series", brand: "Brand or business content",
   event: "Conference or event",
 };

@@ -942,6 +942,37 @@ try{
      check(await evaluate('projectQA.calls.length === 1 && projectQA.calls[0].method === "GET"'),
        'opening and changing the form performs no submission');
      await saveShot('brand-inquiry-' + width);
+     await navigate(width, '?project=sports-business#contact', height, '/request/');
+     const sportsBusinessCopy = await evaluate(`(() => {
+       const form = document.querySelector('[data-project-booking]');
+       const label = selector => form.querySelector(selector)?.closest('label')?.querySelector('span')?.textContent;
+       return { selected: form.elements.answer_project_type.value,
+         title: form.querySelector('.booking-form-heading h3')?.textContent,
+         intro: form.querySelector('.booking-form-heading p')?.textContent,
+         briefLabel: label('#project-booking-brief'),
+         briefPlaceholder: form.elements.answer_brief.placeholder,
+         goalsPlaceholder: form.elements.answer_goals.placeholder,
+         deliverablesVisible: Boolean(form.querySelector('[name="answer_deliverables"]')) };
+     })()`);
+     assert.deepEqual(sportsBusinessCopy, {
+       selected: 'Brand or business content',
+       title: 'Tell us what your sports business needs',
+       intro: 'Tell us what you run, what you are trying to improve, how you currently measure it, and when you need help. We will follow up with a clear next step.',
+       briefLabel: 'What is happening in your sports business right now? *',
+       briefPlaceholder: 'Tell us whether you run a training facility, club, league, or team; what you are trying to improve; and what you currently do to bring in or keep members.',
+       goalsPlaceholder: 'For example, trial bookings, member sign-ups, renewals, sponsor interest, or a measure you already track.',
+       deliverablesVisible: false,
+     }, 'the sports-business route identifies the organization and recurring challenge without leading with a deliverables menu'); checks++;
+     await saveShot('sports-business-inquiry-' + width);
+     await cdp.send('Page.navigate', { url: origin + '/sports/' });
+     await waitFor('location.pathname==="/sports/"&&document.querySelector(".sports-business-option a[href*=\\"sports-business\\"]")',
+       'sports organizations have a distinct inquiry path from game coverage');
+     check(await evaluate('document.querySelectorAll(".sports-booking-option").length === 3&&document.querySelector(".sports-business-prompt a")?.href.endsWith("/request/?project=sports-business#contact")'),
+       'the hero and coverage options lead sports businesses to a separate inquiry route');
+     await saveShot('sports-business-hero-' + width);
+     await evaluate('document.querySelector(".sports-business-option").scrollIntoView({block:"center"})');
+     await sleep(100);
+     await saveShot('sports-business-cta-' + width);
    }
  } else {
  for (const width of [390, 1440]) {

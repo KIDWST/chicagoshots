@@ -410,7 +410,7 @@
 .sports-portfolio .sports-booking p { margin-top: .6rem; color: var(--sports-muted); }
 .sports-portfolio .sports-booking-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: clamp(1.5rem, 4vw, 3rem);
 }
 .sports-portfolio .sports-booking-option {
@@ -728,6 +728,24 @@
   background: var(--sports-text);
   color: var(--sports-ink);
 }
+.sports-portfolio .sports-business-prompt {
+  max-width: 40ch;
+  margin: .85rem 0 0;
+  color: var(--sports-muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.sports-portfolio .sports-business-prompt a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  color: var(--sports-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--sports-red);
+  text-underline-offset: .28em;
+}
+.sports-portfolio .sports-business-prompt a:is(:hover, :focus-visible) { text-decoration-color: var(--sports-text); }
 .sports-portfolio .sports-coverage-links {
   display: flex;
   flex-wrap: wrap;
