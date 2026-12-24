@@ -412,7 +412,7 @@ async function verifyElginWatch(width, height) {
   assert.deepEqual(shortcuts.links.map(({ destination }) => destination), ['#sports-films', '#gridiron-queens-media', '#sports-reels', '#sports-photos']);
   check(shortcuts.links.every(({ top, bottom, left, right, height: linkHeight, hit, hasTarget }) =>
     hasTarget && hit && top >= shortcuts.bookingBottom && bottom <= height && left >= 0 && right <= width && linkHeight >= 44 &&
-      (width > 690 || bottom <= shortcuts.photoTop)), 'All proof shortcuts are clickable in the first viewport and above the mobile photograph');
+      (width > 690 || bottom <= shortcuts.photoTop)), 'All proof shortcuts are clickable in the first viewport and above the mobile photograph: ' + JSON.stringify(shortcuts));
 
   const films = await anchorPoint('.sports-opening-actions a[href="#sports-films"]');
   await clickPoint(films);

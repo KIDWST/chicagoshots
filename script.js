@@ -218,6 +218,13 @@ form?.addEventListener("submit", async (event) => {
 function trackWebsiteEvent(event) {
   window.ChicagoShotsMeasurement?.track(event);
 }
+function startInquiry(event) {
+  if (inquiryStarted) return;
+  if (event?.type === "focusin" && (!event.isTrusted ||
+      !event.target?.matches?.('input:not([type="hidden"]):not([name="website"]), select, textarea'))) return;
+  inquiryStarted = true;
+  trackWebsiteEvent("inquiry_start");
+}
 document.addEventListener("click",event=>{
   const link=event.target.closest?.("a");if(!link)return;
   const projectType = link.dataset.projectType;
@@ -226,4 +233,5 @@ document.addEventListener("click",event=>{
     else { const projectField = form.elements.namedItem("project_type"); if (projectField) projectField.value = projectType; }
   }
 });
-form?.addEventListener("input",()=>{if(!inquiryStarted){inquiryStarted=true;trackWebsiteEvent("inquiry_start");}});
+form?.addEventListener("focusin", startInquiry);
+form?.addEventListener("input", startInquiry);

@@ -98,6 +98,12 @@ function fixture({ dnt = false, gpc = false, score = false, origin = 'https://ch
     get storageAccesses() { return storageAccesses; },
     setMode(value) { mode = value; },
     edit(name, value) { if (inputs[name].disabled) return false; inputs[name].value = value; return true; },
+    focus(name = 'message', isTrusted = true) {
+      const target = inputs[name];
+      target.matches = selector => selector === 'input:not([type="hidden"]):not([name="website"]), select, textarea' && name !== 'website';
+      listeners.focusin?.({ type: 'focusin', target, isTrusted });
+    },
+    input(name = 'message') { listeners.input?.({ type: 'input', target: inputs[name] }); },
     submit: () => listeners.submit({ preventDefault() {} }),
     toggleScore: () => toggleHandlers.click(),
     playEvent: target => listeners['document-play']({ target }),
@@ -106,6 +112,27 @@ function fixture({ dnt = false, gpc = false, score = false, origin = 'https://ch
     fields: () => context.window.ChicagoShotsMeasurement.attributionFields(),
     track: event => context.window.ChicagoShotsMeasurement.track(event),
   };
+}
+
+for (const dnt of [false, true]) {
+  const f = fixture({ dnt });
+  f.focus('message');
+  f.focus('email');
+  f.input('message');
+  const analytics = f.calls.filter(call => call.url.endsWith('/website-events'));
+  if (dnt) assert.equal(analytics.length, 0, 'Do Not Track blocks form-start signals');
+  else {
+    assert.deepEqual(analytics.map(call => call.payload.event), ['page_view', 'inquiry_start'],
+      'Focusing a real form field records one inquiry start, and later input does not duplicate it');
+    assert.deepEqual(Object.keys(analytics.at(-1).payload).sort(), ['campaign', 'event', 'id', 'page', 'session', 'source']);
+    assert(!JSON.stringify(analytics.at(-1).payload).includes('private'), 'Form-start telemetry excludes answers and personal details');
+  }
+}
+{
+  const f = fixture();
+  f.focus('website');
+  assert.deepEqual(f.calls.filter(call => call.url.endsWith('/website-events')).map(call => call.payload.event), ['page_view'],
+    'Focusing the hidden honeypot does not count as buyer interest');
 }
 
 for (const [alias, expected] of [
