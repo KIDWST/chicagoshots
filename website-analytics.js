@@ -10,6 +10,8 @@
   const route = location.pathname.replace(/\/index\.html$/, "/").replace(/\/+$/, "") || "/";
   const landingUrl = location.origin + (route === "/" ? "/" : route + "/");
   const events = ["page_view", "cta_click", "inquiry_start", "inquiry_submit"];
+  const requestProjects = new URLSearchParams(location.search).getAll("project");
+  const sportsBusinessEntry = route === "/request" && requestProjects.length === 1 && requestProjects[0] === "sports-business";
   const campaignFields = { campaign_tag: "pf_campaign", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content" };
   let attribution;
 
@@ -91,7 +93,7 @@
   function id() {
     return globalThis.crypto?.randomUUID?.();
   }
-  function record(event) {
+  function record(event, intent) {
     if (!live || privateVisit() || !pages.includes(route)) return;
     const current = currentAttribution();
     let session;
@@ -106,11 +108,12 @@
     const eventId = id();
     if (!eventId) return;
     const payload = { id: eventId, session, event, page: route, source: current.source, campaign: current.campaign_tag || current.utm_campaign };
+    if (intent === "sports_business") payload.intent = intent;
     if (event === "page_view" && sportsOpeningLink) payload.sports_opening_available = true;
     void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events", { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
   }
-  function track(event) {
-    if (events.includes(event)) record(event);
+  function track(event, intent) {
+    if (events.includes(event)) record(event, intent || (sportsBusinessEntry ? "sports_business" : undefined));
   }
 
   function isBookingLink(href) {
@@ -119,6 +122,14 @@
       return (url.origin === location.origin && ["/", "/request/", "/request/index.html"].includes(url.pathname) && url.hash === "#contact") ||
         (url.protocol === "mailto:" && url.pathname.toLowerCase() === "booking@chicagoshots.com") ||
         (url.protocol === "https:" && url.hostname === "calendar.app.google");
+    } catch { return false; }
+  }
+  function isSportsBusinessLink(href) {
+    try {
+      const url = new URL(href, `${location.origin}${location.pathname}`);
+      const projects = url.searchParams.getAll("project");
+      return url.origin === location.origin && ["/request/", "/request/index.html"].includes(url.pathname)
+        && projects.length === 1 && projects[0] === "sports-business";
     } catch { return false; }
   }
 
@@ -135,7 +146,7 @@
     if (link === sportsOpeningLink && href === "sports/" && event.isTrusted && !event.defaultPrevented) {
       record("sports_opening_click");
     } else if (isBookingLink(href)) {
-      track("cta_click");
+      track("cta_click", isSportsBusinessLink(href) ? "sports_business" : undefined);
     }
   });
 })();

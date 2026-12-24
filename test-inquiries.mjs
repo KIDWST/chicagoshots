@@ -12,7 +12,7 @@ for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  assert.ok(trackers[0][0].endsWith('?v=20261221-post-attribution"'), `${path} uses the intended tracker build`);
+  assert.ok(trackers[0][0].endsWith('?v=20261224-sports-business-intent"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -500,6 +500,42 @@ for (const href of ['#contact', '/?project=sports#contact', '/?project=sports&co
   '/request/?project=sports&coverage=multi-date#contact', 'mailto:booking@chicagoshots.com?subject=Project', 'https://calendar.app.google/example']) {
   const f = fixture(); f.click(href);
   assert.equal(f.calls.at(-1).payload.event, 'cta_click');
+}
+{
+  const sports = fixture({ pathname: '/sports/', search: '', measurementOnly: true });
+  sports.click('../request/?project=sports-business#contact');
+  assert.deepEqual(sports.calls.map(({ payload }) => [payload.page, payload.event, payload.intent]), [
+    ['/sports', 'page_view', undefined], ['/sports', 'cta_click', 'sports_business'],
+  ], 'Only the exact sports-business CTA receives the funnel label.');
+  assert.equal(sports.calls.at(-1).payload.source, 'instagram', 'The new route label does not replace acquisition source.');
+  for (const href of ['../request/?project=sports-business&project=brand#contact', '../request/?project=brand#contact']) {
+    const other = fixture({ pathname: '/sports/', search: '', measurementOnly: true });
+    other.click(href);
+    assert.equal(other.calls.at(-1).payload.intent, undefined, 'Other or ambiguous project links are not mislabeled.');
+  }
+}
+{
+  const request = fixture({ pathname: '/request/',
+    search: '?project=sports-business&utm_source=linkedin&utm_campaign=facility_intro', measurementOnly: true });
+  assert.deepEqual(request.calls.map(({ payload }) => [payload.page, payload.event, payload.intent]), [
+    ['/request', 'page_view', 'sports_business'],
+  ]);
+  assert.equal(request.calls[0].payload.source, 'linkedin');
+  assert.equal(request.calls[0].payload.campaign, 'facility_intro');
+  request.track('inquiry_start');
+  assert.equal(request.calls.at(-1).payload.intent, 'sports_business');
+  assert.equal(request.calls.at(-1).payload.source, 'linkedin');
+  assert.equal(request.calls.at(-1).payload.campaign, 'facility_intro');
+  assert.equal(request.calls.at(-1).payload.project_type, undefined, 'The funnel sends no form contents.');
+}
+{
+  const request = fixture({ pathname: '/request/', search: '?project=sports-business', measurementOnly: false });
+  request.setMode('success');
+  await request.submit();
+  const activity = request.calls.filter(call => call.url.endsWith('/website-events'));
+  assert.deepEqual(activity.map(({ payload }) => [payload.page, payload.event, payload.intent]), [
+    ['/request', 'page_view', 'sports_business'], ['/request', 'inquiry_submit', 'sports_business'],
+  ], 'The successful form conversion keeps the route intent without adding form contents to analytics.');
 }
 {
   const direct = fixture({ pathname: '/request/', search: '?project=sports&coverage=single-game&utm_source=email&utm_campaign=direct_quote',
