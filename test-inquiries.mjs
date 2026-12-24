@@ -12,7 +12,7 @@ for (const path of ['./index.html', './sports/elgin-steelers-playoffs/index.html
   const html = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
   const trackers = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*(?:website-analytics|attribution)\.js[^"]*"/g)];
   assert.equal(trackers.length, 1, `${path} loads one shared campaign tracker`);
-  assert.ok(trackers[0][0].endsWith('?v=20261224-sports-business-intent"'), `${path} uses the intended tracker build`);
+  assert.ok(trackers[0][0].endsWith('?v=20261224-brand-business-intent"'), `${path} uses the intended tracker build`);
 }
 function fixture({ dnt = false, gpc = false, score = false, origin = 'https://chicagoshots.com', pathname = '/', search = '?utm_source=instagram&utm_campaign=private@example.com', referrer = 'https://instagram.com/secret?token=private', projectType = 'Sports or athlete', sharedValues = new Map(), blockedStorage = false, measurementOnly = false, sportsOpeningHref } = {}) {
   const calls = [], listeners = {}, documentListeners = {}, classes = new Set(), values = sharedValues, timers = new Map();
@@ -527,6 +527,35 @@ for (const href of ['#contact', '/?project=sports#contact', '/?project=sports&co
   assert.equal(request.calls.at(-1).payload.source, 'linkedin');
   assert.equal(request.calls.at(-1).payload.campaign, 'facility_intro');
   assert.equal(request.calls.at(-1).payload.project_type, undefined, 'The funnel sends no form contents.');
+}
+{
+  const brands = fixture({ pathname: '/brands/', search: '', measurementOnly: true });
+  assert.deepEqual(brands.calls.map(({ payload }) => [payload.page, payload.event, payload.intent]), [
+    ['/brands', 'page_view', 'brand_business'],
+  ], 'The brand page has its own route label.');
+  brands.click('../request/?project=brand#contact');
+  assert.deepEqual(brands.calls.at(-1).payload, {
+    id: brands.calls.at(-1).payload.id, session: brands.calls[0].payload.session,
+    event: 'cta_click', page: '/brands', source: 'instagram', campaign: '', intent: 'brand_business',
+  }, 'The exact brand inquiry CTA is measured without sending its URL or form contents.');
+  for (const href of ['../request/?project=sports-business#contact', '../request/?project=brand&project=sports-business#contact']) {
+    const other = fixture({ pathname: '/brands/', search: '', measurementOnly: true });
+    other.click(href);
+    assert.equal(other.calls.at(-1).payload.intent, undefined, 'Other or ambiguous CTAs are not labeled as brand inquiries.');
+  }
+}
+{
+  const request = fixture({ pathname: '/request/',
+    search: '?project=brand&utm_source=linkedin&utm_campaign=brand_intro' });
+  assert.deepEqual(request.calls.map(({ payload }) => [payload.page, payload.event, payload.intent]), [
+    ['/request', 'page_view', 'brand_business'],
+  ]);
+  request.track('inquiry_start');
+  assert.equal(request.calls.at(-1).payload.intent, 'brand_business');
+  request.setMode('success'); await request.submit();
+  assert.equal(request.calls.at(-1).payload.intent, 'brand_business');
+  assert.equal(request.calls.at(-1).payload.event, 'inquiry_submit');
+  assert.equal(request.calls.at(-1).payload.utm_campaign, undefined, 'The funnel event contains no attribution fields or form contents.');
 }
 {
   const request = fixture({ pathname: '/request/', search: '?project=sports-business', measurementOnly: false });

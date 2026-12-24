@@ -12,6 +12,7 @@
   const events = ["page_view", "cta_click", "inquiry_start", "inquiry_submit"];
   const requestProjects = new URLSearchParams(location.search).getAll("project");
   const sportsBusinessEntry = route === "/request" && requestProjects.length === 1 && requestProjects[0] === "sports-business";
+  const brandBusinessEntry = route === "/request" && requestProjects.length === 1 && requestProjects[0] === "brand";
   const campaignFields = { campaign_tag: "pf_campaign", utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content" };
   let attribution;
 
@@ -108,12 +109,14 @@
     const eventId = id();
     if (!eventId) return;
     const payload = { id: eventId, session, event, page: route, source: current.source, campaign: current.campaign_tag || current.utm_campaign };
-    if (intent === "sports_business") payload.intent = intent;
+    if (intent === "sports_business" || intent === "brand_business") payload.intent = intent;
     if (event === "page_view" && sportsOpeningLink) payload.sports_opening_available = true;
     void fetch("https://app.phantomforce.online/api/public/chicagoshots/website-events", { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
   }
   function track(event, intent) {
-    if (events.includes(event)) record(event, intent || (sportsBusinessEntry ? "sports_business" : undefined));
+    const routeIntent = sportsBusinessEntry ? "sports_business"
+      : brandBusinessEntry || (route === "/brands" && event === "page_view") ? "brand_business" : undefined;
+    if (events.includes(event)) record(event, intent || routeIntent);
   }
 
   function isBookingLink(href) {
@@ -132,6 +135,14 @@
         && projects.length === 1 && projects[0] === "sports-business";
     } catch { return false; }
   }
+  function isBrandBusinessLink(href) {
+    try {
+      const url = new URL(href, `${location.origin}${location.pathname}`);
+      const projects = url.searchParams.getAll("project");
+      return url.origin === location.origin && ["/request/", "/request/index.html"].includes(url.pathname)
+        && projects.length === 1 && projects[0] === "brand";
+    } catch { return false; }
+  }
 
   const sportsOpeningLink = live && !privateVisit() && route === "/"
     ? document.querySelector('.cover-scroll-rail a.cover-sports-link[href="sports/"]') : null;
@@ -146,7 +157,9 @@
     if (link === sportsOpeningLink && href === "sports/" && event.isTrusted && !event.defaultPrevented) {
       record("sports_opening_click");
     } else if (isBookingLink(href)) {
-      track("cta_click", isSportsBusinessLink(href) ? "sports_business" : undefined);
+      const clickIntent = route === "/sports" && isSportsBusinessLink(href) ? "sports_business"
+        : route === "/brands" && isBrandBusinessLink(href) ? "brand_business" : undefined;
+      track("cta_click", clickIntent);
     }
   });
 })();
