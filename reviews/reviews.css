@@ -122,3 +122,5 @@
   .review-actions .button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .review-intro { animation: none; } }
+
+.review-footer a { display: inline-flex; min-height: 44px; align-items: center; }

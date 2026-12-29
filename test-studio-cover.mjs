@@ -13,7 +13,7 @@ const huddleSource = 'assets/studio-reel/huddle-preview.mp4';
 const studioReel = 'assets/studio-reel/chicagoshots-reel.mp4';
 const attribute = (tag, name) => tag?.match(new RegExp('\\s' + name + '="([^"]+)"'))?.[1];
 
-test('the first cover is the original wedding excerpt, with navigation and film details below', () => {
+test('the masthead, first wedding excerpt, preview controls and sports paths share the opening', () => {
   const wedding = home.indexOf('data-cover-panel="wedding"');
   const flag = home.indexOf('data-cover-panel="flag"');
   const header = home.indexOf('<header class="site-header"');
@@ -21,11 +21,11 @@ test('the first cover is the original wedding excerpt, with navigation and film 
   const weddingDetails = home.indexOf('data-cover-details="wedding"');
   const sportsDetails = home.indexOf('data-cover-details="flag"');
   const work = home.indexOf('<section class="work-library"');
-  assert.ok(wedding > 0 && wedding < flag && flag < header && header < main);
-  assert.ok(main < weddingDetails && weddingDetails < sportsDetails && sportsDetails < work);
+  assert.ok(header > 0 && header < wedding && wedding < flag && flag < main);
+  assert.ok(flag < weddingDetails && weddingDetails < sportsDetails && sportsDetails < main && main < work);
   const opening = home.slice(wedding, flag);
-  const football = home.slice(flag, header);
-  const details = home.slice(main, work);
+  const football = home.slice(flag, home.indexOf('<div class="cover-details"'));
+  const details = home.slice(home.indexOf('<div class="cover-details"'), main);
   const weddingCopy = home.slice(weddingDetails, sportsDetails);
   const sportsCopy = home.slice(sportsDetails, work);
   assert.match(home, /<script\b[^>]*src="studio-cover\.js[?"][^>]*defer/);
@@ -33,9 +33,10 @@ test('the first cover is the original wedding excerpt, with navigation and film 
   assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'wedding'), 'href'), '#wedding-film');
   assert.equal(attribute(links.find(tag => attribute(tag, 'data-cover-select') === 'flag'), 'href'), '#sports');
   assert.match(details, /data-cover-select="flag"[^>]*>Sports<\/a>/);
-  assert.match(details, /class="cover-intro">[^<]*basketball/);
-  assert.match(details, /Moments that\s+<em>last forever\.<\/em>/);
-  assert.match(details, /High-impact\s+<em>sports content\.<\/em>/);
+  assert.ok(home.slice(header, wedding).includes('href="request/#contact"'));
+  assert.match(home, /<h1 id="studio-title">Film &amp; <em>Photography<\/em><\/h1>/);
+  assert.match(details, /data-preview-toggle hidden>Play preview<\/button>/);
+  assert.match(details, /href="sports\/">Sports portfolio<\/a>/);
   assert.doesNotMatch(opening + football, /data-cover-select|cover-headline|cover-feature-credit|data-cover-motion|<button\b/);
   assert.doesNotMatch(details, /Watch with sound|wedding-watch|cover-play/);
   assert.match(weddingCopy, />The Reinhofers</);
@@ -64,8 +65,8 @@ test('the first cover is the original wedding excerpt, with navigation and film 
   assert.ok(statSync(new URL(portraitSource, import.meta.url)).size > 0);
   assert.ok(statSync(new URL(attribute(portraitPoster, 'srcset'), import.meta.url)).size > 0);
   const landscapePoster = opening.match(/<img\b[^>]*fetchpriority="high"[^>]*>/)?.[0];
-  assert.match(attribute(landscapePoster, 'sizes'), /^min\(960px, calc\(100vw - /);
-  assert.match(details, /Soldier Field, Chicago/);
+  assert.equal(attribute(landscapePoster, 'sizes'), '(min-width: 901px) min(56vw, 960px), 92vw');
+  assert.match(football, /Soldier Field/);
 });
 
 function element() {
@@ -156,7 +157,8 @@ function fixture({ observer = true, hash = '', portrait = false } = {}) {
   }
   const location = { hash };
   const window = Object.assign(element(), {
-    matchMedia: query => query.replace(/\s/g, '') === portraitQuery.replace(/\s/g, '') ? aspectRatio : reduced,
+    matchMedia: query => query.replace(/\s/g, '') === portraitQuery.replace(/\s/g, '') ? aspectRatio
+      : query === '(max-width: 900px)' ? Object.assign(element(), { matches: false }) : reduced,
     location,
     history: { pushState(_value, _unused, newHash) { location.hash = newHash; } },
     scrollTo(...args) { scrolls.push(args); },

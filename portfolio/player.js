@@ -16,6 +16,15 @@
       player.poster = image?.currentSrc || image?.src || '';
       dialog.showModal();
       event.preventDefault();
+      player.querySelector('track')?.remove();
+      if (new URL(link.href, document.baseURI).pathname.endsWith('/podcast-feature/strength-training.mp4')) {
+        const captions = document.createElement('track');
+        captions.kind = 'captions';
+        captions.srclang = 'en';
+        captions.label = 'English';
+        captions.src = '../assets/podcast-feature/strength-training.en.vtt';
+        player.append(captions);
+      }
       player.src = link.href;
       player.play().catch(() => { /* The native controls remain available for manual playback. */ });
     });
@@ -26,6 +35,7 @@
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     player.pause();
+    player.querySelector('track')?.remove();
     player.removeAttribute('src');
     player.removeAttribute('poster');
     player.load();

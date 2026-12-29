@@ -146,6 +146,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
   let previousReceipt = live ? readPendingReceipt(win) : null;
   const initialRoles = new Map();
   const status = form.querySelector('[data-form-status]'), submit = form.querySelector('.form-submit');
+  const headingTag = form.closest('main')?.id === 'contact' ? 'h2' : 'h3';
   const bookingNote = form.querySelector('[data-booking-note]'), defaultBookingNote = bookingNote?.textContent || '';
   const schemaStatus = doc.createElement('p'); schemaStatus.className = 'booking-schema-status'; schemaStatus.setAttribute('role', 'status');
   const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'booking-reference-add'; retry.textContent = 'Retry loading the form'; retry.hidden = true;
@@ -278,6 +279,10 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
       read = () => field.type === 'checkbox' ? input.checked : field.type === 'number' ? input.value === '' ? undefined : input.valueAsNumber : input.value;
       write = value => { if (field.type === 'checkbox') input.checked = value === true; else input.value = value === undefined ? '' : String(value); };
     }
+    if (field.type !== 'multiselect') {
+      label.id = id + '-label';
+      input.setAttribute('aria-labelledby', label.id);
+    }
     const help = field.help ? node('small', field.help, 'booking-help') : null;
     if (help) { help.id = `${id}-help`; input.setAttribute('aria-describedby', help.id); wrapper.append(help); }
     const schedule = field.role === 'reference' && !field.required && SCHEDULE_TYPES.has(field.type);
@@ -285,8 +290,6 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     if (schedule && coverage === 'multi-date') guidanceText = 'Share a league or tournament schedule link if available.';
     const guidance = guidanceText ? node('small', guidanceText, 'booking-help') : null;
     if (guidance) {
-      label.id = `${id}-label`;
-      input.setAttribute('aria-labelledby', label.id);
       guidance.id = `${id}-coverage-help`;
       guidance.hidden = true;
       wrapper.append(guidance);
@@ -342,10 +345,15 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     if (!heading || !published) return;
     const business = projectField?.read() === BUSINESS_PROJECT;
     const copySet = sportsBusinessRoute ? SPORTS_BUSINESS_COPY : BUSINESS_COPY;
-    const title = heading.querySelector('h3');
+    const title = heading.querySelector(headingTag);
     const intro = heading.querySelector('p');
     if (title) title.textContent = business ? copySet.title : published.title;
-    if (intro) intro.textContent = business ? copySet.intro : published.intro;
+    const portrait = projectField?.read() === 'Other production' && projects.length === 1
+      && ['portrait', 'family'].includes(projects[0]);
+    if (intro) intro.textContent = business ? copySet.intro : portrait
+      ? (projects[0] === 'family' ? 'For family photos, tell us who will be there and where you’d like to meet.'
+        : 'For a professional portrait, tell us who needs a photo and where you’ll use it.')
+      : published.intro;
     if (bookingNote) bookingNote.textContent = business ? BUSINESS_COPY.note : defaultBookingNote;
     for (const entry of activeFields.values()) {
       const copy = business ? copySet.fields[entry.field.role || entry.field.id] : null;
@@ -363,10 +371,12 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     published = next; activeFields = new Map(); removed = []; sportsLayout = null;
     for (const root of [...form.querySelectorAll('.form-grid, .booking-form-fields, .inquiry-extras')]) if (root.parentElement === form) root.remove();
     fieldsRoot = node('div', undefined, 'form-grid booking-form-fields');
-    heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node('h3', next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);
+    heading = node('div', undefined, 'form-wide booking-form-heading'); heading.append(node(headingTag, next.title), node('p', next.intro, 'booking-section-note')); fieldsRoot.append(heading);
     optionalDetails = node('details', undefined, 'form-wide inquiry-extras booking-optional-details');
     optionalDetails.open = wasOptionalOpen === true;
     optionalDetails.append(node('summary', 'Add optional details'), node('div', undefined, 'form-grid'));
+    heading.firstElementChild.id = 'booking-questions';
+    form.setAttribute('aria-labelledby', 'booking-questions');
     const visible = next.fields.filter(field => field.visible && !(sportsBusinessRoute && initialRoles.get('projectType') === BUSINESS_PROJECT && field.role === 'deliverables' && !field.required));
     for (const field of visible) {
       const entry = buildField(field); let value;
@@ -384,7 +394,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
     let trap = form.querySelector('[name="website"]'); if (!trap) { const trapLabel = node('label', undefined, 'form-trap'); trapLabel.setAttribute('aria-hidden', 'true'); trap = node('input'); trap.name = 'website'; trap.tabIndex = -1; trap.autocomplete = 'off'; trapLabel.append(node('span', 'Website'), trap); fieldsRoot.append(trapLabel); }
     else { const trapLabel = trap.closest('label'); fieldsRoot.append(trapLabel); }
     form.insertBefore(fieldsRoot, submit);
-    stale = false; schemaStatus.textContent = next.enabled ? '' : 'Project requests are currently paused. You can email your project details below.';
+    stale = false; schemaStatus.textContent = next.enabled ? '' : 'Project requests are currently paused. Email booking@chicagoshots.com with your project details.';
     retry.hidden = next.enabled; retry.textContent = 'Refresh the form'; updateSubmit();
     const restoredFocus = focusedId
       ? form.querySelector(`#${CSS.escape(focusedId)}`)
@@ -486,6 +496,7 @@ export function mountProjectBooking({ documentObject = document, windowObject = 
         for (const entry of activeFields.values()) entry.write(undefined);
         previous.clear();
         removed = [];
+        applyBusinessCopy();
         arrangeFields();
       }
       forgetPendingReceipt(win, original.payload.idempotencyKey);

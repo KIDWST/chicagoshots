@@ -52,8 +52,8 @@
       toggle.hidden = false;
       toggle.disabled = Boolean(reduced?.matches || connection?.saveData);
       toggle.setAttribute('aria-pressed', String(!paused && !toggle.disabled));
-      toggle.setAttribute('aria-label', paused ? 'Resume page effects' : 'Pause page effects');
       toggle.textContent = reduced?.matches ? 'Reduced motion' : mode === 'off' ? 'Effects off' : mode === 'soft' ? 'Effects soft' : 'Effects on';
+      toggle.setAttribute('aria-label', toggle.textContent + (toggle.disabled ? '' : paused ? ' · Resume page effects' : ' · Pause page effects'));
     }
     for (const menu of effectsMenus) menu.hidden = Boolean(reduced?.matches || connection?.saveData);
     for (const button of profileButtons) button.setAttribute('aria-pressed', String(button.dataset.chicagoProfile === mode));

@@ -225,162 +225,183 @@ html[data-page-motion="off"]:has(.home > #main:target) { scroll-behavior: auto; 
   }
 }
 
-.home .cover-details {
-  padding-top: clamp(1.25rem, 3.2vw, 3.25rem);
-  background: var(--premiere-ink);
-  color: var(--premiere-paper);
+/* First screen */
+.home .site-header .studio-mark em { color: #ff674f; }
+.home .mobile-request, .menu-services { display: none; }
+.home .studio-cover {
+  --cover-mat-padding: 5px;
+  padding-block: clamp(2rem, 5vw, 5.5rem) 1rem;
+  border-bottom: 1px solid #ffffff26;
 }
-.home:has(.studio-cover:not([data-cover-ready])):not(:has(#sports:target, #flag-football:target)) [data-cover-details="flag"],
-.home:has(.studio-cover:not([data-cover-ready])):has(#sports:target, #flag-football:target) [data-cover-details="wedding"] {
-  display: none;
-}
-.home .cover-details :is(.cover-program-inner, .cover-layout) {
+.opening-layout, .home .cover-scroll-rail {
   width: min(94rem, calc(100% - 2 * var(--premiere-edge)));
   margin-inline: auto;
 }
-.home .cover-program {
-  position: static;
-  inset: auto;
-  padding: 0;
-  border: 0;
+.opening-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3.15fr);
+  align-items: center;
+  gap: 4.5%;
 }
-.home .cover-program .program-links {
-  display: inline-flex;
-  width: max-content;
-  padding: 0;
-  gap: 1.4rem;
-  border: 0;
-  border-block-end: 1px solid var(--premiere-line);
-  border-radius: 0;
-  background: transparent;
-  backdrop-filter: none;
-}
-.home .cover-program .program-links a {
-  position: relative;
-  min-height: 2.75rem;
-  padding: .35rem 0;
-  border-radius: 0;
-  color: #d3ccc2;
-  font: 650 .77rem/1.2 var(--studio-mono);
-  letter-spacing: .045em;
+.opening-copy { padding-bottom: 2rem; }
+.opening-kicker {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  font: 600 .8rem/1.4 var(--studio-mono);
   text-transform: uppercase;
+  color: #ff866e;
+  letter-spacing: .12em;
 }
-.home .cover-program .program-links a:is(:hover,[aria-current="true"]) {
-  color: var(--premiere-paper);
-  background: transparent;
+.opening-kicker::before { content: ""; height: 2px; width: 2.2rem; background: currentColor; }
+.home #studio-title {
+  margin-block: 1.6rem 1.8rem;
+  font: 400 min(7.65vw, 7.9rem)/1 "Studio Condensed", Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+}
+#studio-title em {
+  display: block;
+  font: italic 500 .91em/.98 "Studio Editorial", Georgia, serif;
+  text-transform: none;
+  letter-spacing: -.06em;
+}
+.opening-summary { max-width: 38ch; color: #d2ccc1; font-size: clamp(1rem, 1.2vw, 1.2rem); }
+.opening-work {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: .75rem;
+  margin-top: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid var(--premiere-red);
+}
+.opening-work span { font-size: 1.2rem; color: #ff775e; }
+.opening-work:hover { color: #ff866e; }
+.home .studio-cover .cover-mat { width: 100%; }
+.opening-feature { position: relative; min-width: 0; }
+.home .cover-details, .preview-picker { display: flex; align-items: center; gap: 1.25rem; }
+.home .cover-details {
+  position: relative;
+  margin-block-start: .45rem;
+  font: 600 .9rem/1.3 var(--body);
+}
+.home .cover-details a, .home .cover-details button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #d1cdc5;
   text-decoration: none;
 }
-.home .cover-program .program-links [aria-current="true"]::after {
+.home .cover-details a:hover, .home .cover-details button:hover { color: #ff866e; }
+.home .cover-details a[aria-current="true"] {
+  color: var(--premiere-paper);
+  box-shadow: inset 0 -2px var(--premiere-red);
+}
+.home .cover-details p { font-size: .82rem; font-weight: 500; text-align: end; }
+.home .cover-details p a { text-decoration: underline; text-underline-offset: .25rem; }
+.home [data-preview-toggle] {
+  order: 2;
+  margin-left: auto;
+  padding: .4rem 0 .4rem 1.25rem;
+  border: none;
+  background: transparent;
+  position: relative;
+}
+.home [data-preview-toggle]::before {
   content: "";
   position: absolute;
-  height: 2px;
-  inset: auto 0 -2px;
-  background: var(--premiere-red);
+  left: .2rem;
+  border-block: .34rem solid transparent;
+  border-left: .55rem solid #ff755e;
 }
-
-.home .cover-details .cover-layout {
-  display: grid;
-  grid-template-areas: "pitch featured";
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: clamp(1.2rem, 2.7vw, 2.4rem) clamp(1.8rem, 7vw, 8rem);
-  padding-block: clamp(1.4rem, 3.1vw, 3rem) clamp(2.4rem, 5vw, 5rem);
+.home [data-preview-toggle][data-playing]::before {
+  border: solid #ff755e;
+  border-width: 0 3px;
+  width: .55rem;
+  height: .72rem;
 }
-.home .cover-pitch { grid-area: pitch; min-width: 0; }
-.home .cover-kicker {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin: 0 0 clamp(.85rem, 1.55vw, 1.4rem);
-  color: var(--premiere-paper);
-  font: 650 .74rem/1.35 var(--studio-mono);
-  letter-spacing: .13em;
-  text-transform: uppercase;
+.home .cover-scroll-rail {
+  padding-top: 1rem;
+  margin-top: clamp(1rem, 2.6vw, 3rem);
+  border-top: 1px solid #f3eee22b;
 }
-.home .cover-kicker::before {
-  content: "";
-  width: 1.55rem;
-  height: 2px;
-  background: var(--premiere-red);
+.home .cover-sports-link { text-decoration-color: #f3eee275; }
+.home .cover-sports-link:hover { color: #ff806d; }
+.home .studio-cover:not([data-cover-ready]):not(:has(#sports:target, #flag-football:target)) [data-cover-details="flag"],
+.home .studio-cover:not([data-cover-ready]):has(#sports:target, #flag-football:target) [data-cover-details="wedding"] { display: none; }
+@media (min-width: 901px) and (max-aspect-ratio: 4/5) {
+  .opening-feature { max-width: 36rem; }
 }
-.home .cover-pitch :is(#wedding-title, #studio-heading).cover-headline {
-  margin: 0;
-  color: var(--premiere-paper);
-  font: 650 clamp(2.5rem, 4.5vw, 5.2rem)/.99 var(--display);
-  letter-spacing: -.075em;
-  text-wrap: balance;
-  max-width: 11ch;
+@media (max-width: 1050px) {
+  .home .cover-details p { display: none; }
 }
-.home .cover-pitch :is(#wedding-title, #studio-heading).cover-headline em {
-  display: block;
-  margin-block-start: .05em;
-  font: italic 500 1.09em/.92 "Studio Editorial", Georgia, serif;
-  letter-spacing: -.065em;
-  text-wrap: balance;
-}
-.home .cover-pitch .cover-intro {
-  margin: clamp(.8rem, 1.62vw, 1.4rem) 0 0;
-  max-width: 33ch;
-  color: #d8d0c3;
-  font: 500 1rem/1.55 var(--body);
-}
-.home .cover-feature {
-  grid-area: featured;
-  align-self: center;
-  display: grid;
-  justify-items: start;
-  gap: .95rem;
-  width: 100%;
-  padding-top: clamp(.95rem, 1.6vw, 1.5rem);
-  border-top: 1px solid #f3eee231;
-}
-.home .cover-feature-credit {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .35rem .7rem;
-  margin: 0;
-  font-size: .91rem;
-  line-height: 1.3;
-}
-.home .cover-feature-credit span {
-  color: #c8c0b7;
-  font: 550 .69rem/1.3 var(--studio-mono);
-  letter-spacing: .065em;
-  text-transform: uppercase;
-}
-.home .cover-feature-credit :is(strong, a) { color: var(--premiere-paper); font-weight: 650; }
-.home .cover-feature-credit a { text-decoration-color: var(--premiere-line); text-underline-offset: .23em; }
-.home .cover-feature-credit a:is(:hover, :focus-visible) { text-decoration-color: var(--premiere-red); }
-.home .cover-venue { margin: .35rem 0 0; color: #bfb6ab; font: 500 .78rem/1.35 var(--body); }
-.home .cover-discover {
-  min-height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-  gap: .55rem;
-  color: var(--premiere-paper);
-  font: 650 .72rem/1.2 var(--studio-mono);
-  letter-spacing: .035em;
-  text-decoration: underline;
-  text-decoration-color: var(--premiere-line);
-  text-underline-offset: .32rem;
-  text-transform: uppercase;
-}
-.home .cover-discover span { color: var(--premiere-red); font-size: 1rem; line-height: 1; }
-.home .cover-discover:is(:hover, :focus-visible) { text-decoration-color: var(--premiere-red); }
-.home .cover-details .reel-credits {
-  background: var(--premiere-ink);
-  border-color: var(--premiere-line);
-}
-@media (max-width: 800px) {
-  .home .cover-details .cover-layout {
-    grid-template: "pitch" auto "featured" auto / minmax(0, 1fr);
-    gap: 1.35rem;
-    padding-block: 1.35rem 2rem;
+@media (max-width: 900px) {
+  .home .studio-cover { padding-block: 1.5rem .75rem; }
+  .opening-layout { display: block; max-width: 45rem; }
+  .opening-copy {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: .6rem;
+    padding-bottom: 1.15rem;
   }
-  .home .cover-pitch :is(#wedding-title, #studio-heading).cover-headline { font-size: clamp(2.2rem, 9.5vw, 4.1rem); }
-  .home .cover-feature { gap: .75rem; }
+  .opening-summary { display: none; }
+  .opening-work { margin-top: 0; font-size: .92rem; }
+  .home #studio-title { grid-area: 2 / 1 / auto / -1; margin: 0; font-size: min(10.2vw, 5rem); min-height: 1.04em; }
+  #studio-title em { display: inline; font-size: 1.02em; }
+  .home .cover-scroll-rail { max-width: 45rem; }
+}
+@media (max-width: 900px) and (max-aspect-ratio: 4/5) {
+  .opening-layout, .home .cover-scroll-rail { max-width: min(34rem, 55svh); }
+  .home #studio-title { font-size: min(10.2vw, 6.1svh, 3.75rem); }
 }
 @media (max-width: 680px) {
   :root { --premiere-header-height: 3.85rem; }
-  .home .site-header .nav { gap: .5rem; }
+  .home .site-header .header-inner { gap: .5rem; }
+  .home .site-header .studio-mark { font-size: clamp(1.2rem, 5.8vw, 1.6rem); }
+  .home .mobile-request {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: auto;
+    color: #ff866e;
+    text-decoration: none;
+    font-size: .875rem;
+    font-weight: bold;
+  }
+  .home .menu-button { margin: 0; padding: .45rem .55rem; font-size: .875rem; }
+  .home .site-header .nav { gap: .35rem; }
+  .home .site-header .menu-button:not([hidden]) + .nav {
+    inset-inline: calc(-1 * var(--premiere-edge));
+    padding-inline: var(--premiere-edge);
+    background: #101112;
+    max-height: calc(100dvh - 4rem);
+    overflow: auto;
+    border-bottom: 1px solid #ffffff40;
+  }
+  .home .menu-services { display: flex; flex-wrap: wrap; gap: .25rem 1.35rem; border-block: 1px solid #fff3; }
+  .menu-services a { display: inline-flex; align-items: center; min-height: 44px; font-size: .91rem; text-underline-offset: .22rem; }
+  .home .studio-cover { padding-block: .75rem; }
+  .opening-kicker { font-size: .7rem; gap: .5rem; }
+  .opening-kicker::before { width: 1.25rem; }
+  .opening-copy { padding-bottom: 1rem; gap: .5rem; }
+  .opening-work { gap: .35rem; font-size: .82rem; }
+  .home .cover-details, .preview-picker { gap: 1rem; font-size: .825rem; }
+  .home .cover-scroll-rail { margin-top: .65rem; padding-top: .65rem; }
+  .home .cover-scroll-cue { width: 44px; height: 44px; }
+  .home .cover-sports-link { line-height: 1.45; font-size: .82rem; }
+}
+@media (max-height: 700px) and (max-width: 680px) {
+  .home .studio-cover { padding-block: 0 .4rem; }
+  .opening-copy { gap: .3rem; padding-bottom: .65rem; }
+  .home .cover-details { margin: 0; }
+  .home .cover-scroll-rail { margin-top: .25rem; padding-top: .25rem; }
+}
+.home .site-header .brand { min-height: 44px; }
+@media (max-height: 700px) and (max-width: 680px) {
+  .opening-layout, .home .cover-scroll-rail { max-width: none; }
+  .home .studio-cover .wedding-premiere .cover-mat { max-width: max(15rem, calc((100svh - 16.5rem) * .8)); }
+  .home #studio-title { font-size: min(10.2vw, 6svh); }
 }

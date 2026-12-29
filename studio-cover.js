@@ -9,6 +9,10 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
 
+  const control = root.querySelector?.('[data-preview-toggle]');
+  const compact = window.matchMedia('(max-width: 900px)');
+  // Small screens start with the still. Explicit play works with reduced motion.
+  let manual;
   function preparePreview(panel) {
     const video = panel.querySelector('[data-cover-preview]');
     if (!video || !('IntersectionObserver' in window)) return () => {};
@@ -21,10 +25,12 @@
 
     function sync() {
       const attempt = ++generation;
-      const source = portrait?.matches ? video.dataset.portraitSrc : video.dataset.src;
+      const compactSource = video.clientWidth && video.clientWidth <= 960 && video.dataset.compactSrc;
+      const source = portrait?.matches ? video.dataset.portraitSrc : (compactSource || video.dataset.src);
       if (source !== loadedSource) video.classList.remove('has-frame');
-      const allowed = source !== failedSource && !reduced.matches && !connection?.saveData &&
+      const autoplay = !compact.matches && !reduced.matches && !connection?.saveData &&
         !['2g', 'slow-2g'].includes(connection?.effectiveType) && document.documentElement.dataset.pageMotion !== 'off';
+      const allowed = source !== failedSource && (manual ?? autoplay);
 
       if (panel.hidden || !allowed || !inView || document.hidden || document.querySelector('dialog[open]')) {
         video.pause();
@@ -40,17 +46,37 @@
         if (attempt !== generation || error.name === 'AbortError') return;
         video.pause();
         video.classList.remove('has-frame');
+        updateControl();
       });
     }
-    video.addEventListener('playing', () => video.classList.add('has-frame'));
+    function updateControl() {
+      if (!control || panel.hidden) return;
+      control.hidden = false;
+      control.toggleAttribute('data-playing', !video.paused);
+      control.textContent = failedSource === loadedSource && failedSource ? 'Preview unavailable'
+        : video.paused ? 'Play preview' : 'Pause preview';
+      control.disabled = Boolean(failedSource && failedSource === loadedSource);
+      control.setAttribute('aria-controls', panel.id);
+    }
+    control?.addEventListener('click', () => {
+      if (panel.hidden) return;
+      manual = video.paused;
+      sync();
+      updateControl();
+    });
+    video.addEventListener('playing', () => { video.classList.add('has-frame'); updateControl(); });
+    video.addEventListener('pause', updateControl);
     video.addEventListener('error', () => {
       failedSource = loadedSource;
+      updateControl();
       video.classList.remove('has-frame');
       sync();
     });
     portrait?.addEventListener('change', sync);
+    compact.addEventListener('change', sync);
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
+      updateControl();
       sync();
     }, { threshold: .05 }).observe(video);
     return sync;
@@ -64,6 +90,12 @@
     if (!selected || name === current) return;
     const previous = current;
     current = name;
+    if (manual === true) manual = undefined;
+    if (control) {
+      control.disabled = false;
+      control.textContent = 'Play preview';
+      control.setAttribute('aria-controls', selected.id);
+    }
     for (const panel of panels) panel.hidden = panel !== selected;
     for (const credit of credits) credit.hidden = credit.dataset.coverDetails !== name;
     for (const link of links) {
@@ -103,8 +135,11 @@
   window.addEventListener('hashchange', readLocation);
   window.addEventListener('popstate', readLocation);
   document.addEventListener('visibilitychange', syncPreviews);
-  document.addEventListener('chicagoshots:motion-change', syncPreviews);
-  reduced.addEventListener('change', syncPreviews);
+  document.addEventListener('chicagoshots:motion-change', event => {
+    if (event.detail?.enabled === false) manual = undefined;
+    syncPreviews();
+  });
+  reduced.addEventListener('change', () => { manual = undefined; syncPreviews(); });
   connection?.addEventListener?.('change', syncPreviews);
   readLocation();
 })();

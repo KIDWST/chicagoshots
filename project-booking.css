@@ -1,7 +1,7 @@
 .home [data-project-booking] { --booking-line: #d9d3c7; color-scheme: light; padding: clamp(1.2rem, 3.2vw, 2.5rem); background: #fffdf7; color: #171914; border: 1px solid #d4cec1; border-radius: .55rem; box-shadow: 0 20px 70px #1719140b; }
 [data-project-booking] .form-grid { gap: 1rem; }
 [data-project-booking] .booking-date-range-start { grid-column: 1; }
-[data-project-booking] .booking-form-heading h3 { margin: 0 0 .65rem; font: 700 1.5rem/1.2 var(--display, system-ui); letter-spacing: -.035em; }
+[data-project-booking] .booking-form-heading :is(h2, h3) { margin: 0 0 .65rem; font: 700 1.5rem/1.2 var(--display, system-ui); letter-spacing: -.035em; }
 [data-project-booking] .booking-form-heading p { margin: 0 0 .4rem; color: #625e54; font-size: .94rem; line-height: 1.6; }
 [data-project-booking] .booking-optional-details { border-color: var(--booking-line); padding-block: 0; }
 [data-project-booking] .booking-optional-details > summary { align-content: center; min-height: 2.75rem; }
@@ -38,3 +38,18 @@
   [data-project-booking] .booking-choice { flex: 1 1 auto; }
   [data-project-booking] .booking-actions .form-submit { width: 100%; }
 }
+
+.home [data-project-booking] .form-grid :is(input, textarea, select) {
+  font-size: max(1rem, 16px);
+  border-color: #91897e;
+}
+.home [data-project-booking] .form-grid :is(input, textarea, select):focus-visible {
+  outline: 3px solid #90321e;
+  outline-offset: 2px;
+}
+.home [data-project-booking] :is(input, select, textarea, button, summary) { scroll-margin-block: 1.25rem; }
+
+.booking-privacy { margin-top: .75rem; font: 500 .9rem/1.55 var(--body); color: #4f4940; }
+.booking-privacy summary { min-height: 44px; padding-block: .65rem; cursor: pointer; text-decoration: underline; text-underline-offset: .22rem; }
+.booking-privacy p { margin: .3rem 0 .85rem; overflow-wrap: anywhere; }
+.booking-privacy :focus-visible { outline-color: #90321e; }

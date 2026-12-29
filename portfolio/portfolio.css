@@ -147,3 +147,17 @@ dialog video { display: block; width: min(83rem, 89vw); height: auto; max-height
 
 .public-post { display: flex; width: fit-content; align-items: center; min-height: 2.75rem; margin-top: .65rem; color: var(--olive); font-size: .94rem; font-weight: 650; }
 .public-post:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
+
+.portfolio-portraits .portrait-request {
+  display: inline-flex;
+  min-height: 44px;
+  margin-top: .65rem;
+  align-items: center;
+  font-size: 1rem;
+  text-underline-offset: .25rem;
+}
+
+@media (max-width: 530px) {
+  .portfolio-premiere .masthead nav .book { padding-inline: .9rem; }
+  .masthead-inner { padding-bottom: .6rem; }
+}

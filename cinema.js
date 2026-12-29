@@ -243,6 +243,7 @@
   retry.hidden = true;
   const original = element('a', 'cinema-control', 'Open video');
   original.setAttribute('data-cinema-original', '');
+  original.href = films[0].url;
   original.target = '_blank';
   original.rel = 'noopener';
   recovery.append(retry, original);
@@ -267,6 +268,7 @@
   contextCopy.append(contextMeta, projectNote);
   const inquiry = element('a', 'cinema-control cinema-inquiry');
   inquiry.setAttribute('data-cinema-inquiry', '');
+  inquiry.href = '#contact';
   projectContext.append(contextCopy, inquiry);
   const afterFilm = element('section', 'cinema-end-card');
   afterFilm.setAttribute('aria-label', 'After this film');
@@ -461,6 +463,15 @@
     if (film.poster) player.setAttribute('poster', film.poster);
     else player.removeAttribute('poster');
     player.style.removeProperty('--stage-ratio');
+    player.querySelector('track')?.remove();
+    if (new URL(film.url, document.baseURI).pathname.endsWith('/podcast-feature/strength-training.mp4')) {
+      const captions = document.createElement('track');
+      captions.kind = 'captions';
+      captions.srclang = 'en';
+      captions.label = 'English';
+      captions.src = 'assets/podcast-feature/strength-training.en.vtt';
+      player.append(captions);
+    }
     player.src = film.url;
     setStatus('Loading film…', 'loading');
     if (film.project) selectProject(film.project, { writeHistory: false, source: 'cinema' });
@@ -527,6 +538,7 @@
     stopContextMotion();
     stopPanelMotion();
     player.pause();
+    player.querySelector('track')?.remove();
     player.removeAttribute('src');
     player.removeAttribute('poster');
     player.load();

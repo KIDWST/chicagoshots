@@ -110,7 +110,7 @@
   color: var(--basketball-muted);
   max-width: 64ch;
 }
-.basketball-planning .basketball-quote { margin-top: 1.15rem; }
+.basketball-planning .basketball-quote { margin: 1.15rem 1.25rem 0 0; }
 .basketball-footer { border-top: 1px solid var(--basketball-border); padding-block: .75rem; }
 
 @media (max-width: 720px) {

@@ -4,13 +4,33 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,follow">
+    <meta name="description" content="Ask ChicagoShots about availability and pricing for photography or video in the Chicago area. Dates and locations can be tentative.">
+    <link rel="canonical" href="https://chicagoshots.com/request/">
+    <meta property="og:site_name" content="ChicagoShots">
+    <meta property="og:url" content="https://chicagoshots.com/request/">
+    <meta property="og:image:type" content="image/webp">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="720">
+    <meta property="og:image:alt" content="An athlete trains in a red and blue gym.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Request a quote | ChicagoShots">
+    <meta name="twitter:description" content="Tell us what you want to capture and ask about availability and pricing.">
+    <meta name="twitter:image" content="https://chicagoshots.com/assets/project-posters/training-1280.webp">
+    <meta name="twitter:image:alt" content="An athlete trains in a red and blue gym.">
+    <link rel="icon" href="../assets/chicagoshots-facebook-logo.jpg" type="image/jpeg">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Request a quote | ChicagoShots">
+    <meta property="og:description" content="Tell us what you want to capture and ask about availability and pricing.">
+    <meta property="og:image" content="https://chicagoshots.com/assets/project-posters/training-1280.webp">
+    <script defer src="../local-navigation.js"></script>
     <meta name="theme-color" content="#0b0c0d">
     <title>Request a Quote | ChicagoShots</title>
     <link rel="preconnect" href="https://app.phantomforce.online" crossorigin>
-    <link rel="stylesheet" href="../styles.css?v=20261213-contact">
+    <link rel="stylesheet" href="../styles.css?v=20261229-review">
     <link rel="stylesheet" href="../studio-mark.css?v=20261203">
-    <link rel="stylesheet" href="../project-booking.css?v=20261213-request-receipt">
-    <link rel="stylesheet" href="request.css?v=20261215-client-paths">
+    <link rel="stylesheet" href="../project-booking.css?v=20261229-review">
+    <link rel="stylesheet" href="request.css?v=20261229-review">
+    <noscript><style>[data-project-booking] > :is(.form-grid, .form-submit, .form-note) { display: none; }</style></noscript>
   </head>
   <body class="home request-page">
     <a class="skip-link" href="#contact">Skip to quote request</a>
@@ -24,9 +44,8 @@
     </header>
     <main class="request-shell request-layout" id="contact" aria-labelledby="request-heading" tabindex="-1">
       <div class="request-intro">
-        <h1 id="request-heading">Tell us what you need</h1>
-        <p>Share what you’re planning, what matters to you, and any questions you have. Include a date or location if you know them.</p>
-        <p class="request-next-step">Still figuring things out? Tell us what you have in mind so we can start a conversation.</p>
+        <h1 id="request-heading">Request a quote</h1>
+        <p>A short note is enough. We’ll reply by email about availability, pricing and next steps.</p>
         <a class="request-email" href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>
       </div>
       <form id="inquiry-details" class="inquiry-form" data-inquiry data-project-booking data-endpoint="https://app.phantomforce.online/api/public/chicagoshots/inquiries" method="post" novalidate>
@@ -48,14 +67,19 @@
           <label class="form-trap" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
         </div>
         <button class="button button-ink form-submit" type="submit" disabled>Send inquiry</button>
-        <p class="form-note">We’ll read your note and get back to you about next steps.</p>
+        <p class="form-note" data-booking-note>We’ll confirm the details with you before reserving a date.</p>
         <p class="form-note">Form responses stay out of site analytics.</p>
+            <details class="booking-privacy">
+              <summary>How we use your information</summary>
+              <p>ChicagoShots receives your answers through PhantomForce to follow up about your project. Your request can include the page and campaign that brought you here. We measure visits, clicks and form activity separately from your answers.</p>
+              <p>This tab can keep a receipt identifier to check for a previous submission. For questions, email <a href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>.</p>
+            </details>
         <p class="form-status" data-form-status role="status"></p>
         <noscript><p>To send your project details, email <a href="mailto:booking@chicagoshots.com">booking@chicagoshots.com</a>.</p></noscript>
       </form>
     </main>
     <script src="../website-analytics.js?v=20261224-brand-business-intent"></script>
-    <script src="../script.js?v=20261224-inquiry-focus"></script>
-    <script type="module" src="../project-booking.js?v=20261224-sports-business"></script>
+    <script src="../script.js?v=20261229-review"></script>
+    <script type="module" src="../project-booking.js?v=20261229-review"></script>
   </body>
 </html>

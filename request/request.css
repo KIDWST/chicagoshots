@@ -1,4 +1,6 @@
 .request-page {
+  --body: system-ui, sans-serif;
+  --display: system-ui, sans-serif;
   --ink: #0b0c0d;
   --paper: #f3eee2;
   --accent: #ff634f;

@@ -24,19 +24,31 @@
     <meta name="twitter:image:alt" content="An Elgin receiver makes a contested catch between two defenders.">
     <link rel="canonical" href="https://chicagoshots.com/sports/">
     <link rel="icon" href="../assets/chicagoshots-facebook-logo.jpg" type="image/jpeg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=20261203">
+    <link rel="preload" as="image" imagesrcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w" imagesizes="100vw" media="(max-width: 690px)" fetchpriority="high">
+    <link rel="stylesheet" href="../styles.css?v=20261229-review">
     <link rel="stylesheet" href="../studio-cover.css?v=20261203">
-    <link rel="stylesheet" href="portfolio.css?v=20261224-mobile-firstfold">
-    <link rel="stylesheet" href="photo-carousel.css?v=20261210-motion">
+    <link rel="stylesheet" href="portfolio.css?v=20261229-review">
+    <link rel="stylesheet" href="photo-carousel.css?v=20261229-review">
     <link rel="stylesheet" href="../magic-motion.css?v=20261201-lettering">
     <link rel="stylesheet" href="../magic-interactions.css?v=20261201-magic">
     <link rel="stylesheet" href="../studio-mark.css">
     <link rel="stylesheet" href="../chicago-effects.css?v=20261210-motion">
     <link rel="stylesheet" href="../premiere-pages.css?v=20261213-sports">
-  </head>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Sports photography and video production",
+  "url": "https://chicagoshots.com/sports/",
+  "areaServed": "Chicago area",
+  "provider": {
+    "@type": "Organization",
+    "name": "ChicagoShots",
+    "url": "https://chicagoshots.com/"
+  }
+}
+  </script>
+</head>
   <body class="sports-portfolio">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
@@ -60,7 +72,7 @@
             <a class="button sports-book" href="../request/?project=sports&amp;coverage=single-game#contact">One game</a>
             <a class="button sports-book sports-book-series" href="../request/?project=sports&amp;coverage=multi-date#contact">League or tournament</a>
           </div>
-          <p class="sports-business-prompt">Run a sports business? <a href="../request/?project=sports-business#contact">Tell us what you need</a></p>
+          <p class="sports-business-prompt">Run a sports business? <a href="../request/?project=sports-business#contact">Ask about ongoing content</a></p>
           <nav class="sports-coverage-links" aria-label="Browse coverage by sport">
             <a href="basketball-coverage/">Basketball coverage</a>
             <a href="football-coverage/">Football coverage</a>
@@ -75,7 +87,7 @@
         <figure class="sports-opening-photo">
           <picture>
             <source media="(max-width: 690px)" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w" sizes="100vw" width="1638" height="2048">
-            <img src="../assets/sports-photos/contested-catch-context-v3.webp" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w, ../assets/sports-photos/contested-catch-context-v3.webp 1638w" sizes="(max-width: 690px) 100vw, 45vw" width="1638" height="2048" fetchpriority="high" alt="The denoised Elgin catch, with the receiver and both defenders visible from gloves to cleats.">
+            <img src="../assets/sports-photos/contested-catch-context-v3.webp" srcset="../assets/sports-photos/contested-catch-context-v3-480.webp 480w, ../assets/sports-photos/contested-catch-context-v3-960.webp 960w, ../assets/sports-photos/contested-catch-context-v3-1280.webp 1280w, ../assets/sports-photos/contested-catch-context-v3.webp 1638w" sizes="(max-width: 690px) 100vw, 45vw" width="1638" height="2048" fetchpriority="high" alt="An Elgin receiver reaches over two defenders for a catch under the stadium lights.">
           </picture>
           <figcaption>Elgin football</figcaption>
         </figure>
@@ -89,11 +101,11 @@
         <div class="sports-film-grid">
           <article class="sports-film sports-film-lead" id="ehs-holiday-2025-film" aria-labelledby="film-ehs-holiday-2025">
             <div class="sports-film-media">
-              <video id="ehs-holiday-2025-player" controls muted playsinline preload="none" poster="../assets/sports-films/ehs-holiday-2025.webp" width="1280" height="720" aria-labelledby="film-ehs-holiday-2025">
+              <video id="ehs-holiday-2025-player" controls muted playsinline preload="none" data-poster="../assets/sports-films/ehs-holiday-2025.webp" width="1280" height="720" aria-labelledby="film-ehs-holiday-2025">
                 <source src="../assets/sports-films/ehs-holiday-2025.mp4" type="video/mp4">
                 <a href="../assets/sports-films/ehs-holiday-2025.mp4">Open EHS Holiday Tournament 2025</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play EHS Holiday Tournament 2025" aria-controls="ehs-holiday-2025-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · EHS Holiday Tournament 2025" aria-controls="ehs-holiday-2025-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Basketball</p>
@@ -101,7 +113,7 @@
               <time datetime="PT43S">0:43</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="ehs-holiday-2025-film" hidden>Theater view</button>
-                <a href="../assets/sports-films/ehs-holiday-2025.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open EHS Holiday Tournament 2025 video directly in a new tab">Open video</a>
+                <a href="../assets/sports-films/ehs-holiday-2025.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · EHS Holiday Tournament 2025 in a new tab">Open video</a>
                 <a href="../request/?project=sports&amp;coverage=multi-date#contact" data-sports-film-inquiry>Request tournament coverage</a>
                 <a href="basketball-coverage/">Basketball coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="ehs-holiday-2025-player" hidden>Retry film</button>
@@ -112,11 +124,11 @@
 
           <article class="sports-film" id="elgin-steelers-playoffs-film" aria-labelledby="film-elgin-steelers-playoffs">
             <div class="sports-film-media">
-              <video id="elgin-steelers-playoffs-player" controls playsinline preload="none" poster="../assets/sports-films/elgin-steelers-playoffs.webp" width="1920" height="1080" aria-labelledby="film-elgin-steelers-playoffs">
+              <video id="elgin-steelers-playoffs-player" controls playsinline preload="none" data-poster="../assets/sports-films/elgin-steelers-playoffs.webp" width="1920" height="1080" aria-labelledby="film-elgin-steelers-playoffs">
                 <source src="../assets/sports-films/elgin-steelers-playoffs.mp4" type="video/mp4">
                 <a href="../assets/sports-films/elgin-steelers-playoffs.mp4">Open Elgin Steelers Playoffs</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Elgin Steelers Playoffs" aria-controls="elgin-steelers-playoffs-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · Elgin Steelers Playoffs" aria-controls="elgin-steelers-playoffs-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Youth football</p>
@@ -124,7 +136,7 @@
               <time datetime="PT1M2S">1:02</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="elgin-steelers-playoffs-film" hidden>Theater view</button>
-                <a href="../assets/sports-films/elgin-steelers-playoffs.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Elgin Steelers Playoffs video directly in a new tab">Open video</a>
+                <a href="../assets/sports-films/elgin-steelers-playoffs.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · Elgin Steelers Playoffs in a new tab">Open video</a>
                 <a href="elgin-steelers-playoffs/" data-elgin-watch-link>Watch Elgin Steelers Playoffs</a>
                 <a href="../request/?project=sports&amp;coverage=single-game#contact" data-sports-film-inquiry>Request game coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="elgin-steelers-playoffs-player" hidden>Retry film</button>
@@ -135,11 +147,11 @@
 
           <article class="sports-film" id="gridiron-queens-championship-film" aria-labelledby="film-gridiron-queens-championship">
             <div class="sports-film-media">
-              <video id="gridiron-queens-championship-player" controls playsinline preload="none" poster="../assets/sports-films/gridiron-queens-championship.webp" width="1920" height="1080" aria-labelledby="film-gridiron-queens-championship">
+              <video id="gridiron-queens-championship-player" controls playsinline preload="none" data-poster="../assets/sports-films/gridiron-queens-championship.webp" width="1920" height="1080" aria-labelledby="film-gridiron-queens-championship">
                 <source src="../assets/sports-films/gridiron-queens-championship.mp4" type="video/mp4">
                 <a href="../assets/sports-films/gridiron-queens-championship.mp4">Open Gridiron Queens Conference Championship</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Gridiron Queens Conference Championship" aria-controls="gridiron-queens-championship-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · Gridiron Queens Conference Championship" aria-controls="gridiron-queens-championship-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Football</p>
@@ -147,7 +159,7 @@
               <time datetime="PT32S">0:32</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="gridiron-queens-championship-film" hidden>Theater view</button>
-                <a href="../assets/sports-films/gridiron-queens-championship.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Gridiron Queens Conference Championship video directly in a new tab">Open video</a>
+                <a href="../assets/sports-films/gridiron-queens-championship.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · Gridiron Queens Conference Championship in a new tab">Open video</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="gridiron-queens-championship-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -156,11 +168,11 @@
 
           <article class="sports-film sports-film-lead" id="soldier-field-film" aria-labelledby="film-soldier-field">
             <div class="sports-film-media">
-              <video id="soldier-field-player" controls playsinline preload="none" poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
+              <video id="soldier-field-player" controls playsinline preload="none" data-poster="../assets/football/soldier-field-2026.webp" width="1280" height="720" aria-labelledby="film-soldier-field">
                 <source src="../assets/football/soldier-field-2026-full.mp4" type="video/mp4">
                 <a href="../assets/football/soldier-field-2026-full.mp4">Open Soldier Field 2026</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Soldier Field 2026" aria-controls="soldier-field-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · Soldier Field 2026" aria-controls="soldier-field-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Girls flag football</p>
@@ -168,7 +180,7 @@
               <time datetime="PT56S">0:56</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="soldier-field-film" hidden>Theater view</button>
-                <a href="../assets/football/soldier-field-2026-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Soldier Field 2026 video directly in a new tab">Open video</a>
+                <a href="../assets/football/soldier-field-2026-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · Soldier Field 2026 in a new tab">Open video</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="soldier-field-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -176,11 +188,11 @@
           </article>
           <article class="sports-film" id="hawks-film" aria-labelledby="film-hawks">
             <div class="sports-film-media">
-              <video id="hawks-player" controls playsinline preload="none" poster="../assets/football/hawks-2025-mix.webp" width="1280" height="720" aria-labelledby="film-hawks">
+              <video id="hawks-player" controls playsinline preload="none" data-poster="../assets/football/hawks-2025-mix.webp" width="1280" height="720" aria-labelledby="film-hawks">
                 <source src="../assets/football/hawks-2025-mix.mp4" type="video/mp4">
                 <a href="../assets/football/hawks-2025-mix.mp4">Open Hawks 2025 Mix</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Hawks 2025 Mix" aria-controls="hawks-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · Hawks 2025 Mix" aria-controls="hawks-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Youth football · 2025 season</p>
@@ -188,8 +200,8 @@
               <time datetime="PT7M1S">7:01</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="hawks-film" hidden>Theater view</button>
-                <a href="../assets/football/hawks-2025-mix.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Hawks 2025 Mix video directly in a new tab">Open video</a>
-                <a href="https://www.youtube.com/watch?v=ja23tQMdJ0A" target="_blank" rel="noopener" aria-label="Watch the original Hawks 2025 Mix on Chicago Shots’ YouTube channel">Watch on YouTube</a>
+                <a href="../assets/football/hawks-2025-mix.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · Hawks 2025 Mix in a new tab">Open video</a>
+                <a href="https://www.youtube.com/watch?v=ja23tQMdJ0A" target="_blank" rel="noopener" aria-label="Watch on YouTube · Hawks 2025 Mix in a new tab">Watch on YouTube</a>
                 <a href="../request/?project=sports&amp;coverage=multi-date#contact" data-sports-film-inquiry>Request league coverage</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="hawks-player" hidden>Retry film</button>
               </div>
@@ -208,11 +220,11 @@
           </article>
           <article class="sports-film" id="bolingbrook-film" aria-labelledby="film-bolingbrook">
             <div class="sports-film-media">
-              <video id="bolingbrook-player" controls playsinline preload="none" poster="../assets/football/bolingbrook-football-promo.webp" width="1280" height="720" aria-labelledby="film-bolingbrook">
+              <video id="bolingbrook-player" controls playsinline preload="none" data-poster="../assets/football/bolingbrook-football-promo.webp" width="1280" height="720" aria-labelledby="film-bolingbrook">
                 <source src="../assets/football/bolingbrook-football-promo-full.mp4" type="video/mp4">
                 <a href="../assets/football/bolingbrook-football-promo-full.mp4">Open Bolingbrook Football Promo</a>
               </video>
-              <button class="button sports-film-play" type="button" data-film-start aria-label="Play Bolingbrook Football Promo" aria-controls="bolingbrook-player" hidden><span aria-hidden="true">▶</span> Play film</button>
+              <button class="button sports-film-play" type="button" data-film-start aria-label="Play film · Bolingbrook Football Promo" aria-controls="bolingbrook-player" hidden><span aria-hidden="true">▶</span> Play film</button>
             </div>
             <div class="sports-film-info">
               <p class="sports-film-kind">Flag football</p>
@@ -220,7 +232,7 @@
               <time datetime="PT53S">0:53</time>
               <div class="sports-film-actions">
                 <button class="sports-film-theater" type="button" data-film-theater aria-pressed="false" aria-controls="bolingbrook-film" hidden>Theater view</button>
-                <a href="../assets/football/bolingbrook-football-promo-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open Bolingbrook Football Promo video directly in a new tab">Open video</a>
+                <a href="../assets/football/bolingbrook-football-promo-full.mp4" data-film-source target="_blank" rel="noopener" aria-label="Open video · Bolingbrook Football Promo in a new tab">Open video</a>
                 <button class="sports-film-retry" type="button" data-film-retry aria-controls="bolingbrook-player" hidden>Retry film</button>
               </div>
               <p class="sports-film-status" data-film-status role="status" aria-live="polite"></p>
@@ -232,7 +244,7 @@
       <section class="shell sports-section" id="gridiron-queens-media" aria-labelledby="gridiron-queens-media-heading">
         <div class="sports-section-heading">
           <h2 id="gridiron-queens-media-heading">Gridiron Queens</h2>
-          <p>10U flag football · ChicagoShots media gig.</p>
+          <p>10U flag football · ChicagoShots game-day photography.</p>
         </div>
         <div class="sports-creative-grid">
           <figure class="sports-creative-card">
@@ -339,7 +351,7 @@
       <section class="shell sports-section" id="sports-photos" aria-labelledby="sports-photos-heading">
         <div class="sports-section-heading">
           <h2 id="sports-photos-heading">Sports photography</h2>
-          <p>19 photographs covering basketball, football, and media coverage for Gridiron Queens 10U.</p>
+          <p>19 photographs from basketball and football games, including Gridiron Queens 10U.</p>
         </div>
         <div class="photo-carousel" data-photo-carousel>
           <div class="photo-carousel-navigation" role="group" aria-label="Browse photos" data-photo-navigation hidden>
@@ -507,7 +519,7 @@
 
       <section class="shell sports-booking" id="request-coverage" aria-labelledby="sports-booking-heading">
         <div>
-          <h2 id="sports-booking-heading">Tell us what your organization needs</h2>
+          <h2 id="sports-booking-heading">Plan your coverage</h2>
           <p>Share what you’re planning, what matters to your program, and any dates or locations you know. If plans are still taking shape, that’s fine too.</p>
           <p><a href="basketball-coverage/">Basketball coverage for leagues and park districts</a></p>
           <p><a class="football-offer-link" href="football-coverage/">Football coverage for teams and tournaments</a></p>
@@ -543,9 +555,9 @@
       </div>
     </footer>
     <script src="../website-analytics.js?v=20261224-brand-business-intent" defer></script>
-    <script src="../magic-motion.js?v=20261210-motion" defer></script>
-    <script src="media.js?v=20261201-browse" defer></script>
-    <script src="photo-carousel.js?v=20261210-motion" defer></script>
+    <script src="../magic-motion.js?v=20261229-review" defer></script>
+    <script src="media.js?v=20261229-review" defer></script>
+    <script src="photo-carousel.js?v=20261229-review" defer></script>
     <script src="photo-details.js?v=20261130-immersive" defer></script>
     <script src="../magic-interactions.js?v=20261210-motion" defer></script>
   </body>

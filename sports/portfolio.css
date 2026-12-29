@@ -925,3 +925,9 @@
 .sports-portfolio .football-offer-link { text-decoration: underline; text-underline-offset: .25em; }
 .sports-watch .watch-details p { max-width: 40ch; color: var(--sports-muted); }
 .sports-watch .watch-details a:is(:hover, :focus-visible) { text-decoration: underline; }
+
+@media (max-width: 420px) {
+  .sports-portfolio .sports-booking { padding: 1.2rem; grid-template-columns: minmax(0, 1fr); }
+  .sports-portfolio .sports-booking h2 { font-size: clamp(2rem, 10vw, 2.6rem); overflow-wrap: anywhere; }
+  .sports-portfolio .sports-booking .button { padding-inline: .8rem; }
+}

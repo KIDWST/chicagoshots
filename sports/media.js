@@ -3,6 +3,19 @@ function pauseOtherPlayers(activePlayer) {
   for (const player of players) if (player !== activePlayer) player.pause();
 }
 const films = [...document.querySelectorAll(".sports-film")];
+// Fetch stills near the viewer. Native controls and direct media links also work without JS.
+const posterObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    target.poster = target.dataset.poster;
+    posterObserver.unobserve(target);
+  }
+}, { rootMargin: "220px 0px" }) : null;
+for (const player of players) {
+  if (!player.dataset?.poster) continue;
+  if (posterObserver) posterObserver.observe(player);
+  else player.poster = player.dataset.poster;
+}
 const filmMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function setTheater(film, expanded) {
   film.classList.toggle("is-theater", expanded);
@@ -278,7 +291,7 @@ function enhanceReelCarousel(carousel, onSelect, onPlay) {
     });
     counter.textContent = `${active + 1} / ${count}`;
     announcement.textContent = `Reel ${active + 1} of ${count}. ${titles[active]}`;
-    playButton.setAttribute("aria-label", `Play ${titles[active]}`);
+    playButton.setAttribute("aria-label", `Play reel · ${titles[active]}`);
     ambient[ambientLayer].classList.remove("is-current");
     ambientLayer = 1 - ambientLayer;
     ambient[ambientLayer].style.backgroundImage = `url("${posters[active]}")`;
@@ -428,7 +441,7 @@ if (reelPlayer) {
     direct.target = "_blank";
     direct.rel = "noopener";
     direct.textContent = "Open video";
-    direct.setAttribute("aria-label", `Open ${reelTitle.textContent} video directly in a new tab`);
+    direct.setAttribute("aria-label", `Open video · ${reelTitle.textContent} in a new tab`);
     status.append(retry, direct);
   }
 

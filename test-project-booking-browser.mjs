@@ -947,7 +947,7 @@ try{
        const form = document.querySelector('[data-project-booking]');
        const label = selector => form.querySelector(selector)?.closest('label')?.querySelector('span')?.textContent;
        return { selected: form.elements.answer_project_type.value,
-         title: form.querySelector('.booking-form-heading h3')?.textContent,
+         title: form.querySelector('.booking-form-heading h2')?.textContent,
          intro: form.querySelector('.booking-form-heading p')?.textContent,
          briefLabel: label('#project-booking-brief'),
          briefPlaceholder: form.elements.answer_brief.placeholder,
@@ -1211,7 +1211,7 @@ try{
    const details = form.querySelector('details.booking-optional-details');
    const fields = [...form.querySelectorAll('[name^="answer_"]')];
    return { selected: form.elements.answer_project_type.value, closed: details?.open === false,
-      title: form.querySelector('.booking-form-heading h3')?.textContent,
+      title: form.querySelector('.booking-form-heading h2')?.textContent,
       intro: form.querySelector('.booking-form-heading p')?.textContent,
       projectTypeLabel: form.elements.answer_project_type.closest('label')?.querySelector('span')?.textContent,
       briefLabel: form.elements.answer_brief.closest('label')?.querySelector('span')?.textContent,
@@ -1233,10 +1233,10 @@ try{
    primary: ['answer_project_type', 'answer_brief', 'answer_name', 'answer_email'], hiddenRequired: false,
  }, 'the focused Brand request presents all required questions and leaves optional details collapsed'); checks++;
  await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Sports or athlete';type.dispatchEvent(new Event('change',{bubbles:true}));`);
- check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us about your project'&&document.querySelector('#project-booking-brief').closest('label').querySelector('span').textContent==='Describe exactly what you need *'`),
+ check(await evaluate(`document.querySelector('.booking-form-heading h2').textContent==='Tell us about your project'&&document.querySelector('#project-booking-brief').closest('label').querySelector('span').textContent==='Describe exactly what you need *'`),
    'Changing away from Brand restores the owner-published copy');
  await evaluate(`const type=document.querySelector('#project-booking-project_type');type.value='Brand or business content';type.dispatchEvent(new Event('change',{bubbles:true}));`);
- check(await evaluate(`document.querySelector('.booking-form-heading h3').textContent==='Tell us what your business needs'`),
+ check(await evaluate(`document.querySelector('.booking-form-heading h2').textContent==='Tell us what your business needs'`),
    'Changing back to Brand restores the business inquiry copy');
  await evaluate(`
    const form = document.querySelector('[data-project-booking]');

@@ -26,7 +26,7 @@ const projectAliases = {
   wedding: "Wedding or milestone", sports: "Sports or athlete",
   "sports-business": "Brand or business content",
   podcast: "Podcast or expert series", brand: "Brand or business content",
-  event: "Conference or event",
+  event: "Conference or event", portrait: "Other production", family: "Other production",
 };
 if (Object.hasOwn(projectAliases, incomingProject) && form) {
   const projectField = form.elements.namedItem("project_type");

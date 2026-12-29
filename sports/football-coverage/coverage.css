@@ -91,3 +91,5 @@
   .football-proof img { aspect-ratio: 16 / 7; }
   .football-nav, .football-footer { gap: .7rem; }
 }
+
+.football-coverage .football-footer a { display: inline-flex; align-items: center; min-height: 44px; }

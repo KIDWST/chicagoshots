@@ -99,7 +99,6 @@
 .photo-carousel.is-enhanced [data-photo-shape="action"] { flex-basis: var(--photo-action); }
 
 .photo-carousel.is-enhanced figure {
-  opacity: .78;
   transform: translateY(.45rem);
   transition: opacity .32s ease, transform .42s cubic-bezier(.22, .61, .36, 1);
 }
